@@ -218,10 +218,22 @@ class TestVerdicts(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("ngspice"), "needs ngspice")
 class TestKnownDesignOnMedium(unittest.TestCase):
-    def test_known_design_fails_where_phase1_said(self):
+    @classmethod
+    def setUpClass(cls):   # one real 45-condition sweep, shared by the tests below
         res = ns.simulate(list(SIZES.values()), conditions_for("medium"),
                           analyses=analyses_for("medium"))
-        rep = check_spec(res, "medium")
+        cls.rep = check_spec(res, "medium")
+
+    def test_gain_fails_only_at_ff_125C_1v71(self):
+        g = self.rep["specs"]["gain_dB"]
+        self.assertEqual((g["n_pass"], g["n_fail"]), (44, 1))
+        bad = g["failing"][0]
+        self.assertEqual(bad["cond"], {"corner": "ff", "temp": 125.0, "vdd": 1.71})
+        self.assertAlmostEqual(bad["value"], 64.63, delta=0.05)
+        self.assertLess(bad["margin"], 0)
+
+    def test_known_design_fails_where_phase1_said(self):
+        rep = self.rep
         self.assertEqual(rep["verdict"], "FAIL")
         pm = rep["specs"]["pm_deg"]["worst"]
         self.assertEqual(pm["cond"]["corner"], "sf")
