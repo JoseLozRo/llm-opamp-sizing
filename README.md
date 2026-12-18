@@ -113,3 +113,20 @@ What this shows:
 
 Phase 5 note: on the medium sheet one full check costs 45 simulations, so a 60-simulation
 budget allows only one full check. The budget unit must be decided before Phase 5.
+
+## v2 knobs: go/no-go probe (Phase 4)
+
+The v1 knobs could not reach the medium sheet, so Phase 4 uses 12 knobs: gm/ID and L per device
+group, the tail current, the M7/M5 ratio, Cc and Rz (`sim/gmid.py`; plan in `PLAN_PHASE4.md`).
+Before making training data, a probe (`python3 -m bench.probe_v2`, 3,200 simulations, no
+surrogate) checked whether these knobs can get close to the sheet. Verdict: **GO**. All 5
+finalists meet the GO rule at all 45 conditions: CMRR > 60 dB, swing > 1.2 V, every other spec
+within 25% of its limit.
+
+- **GO is not a PASS.** `check_spec` fails all 5 finalists on the medium sheet. The closest misses
+  only gain, by 1.2% (64.2 dB against 65).
+- **All 5 finalists come from one family:** they descend from the same random starting design. The
+  84 designs within 10% on all 8 specs (at the 5 hard conditions) come from only 4. Designs of one
+  family are near copies, so they are not independent evidence about where the best designs are.
+
+Report: `results/phase4/probe/report.txt`.

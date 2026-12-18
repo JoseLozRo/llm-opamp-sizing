@@ -28,15 +28,16 @@ TABLE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gmid_tabl
 
 KNOBS_V2 = ("gmid_in", "L_in", "gmid_mir", "L_mir", "gmid_tail", "L_tail", "gmid_6", "L_6",
             "Itail", "ratio", "Cc", "Rz")
-BOX_V2 = {"gmid_in": (10.0, 22.0), "L_in": (0.15, 2.0),
+# Step 3 box (PLAN_PHASE4.md 4.1). The probe ran on a smaller one, kept in bench/probe_v2.py.
+BOX_V2 = {"gmid_in": (10.0, 24.0), "L_in": (0.15, 2.0),
           "gmid_mir": (6.0, 18.0), "L_mir": (0.15, 2.0),
-          "gmid_tail": (8.0, 20.0), "L_tail": (0.3, 2.0),
+          "gmid_tail": (8.0, 22.0), "L_tail": (0.3, 3.0),
           "gmid_6": (6.0, 18.0), "L_6": (0.15, 1.0),
-          "Itail": (5.0, 50.0), "ratio": (2.0, 8.0), "Cc": (0.3, 3.0)}
-RZ_MAX_K_V2 = 10.0
+          "Itail": (5.0, 50.0), "ratio": (1.5, 8.0), "Cc": (0.3, 5.0)}
+RZ_MAX_K_V2 = 15.0
 
 W_LIMITS = {"n": (0.42, 100.0), "p": (0.42, 100.0)}     # um, range of the SKY130 models
-L_GRID = (0.15, 0.16, 0.18, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.7, 0.8, 1.0, 1.2, 1.5, 2.0)
+L_GRID = (0.15, 0.16, 0.18, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.7, 0.8, 1.0, 1.2, 1.5, 2.0, 2.5, 3.0)
 GMID_GRID = tuple(float(x) for x in np.arange(4.0, 25.01, 0.5))
 W_GRID = (0.42, 0.6, 0.8, 1.0, 1.5, 2.0, 3.0, 5.0, 7.0, 10.0, 20.0, 40.0, 70.0, 100.0)    # um
 VDS_REF = 0.6                   # V, the bias the table is made with

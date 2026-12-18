@@ -3,6 +3,9 @@ GO is not a PASS. GO only means the v2 knobs look able to reach the medium sheet
 means every spec met at all 45 conditions, judged by check_spec.
 Rule (PLAN_PHASE4.md): one finalist, at all 45 conditions, valid, CMRR > 60 dB, swing > 1.2 V,
 and every other spec within 25% of its limit. Finalists meeting it: 5 of 5.
+CAVEAT: the 5 finalists descend from 1 random starting design(s), and the 84 designs
+within 10% on all 8 specs (hard conditions) from 4. Designs of one family are near copies, so
+they are not independent evidence about where the best designs are.
 
 1. Designs at the 5 hard conditions (a count means: at every one of the 5)
                                                    A (random)  B (refined)          all

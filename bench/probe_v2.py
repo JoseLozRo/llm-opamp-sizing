@@ -10,7 +10,8 @@ GO is not a PASS: it only says the v2 knobs look able to reach the sheet.
 
 Run:       python3 -m bench.probe_v2            (an interrupted run continues where it stopped)
 Progress:  tail -n 3 results/phase4/probe/progress.log
-Out:       results/phase4/probe/{report.txt, report.json, sims.jsonl, progress.log}
+Report:    python3 -m bench.probe_v2 --report   (rebuilt from sims.jsonl, no simulation)
+Out:       results/phase4/probe/{report.txt, report.json, designs.json, sims.jsonl, progress.log}
 """
 import argparse
 import json
@@ -36,17 +37,23 @@ MAIN = ("cmrr_dB", "swing_V")
 SLACK = 0.25                        # GO: how far each of the other six specs may miss its limit
 NEAR = 0.10                         # reported: designs within 10% on all 8 specs
 SIGMAS = (0.08, 0.05, 0.03)
-LOG_KNOBS = list(gmid.BOX_V2)       # all knobs but Rz
+# The probe's own box, frozen: gmid.BOX_V2 was widened afterwards (PLAN_PHASE4.md 4.1)
+BOX_PROBE = {"gmid_in": (10.0, 22.0), "L_in": (0.15, 2.0),
+             "gmid_mir": (6.0, 18.0), "L_mir": (0.15, 2.0),
+             "gmid_tail": (8.0, 20.0), "L_tail": (0.3, 2.0),
+             "gmid_6": (6.0, 18.0), "L_6": (0.15, 1.0),
+             "Itail": (5.0, 50.0), "ratio": (2.0, 8.0), "Cc": (0.3, 3.0)}
+RZ_MAX_PROBE = 10.0
 KEEP = KEYS + ["status", "reason", "warnings", "sat_ok", "vout_dc_V", "op", "devices", "sizes", "cond",
                "sim_time_s"]
 
 
 # ----------------------------------------------------------------------------- designs
 def design_from_coords(u):
-    """12 numbers in 0-1 -> design: log scale over BOX_V2, Rz linear over 0-10 kOhm."""
+    """12 numbers in 0-1 -> design: log scale over BOX_PROBE, Rz linear over 0-10 kOhm."""
     d = {k: float(np.exp(np.log(lo) + u[j] * np.log(hi / lo)))
-         for j, (k, (lo, hi)) in enumerate(gmid.BOX_V2.items())}
-    d["Rz"] = float(u[11] * gmid.RZ_MAX_K_V2)
+         for j, (k, (lo, hi)) in enumerate(BOX_PROBE.items())}
+    d["Rz"] = float(u[11] * RZ_MAX_PROBE)
     return d
 
 
@@ -136,8 +143,9 @@ def json_clean(x):
 class Runner:
     """Simulates (design, condition) pairs, saves each one at once, and reuses saved ones."""
 
-    def __init__(self, out_dir, total):
+    def __init__(self, out_dir, total, saved_only=False):
         os.makedirs(out_dir, exist_ok=True)
+        self.saved_only = saved_only      # True: only rebuild the report, never simulate or log
         self.path = os.path.join(out_dir, "sims.jsonl")
         self.log_path = os.path.join(out_dir, "progress.log")
         self.total, self.count, self.new, self.t0, self.cache = total, 0, 0, time.time(), {}
@@ -149,15 +157,18 @@ class Runner:
                     except json.JSONDecodeError:      # a line cut short by an interruption
                         continue
                     self.cache[self._key(r["sizes"], r["cond"])] = r
-        with open(self.path, "a") as f:              # never append to a half-written line
-            f.write("\n" if self.cache else "")
-        ns.ensure_models()
+        if not saved_only:
+            with open(self.path, "a") as f:          # never append to a half-written line
+                f.write("\n" if self.cache else "")
+            ns.ensure_models()
 
     @staticmethod
     def _key(sz, c):
         return json.dumps([sz, c["corner"], c["temp"], c["vdd"]], sort_keys=True)
 
     def log(self, msg):
+        if self.saved_only:
+            return
         line = time.strftime("%H:%M:%S ") + msg
         print(line, flush=True)
         with open(self.log_path, "a") as f:
@@ -169,6 +180,8 @@ class Runner:
         with ThreadPoolExecutor(os.cpu_count() or 2) as ex, open(self.path, "a") as f:
             def one(job):
                 hit = self.cache.get(self._key(*job))
+                if hit is None and self.saved_only:
+                    raise RuntimeError(f"{self.path} is incomplete: run  python3 -m bench.probe_v2")
                 return (hit, False) if hit else (ns.run_one(job[0], job[1], ANALYSES), True)
             for r, fresh in ex.map(one, jobs):
                 if fresh:
@@ -187,32 +200,33 @@ class Runner:
         return [out[i * n:(i + 1) * n] for i in range(len(designs))]
 
 
-def probe(out_dir, n_sample=300, parents=10, children=10, n_confirm=5, seed=21):
+def probe(out_dir, n_sample=300, parents=10, children=10, n_confirm=5, seed=21, saved_only=False):
     n_c = len(HARD_IDX)
     total = (n_sample + len(SIGMAS) * parents * children) * n_c + n_confirm * (len(GRID) - n_c)
-    run = Runner(out_dir, total)
+    run = Runner(out_dir, total, saved_only)
     run.log(f"start: {total} simulations, {len(run.cache)} already saved")
     coords, skipped = sample(n_sample, seed)
     pool = []
 
-    def add(us, stage):
-        for u, res in zip(us, run.run([design_from_coords(u) for u in us], HARD_IDX, stage)):
-            pool.append({"u": u, "stage": stage, "sizes": design_from_coords(u), "hard": res, **judge(res)})
+    def add(us, stage, roots):
+        for u, root, res in zip(us, roots, run.run([design_from_coords(u) for u in us], HARD_IDX, stage)):
+            pool.append({"u": u, "family": root, "stage": stage, "sizes": design_from_coords(u), "hard": res, **judge(res)})
         b = max(pool, key=lambda e: e["score"])
         run.log(f"stage {stage} done: best score {b['score']:+.3f}, designs meeting CMRR and swing "
                 f"at the hard conditions {sum(meets(e, *MAIN) for e in pool)}/{len(pool)}")
 
-    add(coords, "A")
+    add(coords, "A", range(n_sample))            # family = number of the Stage A design
     rng, redraws = np.random.default_rng(seed + 1000), 0
     for k, sigma in enumerate(SIGMAS):
         top = sorted(pool, key=lambda e: -e["score"])[:parents]
-        kids = []
+        kids, roots = [], []
         for e in top:
             for _ in range(children):
                 v, r = vary(e["u"], sigma, rng)
                 kids.append(v)
+                roots.append(e["family"])
                 redraws += r
-        add(kids, f"B{k + 1}")
+        add(kids, f"B{k + 1}", roots)
     finalists = sorted(pool, key=lambda e: -e["score"])[:n_confirm]
     rest = [i for i in range(len(GRID)) if i not in HARD_IDX]
     for e, res in zip(finalists, run.run([e["sizes"] for e in finalists], rest, "C")):
@@ -224,6 +238,11 @@ def probe(out_dir, n_sample=300, parents=10, children=10, n_confirm=5, seed=21):
         f.write(text + "\n")
     with open(os.path.join(out_dir, "report.json"), "w") as f:
         json.dump(json_clean(js), f, indent=1, allow_nan=False)
+    ids = {id(e) for e in finalists}
+    with open(os.path.join(out_dir, "designs.json"), "w") as f:
+        rows = [{"sizes": e["sizes"], "stage": e["stage"], "family": e["family"], "score": e["score"],
+                 "near_pass": is_near(e), "finalist": id(e) in ids} for e in pool]
+        f.write("[\n" + ",\n".join(json.dumps(json_clean(r), allow_nan=False) for r in rows) + "\n]\n")
     run.log(f"finished: {js['verdict']} (details in report.txt)")
     print("\n" + text)
     return js
@@ -259,6 +278,9 @@ def report(pool, finalists, skipped, redraws, total):
               for g, es in groups.items()}
     st = {s: {"hard": sum(r["status"] == s for r in hard), "confirm": sum(r["status"] == s for r in conf)}
           for s in ("ok", "bad_op", "fail")}
+    fam = sorted({e["family"] for e in finalists})
+    near = [e for e in pool if is_near(e)]
+    near_fam = sorted({e["family"] for e in near})
     cols = list(groups)
     row = lambda name, key: f"  {name:46s}" + "".join(f"{counts[g][key]:>13d}" for g in cols)
     L = [f"Phase 4 step 2: go/no-go probe of the v2 knobs, medium sheet. VERDICT: {verdict}",
@@ -266,6 +288,9 @@ def report(pool, finalists, skipped, redraws, total):
          "means every spec met at all 45 conditions, judged by check_spec.",
          f"Rule (PLAN_PHASE4.md): one finalist, at all 45 conditions, valid, CMRR > 60 dB, swing > 1.2 V,",
          f"and every other spec within {SLACK:.0%} of its limit. Finalists meeting it: {len(go)} of {len(finalists)}.",
+         f"CAVEAT: the {len(finalists)} finalists descend from {len(fam)} random starting design(s), and the {len(near)} designs",
+         f"within 10% on all 8 specs (hard conditions) from {len(near_fam)}. Designs of one family are near copies, so",
+         "they are not independent evidence about where the best designs are.",
          "",
          "1. Designs at the 5 hard conditions (a count means: at every one of the 5)",
          f"  {'':46s}" + "".join(f"{g:>13s}" for g in cols),
@@ -306,6 +331,7 @@ def report(pool, finalists, skipped, redraws, total):
     js = {"verdict": verdict, "go_is_not_pass": True, "counts": counts, "status": st, "best_specs": specs,
           "hard_conditions": [cond_str(GRID[c]) for c in HARD_IDX], "skipped": skipped, "redraws": redraws,
           "simulations": total,
+          "finalist_families": fam, "near_pass_families": near_fam,
           "finalists": [{"sizes": e["sizes"], "stage": e["stage"], "go": is_go(e["full"]),
                          "within_10pct": is_near(e["full"]), "hard_margins": e["margins"],
                          "full_margins": e["full"]["margins"], "check_spec": e["check_spec"]}
@@ -316,8 +342,11 @@ def report(pool, finalists, skipped, redraws, total):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description="Phase 4 go/no-go probe.")
     p.add_argument("--smoke", metavar="DIR", help="tiny run with another seed, written to DIR")
+    p.add_argument("--report", action="store_true", help="rebuild the report from saved simulations")
     a = p.parse_args()
-    if a.smoke:
+    if a.report:
+        probe(os.path.join(ROOT, "results/phase4/probe"), saved_only=True)
+    elif a.smoke:
         probe(a.smoke, n_sample=8, parents=2, children=2, n_confirm=1, seed=999)
     else:
         probe(os.path.join(ROOT, "results/phase4/probe"))

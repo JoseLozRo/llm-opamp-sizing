@@ -141,6 +141,15 @@
  "skipped": 180,
  "redraws": 36,
  "simulations": 3200,
+ "finalist_families": [
+  265
+ ],
+ "near_pass_families": [
+  23,
+  237,
+  257,
+  265
+ ],
  "finalists": [
   {
    "sizes": {
