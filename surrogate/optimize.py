@@ -83,6 +83,7 @@ class SurrogateOptimizer:
         self.entries, self.tried = [], np.zeros((0, 6))
         self.timing = {"screen_s": 0.0, "simulate_s": 0.0, "update_s": 0.0}
         self.rounds = []
+        self.stopped_early = None       # reason, if a run ends before its budget
 
     # ---- candidates and screening
     def _candidates(self):
@@ -114,33 +115,28 @@ class SurrogateOptimizer:
         predicted_pass = valid & (rel > 0)
         best = best_entry(self.entries)
         have_pass = best is not None and best["verdict"] == "PASS" and best["objective"] is not None
-        feas = predicted_pass.copy()
-        if have_pass:
-            feas &= sign * obj < sign * best["objective"]          # must improve on the best PASS
+        improves = predicted_pass & (sign * obj < sign * best["objective"]) if have_pass else predicted_pass
         idx = np.arange(len(w))
-        if feas.any():
-            order, mode = idx[feas][np.argsort(sign * obj[feas])], "predicted pass"
-        elif have_pass and predicted_pass.any():
-            # a real PASS exists but nothing is predicted to beat it: keep to predicted-pass
-            # designs with the best pessimistic objective (not "closest to passing" ones)
-            order = idx[predicted_pass][np.argsort(sign * obj[predicted_pass])]
-            mode = "no predicted improvement"
-        elif valid.any():
-            order, mode = idx[valid][np.argsort(-rel[valid])], "closest to passing"
-        else:
-            order, mode = np.argsort(-pv), "most likely valid"
+        # one ordered list over all tiers; a batch is filled from the top, skipping duplicates
+        tiers = [("predicted pass", improves, sign * obj),               # predicted to beat the best PASS
+                 ("no predicted improvement", predicted_pass & ~improves, sign * obj),
+                 ("closest to passing", valid & ~predicted_pass, -rel),
+                 ("most likely valid", ~valid, -pv)]
+        order = [(name, i) for name, m, key in tiers for i in idx[m][np.argsort(key[m], kind="stable")]]
         U = knob_unit(cands)
-        taken = list(self.tried)
+        taken = np.array(self.tried).reshape(-1, 6)
         picks = []
-        for i in order:
+        for name, i in order:
             if len(picks) == n:
                 break
-            if taken and np.min(np.linalg.norm(np.array(taken) - U[i], axis=1)) < MIN_DIST:
+            if len(taken) and np.min(np.linalg.norm(taken - U[i], axis=1)) < MIN_DIST:
                 continue
-            picks.append(i)
-            taken.append(U[i])
-        return [{"sizes": cands[i], "predicted": w[i], "predicted_pass": bool(predicted_pass[i]),
-                 "predicted_rel_margin": float(rel[i]), "p_valid": float(pv[i])} for i in picks], mode
+            picks.append((name, i))
+            taken = np.vstack([taken, U[i]])
+        out = [{"sizes": cands[i], "tier": name, "predicted": w[i], "predicted_pass": bool(predicted_pass[i]),
+                "predicted_rel_margin": float(rel[i]), "p_valid": float(pv[i])} for name, i in picks]
+        mode = out[0]["tier"] if out else "none"          # the best tier used this round
+        return out, mode
 
     # ---- the loop
     def _append(self, results):
@@ -163,6 +159,8 @@ class SurrogateOptimizer:
             picks, mode = self.suggest(n)
             self.timing["screen_s"] += time.time() - t
             if not picks:
+                self.stopped_early = (f"no non-duplicate candidate in a pool of {N_GLOBAL + N_LOCAL} "
+                                      f"after {used} of {self.budget} simulations")
                 break
             t = time.time()
             entries, results = evaluate_designs([p["sizes"] for p in picks], self.sheet, simulate=self.simulate)
@@ -177,16 +175,19 @@ class SurrogateOptimizer:
             self._append(results)
             self.model.update(self.data)
             self.timing["update_s"] += time.time() - t
-            self.rounds.append({"mode": mode, "n": len(picks),
+            per_tier = {}
+            for p in picks:
+                per_tier[p["tier"]] = per_tier.get(p["tier"], 0) + 1
+            self.rounds.append({"mode": mode, "n": len(picks), "picks_per_tier": per_tier,
                                 "verdicts": [e["verdict"] for e in entries]})
             if self.verbose:
                 b = best_entry(self.entries)
-                print(f"  [seed {self.seed}] round {len(self.rounds):2d} ({mode}): sims {used}/{self.budget}, "
+                print(f"  [seed {self.seed}] round {len(self.rounds):2d} {self.rounds[-1]['picks_per_tier']}: sims {used}/{self.budget}, "
                       f"verdicts {[e['verdict'][0] for e in entries]}, best "
                       f"{b['verdict']} {b['objective'] if b['objective'] is None else round(b['objective'], 1)}",
                       flush=True)
         pp = [e for e in self.entries if e.get("predicted_pass")]
-        extra = {"k": self.k, "p_valid_min": self.p_valid_min, "batch": self.batch,
+        extra = {"stopped_early": self.stopped_early, "k": self.k, "p_valid_min": self.p_valid_min, "batch": self.batch,
                  "rounds": self.rounds, "timing": self.timing,
                  "predicted_pass_designs": len(pp),
                  "predicted_pass_really_passed": sum(e["verdict"] == "PASS" for e in pp)}

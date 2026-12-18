@@ -135,6 +135,44 @@ class TestSurrogateOptimizer(unittest.TestCase):
         rec = o.run()
         self.assertEqual(rec["rounds"][0]["mode"], "no predicted improvement")
 
+    def test_only_improving_candidate_is_a_duplicate_batch_still_full(self):
+        # run 105's bug: exactly one candidate beats the best PASS and it sits next to a tried
+        # design; the batch must still be filled (from the next tier) and the run must go on
+        o = self.make(budget=60)
+        cands = opt.designs_from_unit(np.random.default_rng(0).random((50, 6)))
+        o._candidates = lambda: [dict(c) for c in cands]
+        objs = [200.0 + j for j in range(50)]
+        objs[0] = 100.0                                        # the only one below the PASS at 150
+        class M(StubModel):
+            def predict_worst_case(self, designs, sheet, k=0.0):
+                out = super().predict_worst_case(designs, sheet, k)
+                for x, v in zip(out, objs):
+                    x["objective"]["value"] = v
+                return out
+        o.model = M()
+        e = evaluate_designs([cands[0]], "easy", simulate=fake_simulate())[0][0]
+        e.update(objective=150.0)
+        o.entries = [e]
+        o.tried = opt.knob_unit([cands[0]])                    # candidate 0 = already simulated
+        picks, mode = o.suggest(5)
+        self.assertEqual(len(picks), 5)
+        self.assertEqual(mode, "no predicted improvement")
+        self.assertEqual({p["tier"] for p in picks}, {"no predicted improvement"})
+        self.assertEqual([p["predicted"]["objective"]["value"] for p in picks], objs[1:6])
+
+    def test_pool_runs_out_records_stopped_early(self):
+        o = self.make(budget=60)
+        one = opt.designs_from_unit(np.random.default_rng(0).random((1, 6)))
+        o._candidates = lambda: [dict(one[0])]                 # only one design ever offered
+        rec = o.run()
+        self.assertEqual(rec["sims_used"], 1)
+        self.assertIn("no non-duplicate candidate", rec["stopped_early"])
+
+    def test_full_run_records_no_early_stop_and_tiers(self):
+        rec = self.make(budget=20).run()
+        self.assertIsNone(rec["stopped_early"])
+        self.assertTrue(all(sum(r["picks_per_tier"].values()) == r["n"] == 5 for r in rec["rounds"]))
+
     def test_append_fills_missing_columns(self):
         o = self.make()
         n0 = len(o.data["i"])
