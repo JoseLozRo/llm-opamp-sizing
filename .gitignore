@@ -19,3 +19,5 @@ __pycache__/
 
 # Surrogate training data: regenerated from fixed seeds (see README)
 surrogate/data/
+# Fitted surrogate models: regenerated from the data (large, ~0.5 GB)
+surrogate/models/
