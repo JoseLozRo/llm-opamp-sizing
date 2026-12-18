@@ -305,6 +305,13 @@ def main(sheet="easy", runs=5, random_runs=20, budget=60, batch=5, k=1.0, method
             print(f"random seed {seed}: {'PASS' if rec['passed'] else 'no PASS'}, "
                   f"{rec['n_pass_designs']} passing, best {rec['best_objective']}", flush=True)
             rnd.append(rec)
+    # a single-method rerun keeps the other method's saved runs in the summary
+    if method == "surrogate":
+        rnd = [json.load(open(os.path.join(OUT_DIR, f"random_seed{x}.json"))) for x in range(201, 201 + random_runs)
+               if os.path.exists(os.path.join(OUT_DIR, f"random_seed{x}.json"))]
+    if method == "random":
+        sur = [json.load(open(os.path.join(OUT_DIR, f"surrogate_seed{x}.json"))) for x in range(101, 101 + runs)
+               if os.path.exists(os.path.join(OUT_DIR, f"surrogate_seed{x}.json"))]
     # reference only, not part of any run's budget
     known = evaluate_designs([KNOWN], sheet)[0][0]["objective"]
     text, js = summarize(sur, rnd, sheet, known)
