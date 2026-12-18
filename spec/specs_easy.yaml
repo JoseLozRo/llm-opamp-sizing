@@ -1,0 +1,17 @@
+# Easy spec sheet: the medium limits for gain, GBW, PM and power, at the nominal
+# condition only (tt corner, 27 C, 1.8 V).
+name: easy
+goal: minimize power_uW
+specs:
+  gain_dB: ">65"
+  gbw_MHz: ">20"
+  pm_deg: ">60"
+constraints:
+  power_uW: "<300"
+  load_pF: 2               # testbench setting, not a measurement; must match the simulator
+conditions:
+  vdd: [1.8]
+  temp_C: [27]
+  corners: [tt]
+knobs: [W_in, L, Itail, W6, Cc, Rz]   # Rz = nulling resistor in kOhm, 0 = off
+require_saturation: false  # true: a transistor out of saturation counts as a failure
