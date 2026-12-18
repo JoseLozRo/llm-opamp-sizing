@@ -38,3 +38,9 @@ Pass if within 0.5 dB, 3% on GBW, 2 deg and 3% on power.
 ```bash
 python3 -m unittest -v tests.test_sim      # about 40 s
 ```
+
+## Phase 2 checks (spec checker)
+```bash
+python3 -m unittest -v tests.test_check_spec   # about 15 s (one real 45-condition sweep)
+```
+Spec sheets live in `spec/specs_easy.yaml` and `spec/specs_medium.yaml`; `spec/check_spec.py` judges results against them (PASS / FAIL / INCOMPLETE).
