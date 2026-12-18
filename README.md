@@ -27,5 +27,21 @@ Each pair runs the medium sheet's analyses (gain, GBW, PM, power, CMRR, DC PSRR 
 slew, swing; no noise). Every result is kept, including `bad_op` and `fail`.
 Files: `surrogate/data/{train,test,worstcase}.csv`.
 
+Result of the run (about 28 min on 16 cores):
+
+| Set | ok | bad_op | fail |
+|---|---|---|---|
+| train | 2,441 (81%) | 546 (18%) | 13 (0.4%) |
+| test | 820 (82%) | 179 (18%) | 1 (0.1%) |
+| worstcase | 1,102 (82%) | 243 (18%) | 5 (0.4%) |
+
+No design appears in more than one set. All 13 `fail` results in `train` have the same
+reason: swing could not be measured (the gain did not fall 6 dB at both ends of the
+sweep). They appear to be borderline-broken designs rather than testbench bugs: very low
+gain (15–28 dB), DC output 30–80 mV below VCM (just inside the `bad_op` limit), and
+mostly a small W6. This explanation has not been confirmed design by design. They fail
+gain by 37 dB or more, so they don't affect the specs; the classifier treats them as
+not valid, and the regression models are trained on `ok` rows only.
+
 The surrogate is trained once offline on these simulations; that one-time cost is
 reported next to each method's per-run cost in the Phase 5 benchmark.
