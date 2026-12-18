@@ -53,9 +53,7 @@ Step 1 results (2026-12-18):
      19% less than requested, while M7, with the same short L at Vds = 0.9 V, carries 36% more.
      Less current raises gm/ID in M3; more current lowers it in M6.
 - **M5 headroom is a design constraint for the step 3 sampler.** M5 was out of saturation in 8 of
-  20 random designs at tt, 27 C, 1.8 V. The sampler must estimate M5's headroom (VCM - VGS1 -
-  Vdsat5) and favour designs that have it. The exact rule is written here before the step 3 data
-  is generated.
+  20 random designs at tt, 27 C, 1.8 V. The exact rule is in section 4.2.
 - About 40% of random v2 designs are rejected (1,201 of 2,000 usable): mostly short PMOS that
   can't reach the requested gm/ID, or M6 wider than 100 um.
 
@@ -73,8 +71,10 @@ The held-out test set was not used. The chosen set had the smallest gap: 1.0% of
 the real designs, 1.2% on the predicted ones. The worst single spec was GBW, 4.0% on the
 predicted designs. It also flags all 8 of the 8 worst-case designs with a bad_op/fail condition.
 
-Limits: this was chosen on v1 designs, so it is rechecked on the v2 worst-case set (step 3) and
-then frozen before any benchmark run. Passing the 5 conditions is never a PASS.
+Limits: this was chosen on v1 designs, and the probe showed a gap: for all 5 finalists the worst
+gain is at `fs 125C 1.71V`, which is not in the set, 4-5% of the limit below the worst the set
+shows. This set was used for the probe only. **It is re-chosen from the v2 worst-case data and
+then frozen: section 4.5.** Passing the 5 conditions is never a PASS.
 
 ## 3. Go/no-go probe
 Simulations use the medium sheet's analyses.
@@ -121,24 +121,172 @@ training data is worth making. PASS still means every spec met at all 45 conditi
 - how many designs have M5 out of saturation (Vds < Vdsat) at each hard condition;
 - the bad_op and fail counts, separately.
 
-## 4. Training data, model, time
-| Set | Simulations | Time at 0.31 s each |
-|---|---|---|
-| train | 8,000 | 42 min |
-| test (new seed, used once) | 1,500 | 8 min |
-| worst case, 60 designs x 45 | 2,700 | 14 min |
-| total | 12,200 | about 64 min |
+### Probe result (2026-12-18): GO
+All 5 finalists meet the GO rule at all 45 conditions; `check_spec` fails all 5 on the medium
+sheet. The closest, #4, misses only gain, by 1.2%. Full report: `results/phase4/probe/report.txt`.
+All 5 finalists descend from the same random design, and the 84 designs within 10% on all 8 specs
+(hard conditions) from only 4. So they are weak evidence about where the best designs are.
+(c) This caveat stays in the probe report and in the README.
 
-8,000 is an estimate. The learning curve is checked at 4,000; data is added only if
+## 4. Training data, model, time (step 3)
+Approved by Jose 2026-12-18, with the additions marked (a), (b), (c).
+
+Order: (1) worst-case set and near-pass designs; (2) pick and freeze the hard conditions; (3)
+training set, then test set; (4) fit, cross-validation, gates. The test set stays sealed until the
+gates run: its results are never printed, and the loader refuses to open it.
+
+### 4.1 Box changes, all made at once
+Positions are in the 0-1 scale of the probe's box (log scale; Rz linear). "Near an edge" = within
+0.05 of 0 or 1.
+
+| Finalist | Knobs within 5% of an edge | Within 10% (for information) |
+|---|---|---|
+| #1 | Cc 1.000 | L_tail 0.928, ratio 0.092 |
+| #2 | Cc 1.000 | none |
+| #3 | Cc 1.000 | none |
+| #4 | Cc 0.975 | L_tail 0.926, ratio 0.083 |
+| #5 | Cc 1.000 | L_tail 0.909 |
+
+Because the finalists are one family, the 84 designs within 10% on all 8 specs were checked too.
+Near the upper edge: Cc 30, gmid_in 29, gmid_tail 17, Rz 13, L_tail 13, L_in 6. Near the lower
+edge: L_tail 5. No other knob.
+
+| Knob | Probe box | Step 3 box | Why |
+|---|---|---|---|
+| `Cc` | 0.3-3 pF | **0.3-5 pF** | all 5 finalists, 30 of 84 |
+| `gmid_in` | 10-22 | **10-24** | 29 of 84; the table ends at 25 |
+| `gmid_tail` | 8-20 | **8-22** | 17 of 84 |
+| `L_tail` | 0.3-2 um | **0.3-3 um** | 13 of 84, 3 finalists within 10% |
+| `Rz` | 0-10 kOhm | **0-15 kOhm** | 13 of 84 |
+| `ratio` | 2-8 | **1.5-8** | 2 finalists within 10%; weakest case, but cheap |
+
+The other six knobs keep their range. L_in stays at 2 um: 6 of 84, no finalist.
+Needed in code: lookup-table rows for L up to 3 um (the existing rows don't change), and the probe
+keeps its own copy of the old box so it can still be reproduced. After this the box is frozen for
+all methods.
+
+### 4.2 M5 headroom rule
+Headroom H = the lowest M5 (Vds - Vdsat) over the probe's 5 hard conditions, in mV. Estimated
+before simulating, from four knobs, with a = gmid_in/10, b = ln(L_in), c = gmid_tail/10,
+d = ln(L_tail), L in um:
+
+    H_est = -527.1 + 118.1 a + 24.9 b + 398.9 c + 5.2 d
+            + 12.2 a^2 - 1.8 b^2 - 88.9 c^2 - 1.9 d^2
+            + 1.9 a b - 34.0 a c - 0.2 a d + 4.2 b c - 0.4 b d - 10.0 c d
+
+Fitted on the 300 random Stage A designs only. 10-fold cross-validation: mean error 6.7 mV,
+largest 44 mV. The rule H_est >= 0 kept 74 of 300, of which 66 were really saturated at all 5
+conditions, and missed 3 of the 69 saturated ones. On the 300 Stage B designs it agreed with
+ngspice on 97%.
+
+**Rule, for each of the three sets:**
+- **80% filtered:** usable designs with H_est >= 0 mV.
+- **20% unfiltered:** usable designs, whatever H_est is. In the probe 69 of 300 (23%) of these were
+  saturated at all 5 conditions, so this part shows the models the far side of the boundary.
+
+"Usable" = every W and gm/ID is possible. Each part takes the first designs that qualify from its
+own Latin hypercube sequence over the step 3 box (Rz = 0 for a third, as before). A column
+records the part and H_est. The coefficients are fixed now and not refitted on step 3 data. The
+new box goes slightly beyond the data behind the formula; the unfiltered part covers errors there.
+
+The filter is for sampling only. A design with M5 out of saturation can still PASS if
+`check_spec` says so.
+
+### 4.3 Sets
+| Set | Designs, filtered + unfiltered | Conditions | Simulations | Seed | Time at 0.31 s |
+|---|---|---|---|---|---|
+| train | 5,200 + 1,300 | one random of 45 each | 6,500 | 31 | 34 min |
+| test, used once | 1,200 + 300 | one random of 45 each | 1,500 | 32 | 8 min |
+| worst case | 48 + 12 | all 45 | 2,700 | 33 | 14 min |
+| near-pass (b) | 24 probe designs | the 40 the probe did not run | 960 | - | 5 min |
+| **new total** | | | **11,660** | | **about 60 min** |
+
+Train is 6,500 new rows instead of 8,000. The 8,000 assumed about 80% valid rows; the probe had
+100% valid. With the probe's 3,200 rows (4.4) the GP gets about 9,700, just under the 10,000 limit
+set for it. The learning curve is checked at half the new rows; data is added only if
 cross-validation misses the gates.
 
-Model: the GP, with two changes. Fitting: hyperparameters tuned on 2,000 points, then
+### 4.4 The probe's 600 designs
+**Yes, they can be training data, and only training data.** They are real simulations with the
+same testbench and analyses, and the old box lies inside the new one. But they are not a fair
+sample: 300 are refined copies from 10 parents, and nearly all rows are at 5 conditions. So:
+- They never go into the test or worst-case sets. Test and worst-case designs must be at least 0.10
+  away (distance in 0-1 coordinates) from every probe and training design; closer ones are redrawn.
+- In cross-validation they are always in the fitting part, never in the held-out part. Every
+  cross-validation score comes from new training rows only.
+- GP hyperparameters are tuned on 2,000 new training rows, not on probe rows.
+- Cross-validation is run with and without them. They are kept unless the error on a gated
+  output (gain, log10 GBW, PM, CMRR) gets more than 5% worse.
+- The final gates use only the new test and worst-case sets.
+- Their 3,200 simulations count in the surrogate's one-time offline cost either way, because they
+  also set the box and the headroom rule. Offline total, with the near-pass runs: 14,860.
+
+### 4.5 Hard conditions, re-chosen and frozen
+1. Data, two groups, designs valid at all 45 conditions:
+   - the v2 worst-case set, 60 designs;
+   - (b) 24 near-pass probe designs (within 10% on all 8 specs at the probe's hard conditions), run
+     at the other 40 conditions too. Taken best score first, in turns from the 4 families. The 5
+     finalists are left out, because they are the independent check in point 4.
+2. For each of the 1,221,759 sets of 5: gap = worst relative margin within the set minus the worst
+   over all 45, clipped at 1, per design and spec. Take the mean over designs for each of the 8
+   specs in each group. Score = **the largest of the 16 means**, so one badly covered spec can't
+   hide in an average, as gain did, and near-pass designs count as much as the others. Lowest score wins; scores within 0.001 are decided by the overall mean.
+3. The set must also flag every design that has a bad_op or fail anywhere.
+4. Check, not used to choose: the gap on the 5 probe finalists (all 45 conditions are known). If
+   the mean gap of any spec is over 2%, stop and show Jose. One of the 4 near-pass families is
+   the finalists' own, so this check is not fully independent.
+5. Freeze: the 5 go into one constant in the code with a test, and are committed before the agent
+   is written and before any benchmark run. All methods use them. No changes afterwards.
+
+### 4.6 Models and gates
+Regression: the GP, with two changes. Fitting: hyperparameters tuned on 2,000 points, then
 conditioned on all points. Screening: 5,000 candidates at the 5 hard conditions, then the best
 300 at all 45. Fallback if the GP misses its gates or more than 10,000 valid points are needed:
 an ensemble of 5 small neural networks.
 
-Gates: the Phase 3 gates, plus worst-case CMRR bias under 2 dB (v1: +4.5 dB).
-Total machine time for steps 2 and 3: about 2-2.5 h.
+Saturation classifier (new): predicts whether M5 is saturated (Vds >= Vdsat) at a condition. It
+helps rank candidates; it never decides a PASS.
+
+| Gate, on the one-time test set (all 1,500 rows) | Limit |
+|---|---|
+| Gain MAE | < 1.5 dB |
+| log10 GBW MAE | < 0.05 |
+| PM MAE | < 5 deg |
+| Saturation classifier, balanced accuracy | > 90% |
+| Validity classifier, balanced accuracy | > 90%, only if the test set has at least 30 bad_op/fail rows |
+| Worst-case CMRR bias, on the worst-case set | under 2 dB either way (v1: +4.5 dB) |
+
+The probe had no bad_op or fail, so the validity gate may have nothing to test. Then it is
+reported as "not testable", not as passed. Results are also shown for the filtered and unfiltered
+parts separately, for information.
+
+### 4.7 Memory (a)
+A GP keeps an n x n matrix: 9,700 points need 753 MB per GP, about 6 GB for the 8 GPs, on a 15 GB
+machine. The step 3 report shows the saved-model size and `free -h` before loading, with the model
+loaded, and during a prediction, for the real model. Measured beforehand on random inputs of the
+same size (8 GPs, 9,700 points, 16 inputs, 2026-12-18):
+
+| Moment | Available (`free -h`) |
+|---|---|
+| before | 14 GB |
+| 8 GPs loaded | 8.5 GB (process 6.2 GB, peak 8.3 GB while predicting) |
+
+Saved with their matrices: 6.0 GB. Conditioning all 8: 56 s. Mean and sd for 300 designs x 45
+conditions: 39 s.
+
+Rules: the saved file holds only hyperparameters and training points, and the matrices are rebuilt
+at load (about 1 min). Never two GP processes at once, so benchmark runs go one after the other.
+If less than 4 GB is available with the real model loaded, the matrices are kept in float32: 3.0 GB
+instead of 6.0, and the sd changed by less than 0.1% in the test.
+
+Open point for step 3: a screening round plus a model update would take about 2-3 min at this size,
+so 15-20 rounds would nearly use up the agent's 60 min cap. The report gives the real time per
+round, and the number of updates per run is settled before the agent is written.
+
+### 4.8 Running and pausing the data run
+Every result is saved as soon as it is ready. `python3 -m surrogate.dataset_v2 pause` stops after
+the current chunk (at most 64 simulations, about 20 s). Ctrl-C, a crash or a reboot also loses
+only the simulations in progress. The same command continues and runs only what is missing.
 
 ## 5. Agent
 A plain Python loop on the Claude Messages API (Claude Sonnet 5.5, `claude-sonnet-5-5`), with
