@@ -1,0 +1,29 @@
+Phase 3 cross-validation on the TRAINING set only: 3000 rows (2441 ok), 5 folds, 1 optimizer start(s) per fit
+GP fits: 9.1 min wall, 32 s per fit on average
+
+1. Regression: held-out MAE (mean over folds +- spread between folds), baselines, calibration
+output           units               GP MAE    mean  linear   kNN10  in 1sd  in 2sd  gate
+gain_dB          dB             1.034 +-0.028  13.755   8.683   9.148   77.5%   93.5%  < 1.5
+gbw_MHz          log10 MHz      0.035 +-0.002   0.312   0.133   0.170   80.4%   94.5%  < 0.05
+pm_deg (A)       deg            2.617 +-0.122  15.680   8.402   9.405   79.9%   93.9%  < 5.0
+power_uW         log10 uW       0.002 +-0.000   0.242   0.046   0.103   76.9%   94.6%  
+slew_V_per_us    log10 V/us     0.031 +-0.002   0.295   0.082   0.142   77.9%   93.0%  
+swing_V          V              0.040 +-0.003   0.241   0.119   0.151   85.9%   93.3%  
+cmrr_dB          dB             3.827 +-0.078  16.146  12.577  12.662   80.7%   95.1%  
+psrr_dB          dB             1.612 +-0.062  14.659   9.999  10.590   85.4%   96.5%  
+pm_deg (B)       deg            2.248 +-0.147  15.680   8.402   9.405   64.0%   81.7%  < 5.0
+m6_gm (for B)    log10 S        0.002 +-0.000   0.236   0.053   0.107   79.3%   93.8%  
+   (ideal calibration: 68.3% within 1 sd, 95.4% within 2 sd)
+
+2. PM fix decision (training-set CV only)
+   A plain GP:          MAE 2.62 +- 0.12 deg, near spec (gain >= 55 dB) 1.69
+   B physics + GP:      MAE 2.25 +- 0.15 deg, near spec 1.43
+   rule: B only if MAE_B < MAE_A - 0.5  ->  chosen: A
+
+3. Validity classifier (2441 ok, 546 bad_op, 13 fail)
+                           classifier  always valid
+   balanced accuracy            93.8%         50.0%   (fold spread +-0.8; gate > 90%)
+   plain accuracy               96.4%         81.4%
+   recall on bad_op             91.9%          0.0%
+   recall on fail                0.0%
+   recall on ok                 97.9%        100.0%
