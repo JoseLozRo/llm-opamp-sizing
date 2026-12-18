@@ -112,13 +112,19 @@ class SurrogateOptimizer:
         sign = 1.0 if not goal or goal["direction"] == "minimize" else -1.0
         valid = pv > self.p_valid_min
         predicted_pass = valid & (rel > 0)
-        feas = predicted_pass.copy()
         best = best_entry(self.entries)
-        if best is not None and best["verdict"] == "PASS" and best["objective"] is not None:
+        have_pass = best is not None and best["verdict"] == "PASS" and best["objective"] is not None
+        feas = predicted_pass.copy()
+        if have_pass:
             feas &= sign * obj < sign * best["objective"]          # must improve on the best PASS
         idx = np.arange(len(w))
         if feas.any():
             order, mode = idx[feas][np.argsort(sign * obj[feas])], "predicted pass"
+        elif have_pass and predicted_pass.any():
+            # a real PASS exists but nothing is predicted to beat it: keep to predicted-pass
+            # designs with the best pessimistic objective (not "closest to passing" ones)
+            order = idx[predicted_pass][np.argsort(sign * obj[predicted_pass])]
+            mode = "no predicted improvement"
         elif valid.any():
             order, mode = idx[valid][np.argsort(-rel[valid])], "closest to passing"
         else:
@@ -141,13 +147,14 @@ class SurrogateOptimizer:
         rows = [dataset._row(-1, -1, r) for r in results]
         for c in dataset.COLUMNS:
             is_text = self.data[c].dtype.kind == "U"
-            new = np.array([str(row[c]) if is_text else float(row[c]) for row in rows])
+            new = np.array([str(row.get(c, "")) if is_text else float(row.get(c, np.nan))
+                            for row in rows])
             self.data[c] = np.concatenate([self.data[c], new])
 
     def run(self):
         t0 = time.time()
         per = sims_per_design(self.sheet)
-        used = 0
+        used = sum(e["n_sims"] for e in self.entries)   # designs given in advance count too
         while True:
             n = min(self.batch, (self.budget - used) // per)
             if n <= 0:
@@ -265,7 +272,7 @@ def summarize(sur, rnd, sheet, known_power):
          f"  known Phase 0 design:                           {known_power:.1f} uW",
          f"  best training row meeting the limits, any of the 45 conditions: "
          f"{fmt(ref['any_condition'][0])} uW ({ref['any_condition'][1]} of {ref['n_rows']} rows meet them)",
-         f"  best training row meeting the limits at the sheet's own condition(s): "
+         f"  FAIR training reference (best row meeting the limits at the sheet's own condition(s)): "
          f"{fmt(ref['own_conditions'][0])} uW ({ref['own_conditions'][1]} of {ref['own_condition_rows']} rows)",
          "",
          f"offline cost of the surrogate (one time, not in the per-run budget): {off['simulations']} simulations, "

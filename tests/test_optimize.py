@@ -9,6 +9,7 @@ import unittest
 import numpy as np
 
 from bench import random_search
+from bench.runlog import evaluate_designs
 from sim import ngspice_sim as ns
 from surrogate import dataset
 from surrogate import optimize as opt
@@ -116,6 +117,34 @@ class TestSurrogateOptimizer(unittest.TestCase):
         self.assertEqual(len(o2.data["i"]), n0)             # new run starts fresh
         self.assertEqual(len(o1.data["i"]), n0 + 23)        # run 1 kept its own additions
         self.assertGreater(o1.model.updates, 0)
+
+    def test_no_predicted_improvement_keeps_to_predicted_pass(self):
+        # a real PASS at 50 uW: StubModel predicts >= ~125 uW for everything, so nothing improves
+        o = self.make(budget=6)          # 1 sim for the PASS below + one round of 5
+        e = evaluate_designs([[3.27, 0.429, 20.0, 55.4, 0.633, 0.0]], "easy", simulate=fake_simulate())[0][0]
+        self.assertEqual(e["verdict"], "PASS")
+        e.update(objective=50.0, round=-1, predicted_pass=True, predicted_rel_margin=0.1)
+        o.entries = [e]
+        o.tried = opt.knob_unit([o.entries[0]["sizes"]])
+        picks, mode = o.suggest(5)
+        self.assertEqual(mode, "no predicted improvement")
+        self.assertTrue(all(p["predicted_pass"] for p in picks))
+        objs = [p["predicted"]["objective"]["value"] for p in picks]
+        cands = o.model.predict_worst_case(o._candidates(), "easy")
+        self.assertLess(max(objs), np.percentile([c["objective"]["value"] for c in cands], 5))
+        rec = o.run()
+        self.assertEqual(rec["rounds"][0]["mode"], "no predicted improvement")
+
+    def test_append_fills_missing_columns(self):
+        o = self.make()
+        n0 = len(o.data["i"])
+        r = fake_simulate()([[3.27, 0.429, 17.3, 55.4, 0.633, 0.0]],
+                            [{"corner": "tt", "temp": 27.0, "vdd": 1.8}])[0]
+        o._append([r])                                  # no slew/swing/cmrr/... in this result
+        self.assertEqual(len(o.data["i"]), n0 + 1)
+        self.assertTrue(np.isnan(o.data["slew_V_per_us"][-1]))
+        self.assertEqual(o.data["corner"][-1], "tt")
+        self.assertEqual(o.data["status"][-1], "ok")
 
     def test_each_run_loads_its_own_model_from_disk(self):
         from unittest import mock
