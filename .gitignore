@@ -16,3 +16,6 @@ __pycache__/
 # Simulator scratch output
 *.raw
 *.log
+
+# Surrogate training data: regenerated from fixed seeds (see README)
+surrogate/data/

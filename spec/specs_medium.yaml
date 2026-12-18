@@ -9,7 +9,7 @@ specs:
   slew_V_per_us: ">10"
   swing_V: ">1.2"          # out high - out low (range where gain is within 6 dB of its peak)
   cmrr_dB: ">60"
-  psrr_dB: ">50"
+  psrr_dB: ">50"           # DC PSRR: VDD-to-output rejection measured at 1 Hz
 constraints:
   power_uW: "<300"
   load_pF: 2               # testbench setting, not a measurement; must match the simulator

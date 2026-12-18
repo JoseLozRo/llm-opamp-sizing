@@ -190,7 +190,7 @@ def build_netlist(sz, cond, analyses, datadir):
         ctl += ["alter @vin[acmag]=0", "alter @vcma[acmag]=1",
                 "ac lin 1 1 1", "let gcm = db(v(outa))", "print gcm",
                 "alter @vcma[acmag]=0", "alter @vin[acmag]=1"]
-    if "psrr" in analyses:   # AC signal on VDD only, read the output at 1 Hz
+    if "psrr" in analyses:   # DC PSRR: AC signal on VDD only, read the output at 1 Hz
         ctl += ["alter @vin[acmag]=0", "alter @vdda[acmag]=1",
                 "ac lin 1 1 1", "let gdd = db(v(outa))", "print gdd",
                 "alter @vdda[acmag]=0", "alter @vin[acmag]=1"]

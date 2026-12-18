@@ -4,7 +4,7 @@ Machine: Windows desktop, WSL Ubuntu. ngspice, git, numpy, scipy, scikit-learn a
 
 ## Files in this folder
 - `PLAN.md`: the full plan with phases and check gates. Work one phase at a time; a phase is done only when its check passes.
-- `sim/ngspice_sim.py`: full SKY130 two-stage op-amp testbench (Phase 1). `simulate(sizes, conditions)` returns one result dict per design and PVT condition: gain, GBW, PM, power, CMRR, PSRR, slew, swing, input noise at 1 kHz and 1 MHz, the operating point of every transistor, plus `status` (`ok` / `bad_op` / `fail`), `reason` and `warnings`. Knobs: W_in um, L um, Itail uA, W6 um, Cc pF, Rz kOhm (0 = off). `pvt_grid()` gives the 45 corner/temp/VDD conditions.
+- `sim/ngspice_sim.py`: full SKY130 two-stage op-amp testbench (Phase 1). `simulate(sizes, conditions)` returns one result dict per design and PVT condition: gain, GBW, PM, power, CMRR, DC PSRR (at 1 Hz), slew, swing, input noise at 1 kHz and 1 MHz, the operating point of every transistor, plus `status` (`ok` / `bad_op` / `fail`), `reason` and `warnings`. Knobs: W_in um, L um, Itail uA, W6 um, Cc pF, Rz kOhm (0 = off). `pvt_grid()` gives the 45 corner/temp/VDD conditions.
 - `ngspice_sim.py` (top level): the old interface, kept for the surrogate script. `simulate(X)` takes rows of [W_in, L, Itail, W6, Cc] at tt/27C/1.8V and returns [gain_dB, log10_GBW, PM_deg, power_uW].
 - `surrogate_sizing_ngspice.py`: Gaussian-process surrogate loop that uses `simulate()`.
 - `sim/mini_tt.spice`: minimal SKY130 tt library (nfet_01v8 + pfet_01v8 only). The simulator writes `mini_tt/ff/ss/fs/sf.spice` from it into `pdk/fd_pr/models/` by itself; they load the same files as the official `models/corners/<corner>.spice`.
