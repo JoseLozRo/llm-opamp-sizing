@@ -12,7 +12,8 @@ own supply so they don't disturb each other:
   C  no feedback    differential DC sweep of a few mV
                     -> output swing (range where gain is within 6 dB of its peak)
 
-Design knobs (units):  W_in um, L um, Itail uA, W6 um, Cc pF, Rz kOhm (0 = no resistor)
+Design knobs, v1 (units):  W_in um, L um, Itail uA, W6 um, Cc pF, Rz kOhm (0 = no resistor)
+Design knobs, v2: gm/ID and L per device group plus currents, a dict; see sim/gmid.py.
 Topology: NMOS input pair M1/M2, PMOS mirror load M3/M4, NMOS tail M5 mirrored from an
 ideal reference current through MB, PMOS common-source 2nd stage M6, NMOS sink M7
 (W=16 vs 4, so ~4x the tail current), Miller cap Cc (+ optional Rz in series) from
@@ -34,6 +35,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
+
+from sim import gmid
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _ROOT = os.path.dirname(_HERE)
@@ -102,7 +105,10 @@ def pvt_grid(corners=CORNERS, temps=(-40.0, 27.0, 125.0), vdds=(1.71, 1.8, 1.89)
 
 
 def as_sizes(s):
-    """Accept a dict with KNOBS keys or a sequence of 5 (Rz = 0) or 6 numbers."""
+    """Accept a dict with KNOBS keys or a sequence of 5 (Rz = 0) or 6 numbers (v1), or a
+    dict with the v2 knobs (gmid.KNOBS_V2)."""
+    if gmid.is_v2(s):
+        return gmid.as_sizes_v2(s)
     if isinstance(s, dict):
         d = {k: float(s[k]) for k in KNOBS[:5]}
         d["Rz"] = float(s.get("Rz", 0.0))
@@ -125,7 +131,18 @@ def as_design_list(x):
 
 
 # ----------------------------------------------------------------------------- netlist
+def device_sizes(sz):
+    """{device: (W um, L um)} for a v1 or v2 design. v1: one L for all, fixed W except the
+    input pair and M6. v2: from gm/ID; raises gmid.SizeError if a W is out of range."""
+    if gmid.is_v2(sz):
+        return gmid.device_sizes_v2(sz)
+    L = sz["L"]
+    return {"mb": (4, L), "m5": (4, L), "m1": (sz["W_in"], L), "m2": (sz["W_in"], L),
+            "m3": (4, L), "m4": (4, L), "m6": (sz["W6"], L), "m7": (16, L)}
+
+
 def _subckt(sz):
+    wl = {d: f"w={w:.6g} l={l:.6g}" for d, (w, l) in device_sizes(sz).items()}
     rz = sz["Rz"]
     if rz > 0:   # nulling resistor in series with the Miller cap
         comp = f"rz out1 nz {rz:.6g}k\nccomp nz out {sz['Cc']:.6g}p"
@@ -134,14 +151,14 @@ def _subckt(sz):
     return f"""\
 .subckt opamp inp inn out vdd vss
 iref vdd nb {sz['Itail']:.6g}u
-xmb  nb nb vss vss {NF} w=4 l={sz['L']:.6g}
-xm5  tail nb vss vss {NF} w=4 l={sz['L']:.6g}
-xm1  d1 inn tail vss {NF} w={sz['W_in']:.6g} l={sz['L']:.6g}
-xm2  out1 inp tail vss {NF} w={sz['W_in']:.6g} l={sz['L']:.6g}
-xm3  d1 d1 vdd vdd {PF} w=4 l={sz['L']:.6g}
-xm4  out1 d1 vdd vdd {PF} w=4 l={sz['L']:.6g}
-xm6  out out1 vdd vdd {PF} w={sz['W6']:.6g} l={sz['L']:.6g}
-xm7  out nb vss vss {NF} w=16 l={sz['L']:.6g}
+xmb  nb nb vss vss {NF} {wl['mb']}
+xm5  tail nb vss vss {NF} {wl['m5']}
+xm1  d1 inn tail vss {NF} {wl['m1']}
+xm2  out1 inp tail vss {NF} {wl['m2']}
+xm3  d1 d1 vdd vdd {PF} {wl['m3']}
+xm4  out1 d1 vdd vdd {PF} {wl['m4']}
+xm6  out out1 vdd vdd {PF} {wl['m6']}
+xm7  out nb vss vss {NF} {wl['m7']}
 {comp}
 .ends opamp
 """
@@ -423,6 +440,8 @@ def run_one(sizes, cond=None, analyses=ANALYSES, debug_dir=None):
             shutil.copy(path, os.path.join(debug_dir, tag + ".sp"))
             with open(os.path.join(debug_dir, tag + ".log"), "w") as f:
                 f.write(out)
+    if gmid.is_v2(sz):
+        r["devices"] = device_sizes(sz)
     r.update(sizes=sz, cond=cond, status=status, reason="; ".join(reasons),
              warnings="; ".join(warnings), sim_time_s=time.time() - t0)
     return r
@@ -431,7 +450,8 @@ def run_one(sizes, cond=None, analyses=ANALYSES, debug_dir=None):
 def simulate(sizes, conditions=None, analyses=ANALYSES, workers=None, debug_dir=None):
     """Simulate every design at every condition, in parallel.
 
-    sizes:      one design or a list of designs (dict, or [W_in, L, Itail, W6, Cc(, Rz)])
+    sizes:      one design or a list of designs (v1: dict, or [W_in, L, Itail, W6, Cc(, Rz)];
+                v2: dict). A v2 design that needs an impossible W raises before any run.
     conditions: list of {"corner", "temp", "vdd"} dicts; default = nominal tt/27C/1.8V
     analyses:   subset of ANALYSES; "ac" (gain, GBW, PM, power) always runs
     Returns a flat list of result dicts, ordered design-major (all conditions of design 0,
@@ -442,6 +462,8 @@ def simulate(sizes, conditions=None, analyses=ANALYSES, workers=None, debug_dir=
     bad = set(analyses) - set(ANALYSES)
     if bad:
         raise ValueError(f"unknown analyses {bad}; choose from {ANALYSES}")
+    for s in sizes:
+        device_sizes(as_sizes(s))
     ensure_models()
     jobs = [(s, c) for s in sizes for c in conditions]
     workers = workers or min(len(jobs), os.cpu_count() or 2)
