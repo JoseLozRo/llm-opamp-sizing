@@ -186,15 +186,37 @@ class Surrogate:
                      "kernels": {k: str(g.kernel_) for k, g in self.gps.items()}}
         return self
 
+    def update(self, data):
+        """Re-condition every GP on (bigger) data with its hyperparameters FIXED, and refit
+        the classifier. Used inside an optimizer run after each batch of real simulations:
+        about 0.3 s per GP instead of minutes for a full hyperparameter search."""
+        X = encode(data)
+        ok = data["status"] == "ok"
+        ys = {k: fwd(kind, data[k]) for k, kind in {**TARGETS, **AUX}.items() if k in data}
+        if "pm_resid" in self.gps:
+            ys["pm_resid"] = data["pm_deg"] - pm_phys(data["gbw_MHz"], data["m6_gm"], data["Cc"], data["Rz"])
+        for key, gp in list(self.gps.items()):
+            y = ys[key]
+            m = ok & np.isfinite(y)
+            self.gps[key] = GaussianProcessRegressor(gp.kernel_, normalize_y=True,
+                                                     optimizer=None).fit(X[m], y[m])
+        self.clf = HistGradientBoostingClassifier(class_weight="balanced", random_state=0,
+                                                  max_iter=300).fit(X, ok.astype(int))
+        self.info["n_rows_updated"] = int(len(X))
+        return self
+
     # ---- prediction
-    def predict(self, X):
-        """{measurement: (mean, std)} in the GP's space (see TARGETS: log10 for 'log')."""
+    def predict(self, X, keys=None):
+        """{measurement: (mean, std)} in the GP's space (see TARGETS: log10 for 'log').
+        keys: only these measurements (default all), to save time when screening."""
+        keys = list(TARGETS) if keys is None else list(keys)
+        need = set(keys) | ({"gbw_MHz"} if self.pm_method == "B" and "pm_deg" in keys else set())
         out = {}
         for key in TARGETS:
-            if key == "pm_deg" and self.pm_method == "B":
+            if key not in need or (key == "pm_deg" and self.pm_method == "B"):
                 continue
             out[key] = predict_gp(self.gps[key], X)
-        if self.pm_method == "B":
+        if self.pm_method == "B" and "pm_deg" in keys:
             gm6_t, _ = predict_gp(self.gps["m6_gm"], X)
             rows_cc = _decode_cc_rz(X)
             phys = pm_phys(10 ** out["gbw_MHz"][0], 10 ** gm6_t, *rows_cc)
@@ -221,7 +243,8 @@ class Surrogate:
         conds = sp["conditions"]
         designs = ns.as_design_list(designs)
         X = encode(design_condition_rows(designs, conds))
-        pred = self.predict(X)
+        keys = [l["key"] for l in sp["limits"]] + ([sp["goal"]["key"]] if sp["goal"] else [])
+        pred = self.predict(X, keys=keys)
         nd, nc = len(designs), len(conds)
         pv = self.p_valid(X).reshape(nd, nc)
         out = [{"specs": {}, "p_valid_min": float(pv[i].min()),

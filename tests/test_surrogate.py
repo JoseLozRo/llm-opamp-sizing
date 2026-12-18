@@ -114,7 +114,7 @@ class _Stub(sg.Surrogate):
     def __init__(self):
         super().__init__("A")
 
-    def predict(self, X):
+    def predict(self, X, keys=None):
         n = len(X)
         vdd, temp = X[:, 9], X[:, 8]
         out = {k: (np.zeros(n), np.full(n, 0.1)) for k in sg.TARGETS}

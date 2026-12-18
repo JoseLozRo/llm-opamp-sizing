@@ -52,9 +52,15 @@ COLUMNS = (("i", "design_id") + ns.KNOBS + ("corner", "temp", "vdd", "status", "
 # ----------------------------------------------------------------------------- sampling
 def sample_designs(n, seed):
     """n designs as dicts, Latin hypercube over BOX plus Rz."""
-    u = qmc.LatinHypercube(d=6, seed=seed).random(n)
+    return designs_from_unit(qmc.LatinHypercube(d=6, seed=seed).random(n))
+
+
+def designs_from_unit(u):
+    """Rows of 6 numbers in [0, 1) -> design dicts: 5 sizes log-uniform over BOX, and
+    Rz = 0 when the 6th number < RZ_ZERO_FRAC, else uniform 0-RZ_MAX_K kOhm. Used by the
+    dataset, the surrogate optimizer and random search, so all draw designs the same way."""
     out = []
-    for row in u:
+    for row in np.atleast_2d(u):
         d = {k: float(np.exp(np.log(lo) + row[j] * (np.log(hi) - np.log(lo))))
              for j, (k, (lo, hi)) in enumerate(BOX.items())}
         z = row[5]
