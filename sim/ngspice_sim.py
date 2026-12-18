@@ -46,9 +46,11 @@ KNOBS = ("W_in", "L", "Itail", "W6", "Cc", "Rz")
 ANALYSES = ("ac", "cmrr", "psrr", "noise", "slew", "swing")
 NOMINAL = {"corner": "tt", "temp": 27.0, "vdd": 1.8}
 LOAD_PF = 2.0
-SLEW_STEP_V = 0.4         # buffer input step: VCM -> VCM + 0.4 V
-SWING_SPAN_V = 0.02       # copy C sweeps the differential input over +-20 mV
-SWING_STEP_V = 2e-6
+SLEW_STEP_V = 0.6         # inverting-amp step: output swings VCM+0.3 V <-> VCM-0.3 V
+SLEW_R = "100k"           # input and feedback resistors of the gain -1 slew test
+SWING_COARSE_V = 0.3      # coarse sweep +-0.3 V finds where the output crosses VCM
+SWING_POINTS = 4000       # fine sweep resolution
+BAD_OP_V = 0.1            # copy A output this far from VCM at DC = operating point broken
 TIMEOUT_S = 120
 
 # device name -> (model, is_pmos); used for the operating-point readout
@@ -77,7 +79,11 @@ def ensure_models():
         for c in CORNERS:
             path = os.path.join(MODEL_DIR, f"mini_{c}.spice")
             text = tt.replace("__tt.", f"__{c}.").replace("minimal sky130 tt", f"minimal sky130 {c}")
-            if not os.path.exists(path) or open(path).read() != text:
+            current = None
+            if os.path.exists(path):
+                with open(path) as f:
+                    current = f.read()
+            if current != text:
                 with open(path, "w") as f:
                     f.write(text)
 
@@ -145,11 +151,17 @@ def build_netlist(sz, cond, analyses, datadir):
              "cfb inna cma 1T",
              "xa inpa inna outa vdda 0 opamp",
              f"cla outa 0 {LOAD_PF}p"]
-    if "slew" in analyses:   # copy B: unity-gain buffer driven by a step
-        hi = vcm + SLEW_STEP_V
+    if "slew" in analyses:
+        # copy B: inverting amplifier, gain -1. Both op-amp inputs stay at VCM while the
+        # output steps, so the test does not depend on the input common-mode range (a
+        # unity-gain buffer would drag the inputs along with the step).
+        h = SLEW_STEP_V / 2
         parts += [f"vddb vddb 0 {vdd:.6g}",
-                  f"vstep inb 0 pulse({vcm:.6g} {hi:.6g} 0.1u 1n 1n 2u 10u)",
-                  "xb inb outb outb vddb 0 opamp",
+                  f"vcmb cmb 0 {vcm:.6g}",
+                  f"vstep inb 0 pulse({vcm - h:.6g} {vcm + h:.6g} 0.1u 1n 1n 2u 10u)",
+                  f"rinb inb innb {SLEW_R}",
+                  f"rfb outb innb {SLEW_R}",
+                  "xb cmb innb outb vddb 0 opamp",
                   f"clb outb 0 {LOAD_PF}p"]
     if "swing" in analyses:  # copy C: no feedback, swept differential input
         parts += [f"vddc vddc 0 {vdd:.6g}",
@@ -160,7 +172,8 @@ def build_netlist(sz, cond, analyses, datadir):
 
     ctl = [".control", "op",
            f"let power_uw = {vdd:.6g}*abs(i(vdda))*1e6",
-           "print power_uw"]
+           "let vouta = v(outa)",
+           "print power_uw vouta"]
     for dev, model in DEVICES.items():
         for p in OP_PARAMS:
             ctl.append(f"let {dev}_{p} = @m.xa.x{dev}.m{model}[{p}]")
@@ -187,15 +200,21 @@ def build_netlist(sz, cond, analyses, datadir):
                 "let noise_1k = inoise_spectrum[0]*1e9",
                 "let noise_1m = inoise_spectrum[3]*1e9",
                 "print noise_1k noise_1m"]
-    if "slew" in analyses:   # 20% and 80% points of the 0.4 V step, both edges
-        lo, hi = vcm + 0.2 * SLEW_STEP_V, vcm + 0.8 * SLEW_STEP_V
+    if "slew" in analyses:   # output falls at t = 0.1 us and rises at t = 2.1 us
         ctl += ["tran 1n 4.2u 0 2n",
-                f"meas tran tr1 when v(outb)={lo:.6g} rise=1 td=0.1u",
-                f"meas tran tr2 when v(outb)={hi:.6g} rise=1 td=0.1u",
-                f"meas tran tf1 when v(outb)={hi:.6g} fall=1 td=2.1u",
-                f"meas tran tf2 when v(outb)={lo:.6g} fall=1 td=2.1u"]
+                f"wrdata {os.path.join(datadir, 'slew.txt')} v(outb)"]
     if "swing" in analyses:
-        ctl += [f"dc vdc {-SWING_SPAN_V} {SWING_SPAN_V} {SWING_STEP_V}",
+        # pass 1: coarse sweep finds the input where the output crosses VCM, and the peak
+        # gain. pass 2: fine sweep centred there, wide enough (2*VDD/gain each side) to see
+        # the gain fall off at both ends, whatever the design's gain and offset are.
+        ctl += [f"dc vdc {-SWING_COARSE_V} {SWING_COARSE_V} 1e-4",
+                f"meas dc swc when v(outc)={vcm:.6g}",
+                "let swg = vecmax(deriv(v(outc)))",
+                f"let swa = swc - 2*{vdd:.6g}/swg",
+                f"let swb = swc + 2*{vdd:.6g}/swg",
+                f"let sws = (swb - swa)/{SWING_POINTS}",
+                "print swc swg",
+                "dc vdc $&swa $&swb $&sws",
                 f"wrdata {os.path.join(datadir, 'swing.txt')} v(outc)"]
     ctl += [".endc", ".end"]
     return "\n".join(parts + ctl) + "\n"
@@ -230,8 +249,31 @@ def swing_from_sweep(vin, vout, drop_db=6.0):
     return hi - lo, lo, hi, g[k]
 
 
+def slew_from_tran(t, v, vcm, step=SLEW_STEP_V, t_fall=0.1e-6, t_rise=2.1e-6):
+    """Slew rate (V/us) of the falling and rising output edges of the gain -1 test.
+
+    Slew rate = the steepest |dV/dt| while the output travels from 10% to 90% of its
+    step. Starting at 10% skips the brief kick when the input step first arrives.
+    Returns (fall, rise); NaN for an edge whose output never got from 10% to 90%.
+    """
+    slope = np.gradient(v, t)
+    top, bot = vcm + step / 2, vcm - step / 2
+    l10, l90 = 0.1, 0.9   # fractions of the step travelled
+
+    def edge(t0, t1, start, end):
+        m = (t >= t0) & (t < t1)
+        tt, frac, sl = t[m], (v[m] - start) / (end - start), slope[m]
+        i10 = np.argmax(frac >= l10) if np.any(frac >= l10) else None
+        if i10 is None or not np.any(frac[i10:] >= l90):
+            return np.nan
+        i90 = i10 + int(np.argmax(frac[i10:] >= l90))
+        return float(np.max(np.abs(sl[i10:i90 + 1]))) / 1e6
+
+    return edge(t_fall, t_rise, top, bot), edge(t_rise, t[-1] + 1, bot, top)
+
+
 def parse_output(out, sz, cond, analyses, datadir):
-    r = {"power_uW": _grab(out, "power_uw")}
+    r = {"power_uW": _grab(out, "power_uw"), "vout_dc_V": _grab(out, "vouta")}
     op = {}
     for dev in DEVICES:
         op[dev] = {p: _grab(out, f"{dev}_{p}") for p in OP_PARAMS}
@@ -248,12 +290,14 @@ def parse_output(out, sz, cond, analyses, datadir):
         r["noise_1k_nV"] = _grab(out, "noise_1k")
         r["noise_1M_nV"] = _grab(out, "noise_1m")
     if "slew" in analyses:
-        dv = 0.6 * SLEW_STEP_V
-        tr = _grab(out, "tr2") - _grab(out, "tr1")
-        tf = _grab(out, "tf2") - _grab(out, "tf1")
-        r["slew_rise_V_per_us"] = dv / tr / 1e6 if tr > 0 else np.nan
-        r["slew_fall_V_per_us"] = dv / tf / 1e6 if tf > 0 else np.nan
-        r["slew_V_per_us"] = min(r["slew_rise_V_per_us"], r["slew_fall_V_per_us"])
+        path = os.path.join(datadir, "slew.txt")
+        fall = rise = np.nan
+        if os.path.exists(path):
+            d = np.loadtxt(path, ndmin=2)
+            if len(d) > 3:
+                fall, rise = slew_from_tran(d[:, 0], d[:, 1], cond["vdd"] / 2)
+        r["slew_fall_V_per_us"], r["slew_rise_V_per_us"] = fall, rise
+        r["slew_V_per_us"] = min(fall, rise)
     if "swing" in analyses:
         path = os.path.join(datadir, "swing.txt")
         sw = (np.nan,) * 4
@@ -262,15 +306,22 @@ def parse_output(out, sz, cond, analyses, datadir):
             if len(d) > 3:
                 sw = swing_from_sweep(d[:, 0], d[:, 1])
         r["swing_V"], r["out_low_V"], r["out_high_V"], r["dc_gain_peak"] = sw
+        r["_swing_cross"] = _grab(out, "swc")
     return r
 
 
-def diagnose(r, out, analyses):
-    """Return (status, reasons, warnings). status is 'ok' or 'fail'.
+def diagnose(r, out, analyses, vdd):
+    """Return (status, reasons, warnings).
 
-    fail  = a requested measurement is missing (NaN); reasons say why.
-    warnings = the numbers are valid but something about the design is off,
-               e.g. a transistor is not in saturation at the operating point.
+    ok      every requested measurement was made.
+    bad_op  the simulation ran fine, but the design's DC operating point is broken:
+            the open-loop copy's output sits far from VCM (e.g. M6 cannot source M7's
+            current, so the output is stuck near ground). The numbers mean nothing for
+            such a design; it is a design failure, not a simulator failure.
+    fail    the simulator or testbench could not produce a requested measurement for a
+            design whose operating point looks sane; reasons say why.
+    warnings: the numbers are valid but something is off, e.g. a transistor is not in
+            saturation at the operating point.
     """
     low = out.lower()
     reasons, warnings = [], []
@@ -278,7 +329,26 @@ def diagnose(r, out, analyses):
 
     if not np.isfinite(r["power_uW"]):
         reasons.append("no operating point" + (f" (convergence error: {', '.join(conv)})" if conv else ""))
+        r["sat_ok"] = False
         return "fail", reasons, warnings
+
+    bad = [d for d, p in r["op"].items()
+           if np.isfinite(p["vds"]) and np.isfinite(p["vdsat"]) and abs(p["vds"]) < abs(p["vdsat"])]
+    if bad:
+        warnings.append("not saturated: " + ", ".join(bad))
+    r["sat_ok"] = not bad
+
+    vcm, vo = vdd / 2, r["vout_dc_V"]
+    if np.isfinite(vo) and abs(vo - vcm) > BAD_OP_V:
+        why = ("M6 cannot source the current M7 sinks" if vo < vcm
+               else "M7 cannot sink the current M6 sources")
+        reasons.append(f"DC operating point broken: output stuck at {vo:.2f} V instead of "
+                       f"~{vcm:.2f} V ({why})" + (f"; not saturated: {', '.join(bad)}" if bad else ""))
+        return "bad_op", reasons, warnings
+    if np.isfinite(r["gain_dB"]) and r["gain_dB"] <= 0:
+        reasons.append(f"amplifier has no gain: {r['gain_dB']:.1f} dB at 1 Hz"
+                       + (f"; not saturated: {', '.join(bad)}" if bad else ""))
+        return "bad_op", reasons, warnings
 
     if not np.isfinite(r["gain_dB"]):
         reasons.append("AC analysis failed")
@@ -293,19 +363,16 @@ def diagnose(r, out, analyses):
         if key in r and not np.isfinite(r[key]):
             reasons.append(f"{label} not measured")
     if "slew" in analyses and not np.isfinite(r["slew_V_per_us"]):
-        reasons.append("slew not measured: buffer output never crossed the 20%/80% levels "
-                       "of the step (too slow, offset too large, or oscillating)")
+        reasons.append("slew not measured: inverting-amp output never travelled 10%->90% "
+                       "of the 0.6 V step (too slow, clipped by the swing, or oscillating)")
     if "swing" in analyses and not np.isfinite(r["swing_V"]):
-        reasons.append("swing not measured: no clear high-gain region in the +-20 mV sweep "
-                       "(offset too large or gain too low)")
+        if not np.isfinite(r.get("_swing_cross", np.nan)):
+            reasons.append(f"swing not measured: output never crossed VDD/2 within the "
+                           f"+-{SWING_COARSE_V} V input sweep")
+        else:
+            reasons.append("swing not measured: gain did not fall 6 dB at both ends of the fine sweep")
     if reasons and conv:
         reasons.append(f"ngspice reported: {', '.join(conv)}")
-
-    bad = [d for d, p in r["op"].items()
-           if np.isfinite(p["vds"]) and np.isfinite(p["vdsat"]) and abs(p["vds"]) < abs(p["vdsat"])]
-    if bad:
-        warnings.append("not saturated: " + ", ".join(bad))
-    r["sat_ok"] = not bad
     return ("fail" if reasons else "ok"), reasons, warnings
 
 
@@ -321,9 +388,14 @@ def run_one(sizes, cond=None, analyses=ANALYSES, debug_dir=None):
         path = os.path.join(tmp, "tb.sp")
         with open(path, "w") as f:
             f.write(net)
+        # The system spinit sets num_threads=8. With many ngspice runs in parallel those
+        # threads spin-wait on each other and every run stalls, so use one thread per run
+        # and get the parallelism from running several runs at once instead.
+        with open(os.path.join(tmp, ".spiceinit"), "w") as f:
+            f.write("set num_threads=1\n")
         try:
             p = subprocess.run(["ngspice", "-b", path], capture_output=True, text=True,
-                               timeout=TIMEOUT_S, cwd=tmp)
+                               timeout=TIMEOUT_S, cwd=tmp, stdin=subprocess.DEVNULL)
             out, timed_out = p.stdout + "\n" + p.stderr, False
         except subprocess.TimeoutExpired as e:
             out, timed_out = (e.stdout or "") if isinstance(e.stdout, str) else "", True
@@ -332,7 +404,8 @@ def run_one(sizes, cond=None, analyses=ANALYSES, debug_dir=None):
             status, reasons, warnings = "fail", [f"timeout after {TIMEOUT_S} s"], []
             r.setdefault("sat_ok", False)
         else:
-            status, reasons, warnings = diagnose(r, out, analyses)
+            status, reasons, warnings = diagnose(r, out, analyses, cond["vdd"])
+        r.pop("_swing_cross", None)
         if status == "fail" and debug_dir:
             os.makedirs(debug_dir, exist_ok=True)
             tag = f"{cond['corner']}_{cond['temp']:g}C_{cond['vdd']:g}V_{abs(hash(str(sz))) % 10**8}"
