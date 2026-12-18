@@ -1,0 +1,34 @@
+Phase 3 GATE: saved surrogate (PM method A, 3 restarts, 2441 ok train rows) on the held-out TEST set
+
+1. Regression on test valid rows (MAE; baselines fitted on train; calibration)
+output          units         GP MAE    mean  linear   kNN10  in 1sd  in 2sd  gate
+gain_dB         dB             0.991  13.667   8.453   8.823   77.6%   93.8%  < 1.5  PASS
+gbw_MHz         log10 MHz      0.034   0.309   0.127   0.158   78.4%   93.3%  < 0.05  PASS
+pm_deg          deg            2.703  15.989   8.635   9.357   78.9%   92.6%  < 5  PASS
+power_uW        log10 uW       0.002   0.236   0.045   0.099   73.9%   94.6%  
+slew_V_per_us   log10 V/us     0.030   0.302   0.075   0.136   80.2%   92.9%  
+swing_V         V              0.038   0.238   0.117   0.145   86.0%   93.2%  
+cmrr_dB         dB             3.664  15.655  11.920  12.070   81.6%   95.4%  
+psrr_dB         dB             1.632  14.645   9.780  10.416   86.2%   94.8%  
+
+2. Validity classifier on all test rows (820 ok, 179 bad_op, 1 fail)
+   balanced accuracy 94.5%  (always valid: 50.0%)   gate > 90%  PASS
+   plain accuracy    97.0%  (always valid: 82.0%)
+   recall on bad_op  91.1%
+   recall on fail    0.0%
+   recall on ok      98.4%
+
+3. Worst case over the medium sheet's 45 conditions (information, not gated): 30 designs, 22 valid at all 45
+   designs with a bad_op/fail condition: 8, flagged by the classifier (lowest P(valid) < 0.5): 7
+   spec                 MAE     bias  pass/fail agrees  same worst corner
+   gain_dB            1.376   +0.565              100%                95%
+   gbw_MHz            0.037   -0.010              100%                68%
+   pm_deg             2.131   -1.093              100%                73%
+   slew_V_per_us      0.033   +0.023               95%                59%
+   swing_V            0.082   +0.009              100%                68%
+   cmrr_dB            5.153   +4.477              100%                73%
+   psrr_dB            1.608   +1.300              100%                86%
+   power_uW           0.001   +0.000              100%                95%
+   (log outputs in log10 units; bias > 0 = surrogate predicts a higher worst case)
+
+Surrogate part of the gate: PASS (4/4 items). The optimizer part (easy sheet, 4 of 5 runs) is step 3.3.

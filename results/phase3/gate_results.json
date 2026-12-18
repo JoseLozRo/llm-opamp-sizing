@@ -1,0 +1,179 @@
+{
+ "regression": {
+  "gain_dB": {
+   "mae": 0.9905716640893395,
+   "n": 820,
+   "within1": 0.775609756097561,
+   "within2": 0.9378048780487804,
+   "baselines": {
+    "mean": 13.666551442279253,
+    "linear": 8.453300566460323,
+    "knn10": 8.82255408597561
+   },
+   "gate": 1.5,
+   "passed": true
+  },
+  "gbw_MHz": {
+   "mae": 0.03371012026506672,
+   "n": 820,
+   "within1": 0.7841463414634147,
+   "within2": 0.9329268292682927,
+   "baselines": {
+    "mean": 0.30943443489654937,
+    "linear": 0.12656945250614643,
+    "knn10": 0.15845308351043463
+   },
+   "gate": 0.05,
+   "passed": true
+  },
+  "pm_deg": {
+   "mae": 2.703396996557157,
+   "n": 820,
+   "within1": 0.7890243902439025,
+   "within2": 0.925609756097561,
+   "baselines": {
+    "mean": 15.98926609269991,
+    "linear": 8.635004141499959,
+    "knn10": 9.35718421097561
+   },
+   "gate": 5.0,
+   "passed": true
+  },
+  "power_uW": {
+   "mae": 0.0015942657099066086,
+   "n": 820,
+   "within1": 0.7390243902439024,
+   "within2": 0.9463414634146341,
+   "baselines": {
+    "mean": 0.23596390077449325,
+    "linear": 0.044657077451715876,
+    "knn10": 0.09881115130994232
+   }
+  },
+  "slew_V_per_us": {
+   "mae": 0.029813920613460883,
+   "n": 820,
+   "within1": 0.802439024390244,
+   "within2": 0.9292682926829269,
+   "baselines": {
+    "mean": 0.30245344116314893,
+    "linear": 0.07549476830680896,
+    "knn10": 0.13556371653441776
+   }
+  },
+  "swing_V": {
+   "mae": 0.03772214815735307,
+   "n": 820,
+   "within1": 0.8597560975609756,
+   "within2": 0.9317073170731708,
+   "baselines": {
+    "mean": 0.2376001857183131,
+    "linear": 0.11747981740556668,
+    "knn10": 0.1446311501927366
+   }
+  },
+  "cmrr_dB": {
+   "mae": 3.663674612331406,
+   "n": 820,
+   "within1": 0.8158536585365853,
+   "within2": 0.9536585365853658,
+   "baselines": {
+    "mean": 15.655202092921035,
+    "linear": 11.920063399779393,
+    "knn10": 12.06960778189878
+   }
+  },
+  "psrr_dB": {
+   "mae": 1.632335282703949,
+   "n": 820,
+   "within1": 0.8621951219512195,
+   "within2": 0.947560975609756,
+   "baselines": {
+    "mean": 14.645486728163466,
+    "linear": 9.780351331015089,
+    "knn10": 10.416483837163904
+   }
+  }
+ },
+ "classifier": {
+  "balanced_accuracy": 0.9448509485094851,
+  "accuracy": 0.97,
+  "recall_bad_op": 0.9106145251396648,
+  "recall_fail": 0.0,
+  "recall_ok": 0.9841463414634146,
+  "n": {
+   "ok": 820,
+   "bad_op": 179,
+   "fail": 1
+  },
+  "baseline_always_valid": {
+   "balanced_accuracy": 0.5,
+   "accuracy": 0.82
+  },
+  "gate": 0.9,
+  "passed": true
+ },
+ "worstcase": {
+  "n_designs": 30,
+  "n_valid_everywhere": 22,
+  "n_with_bad_conditions": 8,
+  "bad_designs_flagged": 7,
+  "per_spec": {
+   "gain_dB": {
+    "mae_worst": 1.37587567783605,
+    "bias_worst": 0.5650250381398126,
+    "pass_fail_agreement": 1.0,
+    "same_worst_corner": 0.9545454545454546
+   },
+   "gbw_MHz": {
+    "mae_worst": 0.03656724351518778,
+    "bias_worst": -0.010026856376872471,
+    "pass_fail_agreement": 1.0,
+    "same_worst_corner": 0.6818181818181818
+   },
+   "pm_deg": {
+    "mae_worst": 2.1308723764079582,
+    "bias_worst": -1.0929998873468991,
+    "pass_fail_agreement": 1.0,
+    "same_worst_corner": 0.7272727272727273
+   },
+   "slew_V_per_us": {
+    "mae_worst": 0.033373465778100866,
+    "bias_worst": 0.02324519789165513,
+    "pass_fail_agreement": 0.9545454545454546,
+    "same_worst_corner": 0.5909090909090909
+   },
+   "swing_V": {
+    "mae_worst": 0.08179298459746641,
+    "bias_worst": 0.008779755640631614,
+    "pass_fail_agreement": 1.0,
+    "same_worst_corner": 0.6818181818181818
+   },
+   "cmrr_dB": {
+    "mae_worst": 5.152528462700317,
+    "bias_worst": 4.4773832493825925,
+    "pass_fail_agreement": 1.0,
+    "same_worst_corner": 0.7272727272727273
+   },
+   "psrr_dB": {
+    "mae_worst": 1.6083526057679478,
+    "bias_worst": 1.2999028957815435,
+    "pass_fail_agreement": 1.0,
+    "same_worst_corner": 0.8636363636363636
+   },
+   "power_uW": {
+    "mae_worst": 0.0013386902598919322,
+    "bias_worst": 0.00020408197691801355,
+    "pass_fail_agreement": 1.0,
+    "same_worst_corner": 0.9545454545454546
+   }
+  }
+ },
+ "model": {
+  "n_rows": 3000,
+  "n_ok": 2441,
+  "restarts": 3,
+  "pm_method": "A",
+  "fit_time_s": 760.8232054710388
+ }
+}
