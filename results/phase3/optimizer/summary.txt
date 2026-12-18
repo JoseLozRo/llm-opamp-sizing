@@ -1,0 +1,25 @@
+Phase 3 step 3.3: surrogate-only optimizer vs random search, sheet 'easy', budget 60 simulations per run
+
+                                      surrogate       random
+runs that found a PASS                   5 / 5        10 / 20 
+sims to first PASS (median)                 1.0         43.0
+best power found, uW                       85.3        169.8
+median best power of PASS runs, uW         87.3        252.4
+PASS designs / simulations           260 / 260      11 / 1200 
+wall time per run, s                      135.0         14.7
+
+surrogate runs: sims to first PASS [1, 1, 1, 1, 1], best power [88.6, 88.2, 85.3, 85.9, 87.3]
+random runs:    sims to first PASS [49, 10, 24, 50, 49, 60, 42, 38, 33, 44], best power [235.5, 278.1, 176.0, 257.5, 215.7, 274.3, 247.4, 169.8, 281.3, 258.5]
+random search, per simulation at the sheet's condition(s): 11/1200 = 0.92% pass
+surrogate's 'expected to pass' designs that really passed: 260/260
+
+power references (lower is better):
+  known Phase 0 design:                           230.3 uW
+  best training row meeting the limits, any of the 45 conditions: 129.2 uW (18 of 3000 rows meet them)
+  FAIR training reference (best row meeting the limits at the sheet's own condition(s)): 216.8 uW (1 of 61 rows)
+
+offline cost of the surrogate (one time, not in the per-run budget): 5350 simulations, data 27.8 min + fit 12.7 min
+
+GATE (surrogate PASS in >= 4 of 5 runs): PASS (5/5)
+
+Phase 5 note: on the medium sheet one full check is 45 simulations (45 conditions), so a 60-simulation budget would allow only one full check. Decide the budget unit (simulations vs full checks) before Phase 5.

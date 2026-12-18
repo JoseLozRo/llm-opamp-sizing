@@ -1,0 +1,83 @@
+{
+ "surrogate": {
+  "runs": 5,
+  "passed": 5,
+  "sims_to_first_pass": [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "median_sims_to_first_pass": 1.0,
+  "best_power_per_run": [
+   88.6339,
+   88.17274,
+   85.30566,
+   85.94698,
+   87.2816
+  ],
+  "best_power": 85.30566,
+  "median_best_power": 87.2816,
+  "pass_designs": 260,
+  "sims": 260,
+  "wall_s_per_run": 135.02915534973144
+ },
+ "random": {
+  "runs": 20,
+  "passed": 10,
+  "sims_to_first_pass": [
+   49,
+   10,
+   24,
+   50,
+   49,
+   60,
+   42,
+   38,
+   33,
+   44
+  ],
+  "median_sims_to_first_pass": 43.0,
+  "best_power_per_run": [
+   235.4644,
+   278.1188,
+   176.02,
+   257.4754,
+   215.6923,
+   274.3434,
+   247.4052,
+   169.8237,
+   281.3191,
+   258.4506
+  ],
+  "best_power": 169.8237,
+  "median_best_power": 252.44029999999998,
+  "pass_designs": 11,
+  "sims": 1200,
+  "wall_s_per_run": 14.73897659778595
+ },
+ "references": {
+  "any_condition": [
+   129.2394,
+   18
+  ],
+  "own_conditions": [
+   216.8362,
+   1
+  ],
+  "own_condition_rows": 61,
+  "n_rows": 3000
+ },
+ "offline": {
+  "simulations": 5350,
+  "data_wall_s": 1670,
+  "fit_wall_s": 761.346700668335
+ },
+ "known_power": 230.3208,
+ "predicted_pass": [
+  260,
+  260
+ ],
+ "gate": true
+}
