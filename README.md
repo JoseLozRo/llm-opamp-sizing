@@ -43,5 +43,18 @@ mostly a small W6. This explanation has not been confirmed design by design. The
 gain by 37 dB or more, so they don't affect the specs; the classifier treats them as
 not valid, and the regression models are trained on `ok` rows only.
 
+### Surrogate cross-validation (training set only)
+
+5-fold CV on the 3,000 training pairs (`python3 -m surrogate.cv`, report in
+`results/phase3/cv_report.txt`). Gain 1.03 dB, log10 GBW 0.035 and PM 2.6° MAE, each
+3–20× better than the best simple baseline; PM method A (plain GP) was kept because the
+physics-based method B was better by only 0.37°, under the 0.5° rule fixed in advance.
+
+**CMRR is the weak spot:** it has the largest CV error of any spec, 3.8 dB MAE (linear
+baseline 12.6 dB), and it is also the tightest spec on the medium sheet: the Phase 0
+design misses it by 12.9 dB (47.1 dB at fs −40 °C 1.71 V, against > 60 dB). Treat
+surrogate CMRR predictions near the limit with care; only `check_spec` on real
+simulations decides.
+
 The surrogate is trained once offline on these simulations; that one-time cost is
 reported next to each method's per-run cost in the Phase 5 benchmark.

@@ -72,7 +72,8 @@ def make_pairs(name):
         idx = np.random.default_rng(seed + 1000).integers(0, len(grid), n)
         return [(i, d, grid[k]) for i, (d, k) in enumerate(zip(designs, idx))]
     designs = sample_designs(n, seed)
-    return [(i, d, c) for i, d in enumerate(designs) for c in grid]
+    # unique row number per (design, condition): design_id = i // len(grid)
+    return [(di * len(grid) + ci, d, c) for di, d in enumerate(designs) for ci, c in enumerate(grid)]
 
 
 # ----------------------------------------------------------------------------- storage

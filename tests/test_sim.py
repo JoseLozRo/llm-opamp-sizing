@@ -32,6 +32,15 @@ class TestHelpers(unittest.TestCase):
         with self.assertRaises(ValueError):
             ns.as_sizes([1, 2, 3])
 
+    def test_as_design_list_one_vs_many(self):
+        d = dict(zip(ns.KNOBS, KNOWN))
+        self.assertEqual(len(ns.as_design_list(KNOWN)), 1)
+        self.assertEqual(len(ns.as_design_list(d)), 1)
+        self.assertEqual(len(ns.as_design_list([d])), 1)          # a list of ONE dict
+        self.assertEqual(len(ns.as_design_list([d, d])), 2)
+        self.assertEqual(len(ns.as_design_list([KNOWN, KNOWN])), 2)
+        self.assertEqual(ns.as_design_list([d])[0], d)
+
     def test_swing_from_sweep_on_a_known_curve(self):
         # output = 0.9 + 0.7*tanh(1000*vin): gain peak 700 at 0, half the peak where
         # sech^2 = 0.5 -> tanh = +-0.7071 -> output 0.9 +- 0.495

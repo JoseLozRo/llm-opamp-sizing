@@ -113,6 +113,17 @@ def as_sizes(s):
     return {k: float(v) for k, v in zip(KNOBS, s + [0.0] * (6 - len(s)))}
 
 
+def as_design_list(x):
+    """One design (dict, or a flat list of 5-6 numbers) -> [design]; a list of designs
+    (dicts or number lists) -> the same list. A list of dicts is NOT one design."""
+    if isinstance(x, dict):
+        return [x]
+    x = list(x)
+    if x and all(isinstance(v, (int, float, np.integer, np.floating)) for v in x):
+        return [x]
+    return x
+
+
 # ----------------------------------------------------------------------------- netlist
 def _subckt(sz):
     rz = sz["Rz"]
@@ -426,8 +437,7 @@ def simulate(sizes, conditions=None, analyses=ANALYSES, workers=None, debug_dir=
     Returns a flat list of result dicts, ordered design-major (all conditions of design 0,
     then design 1, ...).
     """
-    if isinstance(sizes, dict) or np.ndim(sizes) == 1:
-        sizes = [sizes]
+    sizes = as_design_list(sizes)
     conditions = conditions or [NOMINAL]
     bad = set(analyses) - set(ANALYSES)
     if bad:

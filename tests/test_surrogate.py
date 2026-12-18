@@ -47,6 +47,22 @@ class TestEncoding(unittest.TestCase):
         self.assertEqual(list(r["corner"]), ["tt", "ss", "tt", "ss"])
 
 
+class TestDatasetIds(unittest.TestCase):
+    def test_row_numbers_unique_and_design_ids_consistent(self):
+        for name in dataset.SETS:
+            pairs = dataset.make_pairs(name)
+            idx = [i for i, _, _ in pairs]
+            self.assertEqual(len(set(idx)), len(idx), name)
+            # rows of the same design_id must share the same sizes
+            by_design = {}
+            for i, d, _ in pairs:
+                by_design.setdefault(dataset.design_id_of(name, i), []).append(d)
+            for did, ds in by_design.items():
+                self.assertTrue(all(x == ds[0] for x in ds), (name, did))
+        self.assertEqual(len({dataset.design_id_of("worstcase", i)
+                              for i, _, _ in dataset.make_pairs("worstcase")}), 30)
+
+
 class TestPmPhys(unittest.TestCase):
     def test_hand_value_without_rz(self):
         # known design: GBW 28 MHz, gm6 1.111 mS, Cc 0.633 pF, CL 2 pF
@@ -131,6 +147,13 @@ class TestWorstCase(unittest.TestCase):
         self.assertAlmostEqual(w2["gain_dB"]["value"], w0["gain_dB"]["value"] - 2.0)   # lower
         self.assertGreater(w2["power_uW"]["value"], w0["power_uW"]["value"])          # higher
         self.assertAlmostEqual(w2["power_uW"]["value"], 10 ** (np.log10(250) + 0.02), places=6)
+
+    def test_list_of_one_dict_is_one_design(self):
+        d = dict(zip(("W_in", "L", "Itail", "W6", "Cc", "Rz"), KNOWN))
+        a = _Stub().predict_worst_case([d], _sheet())
+        b = _Stub().predict_worst_case(KNOWN, _sheet())
+        self.assertEqual(len(a), 1)
+        self.assertEqual(a, b)
 
     def test_unmodelled_spec_is_an_error(self):
         s = _sheet(); s["specs"] = {"noise_1M_nV": "<30"}

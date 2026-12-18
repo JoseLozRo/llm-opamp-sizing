@@ -219,7 +219,7 @@ class Surrogate:
         """
         sp = load_spec(spec)
         conds = sp["conditions"]
-        designs = [designs] if isinstance(designs, dict) or np.ndim(designs) == 1 else list(designs)
+        designs = ns.as_design_list(designs)
         X = encode(design_condition_rows(designs, conds))
         pred = self.predict(X)
         nd, nc = len(designs), len(conds)

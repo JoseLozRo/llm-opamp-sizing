@@ -1,0 +1,21 @@
+{
+ "n_rows": 3000,
+ "n_ok": 2441,
+ "restarts": 3,
+ "pm_method": "A",
+ "fit_time_s": 760.8232054710388,
+ "kernels": {
+  "gain_dB": "7.25**2 * Matern(length_scale=[6.21, 0.866, 1.89, 1.11, 100, 100, 12.6, 28.9, 13.7, 7.7], nu=2.5) + WhiteKernel(noise_level=0.00206)",
+  "gbw_MHz": "31.6**2 * Matern(length_scale=[7.21, 1.92, 2.69, 1.64, 21, 26.6, 20, 60.1, 25.6, 12.2], nu=2.5) + WhiteKernel(noise_level=0.00369)",
+  "pm_deg": "27.9**2 * Matern(length_scale=[5.5, 1.53, 2.44, 1.38, 8.09, 14, 16.5, 51.3, 33.8, 14.3], nu=2.5) + WhiteKernel(noise_level=0.00869)",
+  "power_uW": "4.22**2 * Matern(length_scale=[15.1, 0.545, 7.05, 12.7, 100, 100, 100, 17.9, 9.48, 35.1], nu=2.5) + WhiteKernel(noise_level=1.9e-05)",
+  "slew_V_per_us": "4.42**2 * Matern(length_scale=[2.94, 1.45, 2.25, 1.61, 3.14, 4.24, 31, 11.5, 9.6, 7.61], nu=2.5) + WhiteKernel(noise_level=0.00632)",
+  "swing_V": "9.2**2 * Matern(length_scale=[5.41, 1.08, 1.76, 1.02, 100, 100, 11.3, 22.8, 11, 7.39], nu=2.5) + WhiteKernel(noise_level=0.027)",
+  "cmrr_dB": "2.92**2 * Matern(length_scale=[2.35, 0.566, 1.64, 0.575, 100, 100, 10, 12.2, 10.6, 6.74], nu=2.5) + WhiteKernel(noise_level=0.0518)",
+  "psrr_dB": "5.83**2 * Matern(length_scale=[5.03, 0.877, 2.21, 0.841, 100, 100, 14, 21.9, 10.6, 9.43], nu=2.5) + WhiteKernel(noise_level=0.0108)"
+ },
+ "model_path": "surrogate/models/surrogate_A.joblib",
+ "model_size_MB": 384.340023,
+ "wall_s": 761.346700668335,
+ "train_simulations": 3000
+}
