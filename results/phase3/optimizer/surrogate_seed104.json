@@ -8,25 +8,25 @@
  "passed": true,
  "n_pass_designs": 60,
  "sims_to_first_pass": 1,
- "best_objective": 85.94698,
+ "best_objective": 87.45244,
  "final_design": {
-  "W_in": 13.501241888766469,
-  "L": 0.4099891652231369,
-  "Itail": 6.3012353009918005,
-  "W6": 44.59696516925691,
-  "Cc": 0.4184216902037615,
+  "W_in": 18.911532116862464,
+  "L": 0.4175044495620718,
+  "Itail": 6.403719014850125,
+  "W6": 55.66241851060934,
+  "Cc": 0.4386152418839575,
   "Rz": 5.0
  },
  "final_verdict": "PASS",
- "final_report_text": "sheet easy: PASS   (1/1 required conditions simulated)\ndesign: W_in=13.5012, L=0.409989, Itail=6.30124, W6=44.597, Cc=0.418422, Rz=5\nspec               limit     worst   margin     rel    pass  worst at\ngain_dB              >65     65.77     0.77   +1.2%   1/1    tt 27C 1.8V\ngbw_MHz              >20     21.21     1.21   +6.0%   1/1    tt 27C 1.8V\npm_deg               >60     62.24     2.24   +3.7%   1/1    tt 27C 1.8V\npower_uW            <300     85.95   214.05  +71.4%   1/1    tt 27C 1.8V\ntightest spec: gain_dB\nobjective (minimize power_uW): worst case 85.95 at tt 27C 1.8V",
+ "final_report_text": "sheet easy: PASS   (1/1 required conditions simulated)\ndesign: W_in=18.9115, L=0.417504, Itail=6.40372, W6=55.6624, Cc=0.438615, Rz=5\nspec               limit     worst   margin     rel    pass  worst at\ngain_dB              >65     66.48     1.48   +2.3%   1/1    tt 27C 1.8V\ngbw_MHz              >20     21.27     1.27   +6.3%   1/1    tt 27C 1.8V\npm_deg               >60     62.33     2.33   +3.9%   1/1    tt 27C 1.8V\npower_uW            <300     87.45   212.55  +70.8%   1/1    tt 27C 1.8V\ntightest spec: gain_dB\nobjective (minimize power_uW): worst case 87.45 at tt 27C 1.8V",
  "final_margins": {
-  "gain_dB": 0.7713600000000014,
-  "gbw_MHz": 1.2066100000000013,
-  "pm_deg": 2.2432000000000016,
-  "power_uW": 214.05302
+  "gain_dB": 1.4753900000000044,
+  "gbw_MHz": 1.2696199999999997,
+  "pm_deg": 2.331799999999987,
+  "power_uW": 212.54756
  },
  "bad_op_sims": 0,
- "wall_s": 183.17790865898132,
+ "wall_s": 135.12485241889954,
  "history": [
   {
    "sizes": {
@@ -398,6 +398,38 @@
   },
   {
    "sizes": {
+    "W_in": 19.999999999999996,
+    "L": 0.4259466618444994,
+    "Itail": 6.657416326852411,
+    "W6": 45.48250947945128,
+    "Cc": 0.4371694273906582,
+    "Rz": 4.946358890953231
+   },
+   "verdict": "PASS",
+   "objective": 90.98728,
+   "min_rel_margin": 0.026662153846153887,
+   "round": 4,
+   "predicted_pass": true,
+   "predicted_rel_margin": 0.0007100456160179883
+  },
+  {
+   "sizes": {
+    "W_in": 13.575378734119022,
+    "L": 0.4305703818522747,
+    "Itail": 6.671001996367595,
+    "W6": 50.809305269540005,
+    "Cc": 0.4236453533254229,
+    "Rz": 4.910256236385086
+   },
+   "verdict": "PASS",
+   "objective": 91.18818,
+   "min_rel_margin": 0.03419261538461543,
+   "round": 4,
+   "predicted_pass": true,
+   "predicted_rel_margin": 0.006102961589976156
+  },
+  {
+   "sizes": {
     "W_in": 16.459874898647158,
     "L": 0.4261568262086886,
     "Itail": 6.483458208861269,
@@ -410,7 +442,7 @@
    "min_rel_margin": 0.03018738461538467,
    "round": 5,
    "predicted_pass": true,
-   "predicted_rel_margin": 2.3392624346207925e-05
+   "predicted_rel_margin": 0.002020256516524199
   },
   {
    "sizes": {
@@ -426,23 +458,23 @@
    "min_rel_margin": 0.01404661538461548,
    "round": 5,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.0019420543429915298
+   "predicted_rel_margin": 0.0022346603376339896
   },
   {
    "sizes": {
-    "W_in": 19.999999999999996,
-    "L": 0.435424193987715,
-    "Itail": 6.607581471946488,
-    "W6": 50.05762093600757,
-    "Cc": 0.45391063235939905,
+    "W_in": 14.738522072217409,
+    "L": 0.46611231323099545,
+    "Itail": 6.508429312600944,
+    "W6": 50.189432651891714,
+    "Cc": 0.43986397513693126,
     "Rz": 5.0
    },
    "verdict": "PASS",
-   "objective": 90.45023,
-   "min_rel_margin": 0.03763153846153845,
+   "objective": 89.612,
+   "min_rel_margin": 0.032908333333333435,
    "round": 5,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.01026182602455652
+   "predicted_rel_margin": 0.00016608792882504274
   },
   {
    "sizes": {
@@ -458,23 +490,23 @@
    "min_rel_margin": 0.015236615384615413,
    "round": 5,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.0016737309612820511
+   "predicted_rel_margin": 0.0020263147536267157
   },
   {
    "sizes": {
-    "W_in": 16.29118748940255,
-    "L": 0.4211514893705185,
-    "Itail": 6.661981287145024,
-    "W6": 49.53729975043139,
-    "Cc": 0.44009964333000867,
+    "W_in": 19.999999999999996,
+    "L": 0.435424193987715,
+    "Itail": 6.607581471946488,
+    "W6": 50.05762093600757,
+    "Cc": 0.45391063235939905,
     "Rz": 5.0
    },
    "verdict": "PASS",
-   "objective": 90.96469,
-   "min_rel_margin": 0.023944307692307758,
+   "objective": 90.45023,
+   "min_rel_margin": 0.03763153846153845,
    "round": 5,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.011003195761601275
+   "predicted_rel_margin": 0.01047615252665004
   },
   {
    "sizes": {
@@ -490,23 +522,71 @@
    "min_rel_margin": 0.014430307692307801,
    "round": 6,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.0009452579783799208
+   "predicted_rel_margin": 0.0010294515345810496
   },
   {
    "sizes": {
-    "W_in": 15.47899877687075,
-    "L": 0.40788154482551,
-    "Itail": 6.44944446010289,
-    "W6": 52.55586777856301,
-    "Cc": 0.42794798426650626,
-    "Rz": 4.96010785938382
+    "W_in": 15.617548809739576,
+    "L": 0.43030878781878795,
+    "Itail": 6.51830129203317,
+    "W6": 41.09258860685223,
+    "Cc": 0.4391257439097157,
+    "Rz": 5.0
    },
    "verdict": "PASS",
-   "objective": 87.95293,
-   "min_rel_margin": 0.012350153846153945,
+   "objective": 89.13394,
+   "min_rel_margin": 0.028191384615384698,
    "round": 6,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.00038805398694334006
+   "predicted_rel_margin": 0.0025234572926541078
+  },
+  {
+   "sizes": {
+    "W_in": 17.275675917977598,
+    "L": 0.4193571497703508,
+    "Itail": 6.577592925481511,
+    "W6": 41.539030020152076,
+    "Cc": 0.44191736442240975,
+    "Rz": 4.789050895544592
+   },
+   "verdict": "PASS",
+   "objective": 89.80689,
+   "min_rel_margin": 0.018132153846153843,
+   "round": 6,
+   "predicted_pass": true,
+   "predicted_rel_margin": 0.005776722338822975
+  },
+  {
+   "sizes": {
+    "W_in": 18.022240753800897,
+    "L": 0.43402582294185055,
+    "Itail": 6.560898189673394,
+    "W6": 55.548266500334186,
+    "Cc": 0.44518612744577274,
+    "Rz": 5.0
+   },
+   "verdict": "PASS",
+   "objective": 89.78729,
+   "min_rel_margin": 0.03838523076923082,
+   "round": 6,
+   "predicted_pass": true,
+   "predicted_rel_margin": 0.00630317927712684
+  },
+  {
+   "sizes": {
+    "W_in": 11.631868459515038,
+    "L": 0.407187960581219,
+    "Itail": 6.599216416173792,
+    "W6": 45.57910976148573,
+    "Cc": 0.42688316189295694,
+    "Rz": 4.436541162534691
+   },
+   "verdict": "PASS",
+   "objective": 89.92772,
+   "min_rel_margin": 0.011320923076923114,
+   "round": 6,
+   "predicted_pass": true,
+   "predicted_rel_margin": 0.00268779014227636
   },
   {
    "sizes": {
@@ -522,7 +602,7 @@
    "min_rel_margin": 0.018407230769230846,
    "round": 7,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.0009397656356259613
+   "predicted_rel_margin": 0.0012882669568962403
   },
   {
    "sizes": {
@@ -538,7 +618,7 @@
    "min_rel_margin": 0.020883076923076897,
    "round": 7,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.00543562635093272
+   "predicted_rel_margin": 0.0057229110746434865
   },
   {
    "sizes": {
@@ -554,7 +634,7 @@
    "min_rel_margin": 0.019876461538461634,
    "round": 7,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.007596669068779427
+   "predicted_rel_margin": 0.010565833515884457
   },
   {
    "sizes": {
@@ -570,7 +650,7 @@
    "min_rel_margin": 0.03650666666666685,
    "round": 7,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.008899476029459544
+   "predicted_rel_margin": 0.007632901649754942
   },
   {
    "sizes": {
@@ -586,7 +666,23 @@
    "min_rel_margin": 0.024568615384615317,
    "round": 7,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.0007914344825401542
+   "predicted_rel_margin": 0.0026572951279482263
+  },
+  {
+   "sizes": {
+    "W_in": 18.911532116862464,
+    "L": 0.4175044495620718,
+    "Itail": 6.403719014850125,
+    "W6": 55.66241851060934,
+    "Cc": 0.4386152418839575,
+    "Rz": 5.0
+   },
+   "verdict": "PASS",
+   "objective": 87.45244,
+   "min_rel_margin": 0.02269830769230776,
+   "round": 8,
+   "predicted_pass": true,
+   "predicted_rel_margin": 0.0003288956275072863
   },
   {
    "sizes": {
@@ -602,393 +698,298 @@
    "min_rel_margin": 0.012492461538461551,
    "round": 8,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.003226449766155672
+   "predicted_rel_margin": 0.002774670363329899
   },
   {
    "sizes": {
-    "W_in": 13.579325853662462,
-    "L": 0.43122465873233584,
-    "Itail": 6.437197673634675,
-    "W6": 42.491205118640984,
-    "Cc": 0.420316193400093,
+    "W_in": 15.756436447315272,
+    "L": 0.427523963266882,
+    "Itail": 6.497660881757119,
+    "W6": 51.58318799259779,
+    "Cc": 0.42661140519202134,
     "Rz": 5.0
    },
    "verdict": "PASS",
-   "objective": 88.03298,
-   "min_rel_margin": 0.02976833333333341,
-   "round": 9,
+   "objective": 88.82188,
+   "min_rel_margin": 0.03086861538461545,
+   "round": 8,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.0018242207337722269
+   "predicted_rel_margin": 0.0018810871531564763
   },
   {
    "sizes": {
-    "W_in": 12.096121296136948,
-    "L": 0.40368173037585403,
-    "Itail": 6.4881319085865545,
-    "W6": 56.09598112952283,
-    "Cc": 0.41493194454366567,
-    "Rz": 4.674528805181126
-   },
-   "verdict": "PASS",
-   "objective": 88.41231,
-   "min_rel_margin": 0.011287538461538396,
-   "round": 9,
-   "predicted_pass": true,
-   "predicted_rel_margin": 0.00025460658621297556
-  },
-  {
-   "sizes": {
-    "W_in": 10.20347801666535,
-    "L": 0.440909816573671,
-    "Itail": 6.480037363013959,
-    "W6": 51.64650172206735,
-    "Cc": 0.41951679644660056,
-    "Rz": 4.962684715793894
-   },
-   "verdict": "PASS",
-   "objective": 88.72491,
-   "min_rel_margin": 0.038966666666666566,
-   "round": 9,
-   "predicted_pass": true,
-   "predicted_rel_margin": 0.004385318073988032
-  },
-  {
-   "sizes": {
-    "W_in": 18.411259765816663,
-    "L": 0.42277312765537706,
-    "Itail": 6.520680002405267,
-    "W6": 54.16342438013375,
-    "Cc": 0.44531979507004166,
+    "W_in": 14.637082030244263,
+    "L": 0.4118189230837219,
+    "Itail": 6.528346398322896,
+    "W6": 43.61124128156765,
+    "Cc": 0.4386133034253577,
     "Rz": 5.0
    },
    "verdict": "PASS",
-   "objective": 89.09163,
-   "min_rel_margin": 0.02725553846153839,
-   "round": 9,
+   "objective": 89.04231,
+   "min_rel_margin": 0.012612461538461598,
+   "round": 8,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.007287694916816356
+   "predicted_rel_margin": 0.0025190791624278464
   },
   {
    "sizes": {
-    "W_in": 11.259829301559774,
-    "L": 0.40653637081319577,
-    "Itail": 6.534776808125173,
+    "W_in": 18.192826727584,
+    "L": 0.4143802930782231,
+    "Itail": 6.525205508571608,
+    "W6": 48.121123430551236,
+    "Cc": 0.43823389959750353,
+    "Rz": 4.857341852934882
+   },
+   "verdict": "PASS",
+   "objective": 89.05445,
+   "min_rel_margin": 0.01680615384615381,
+   "round": 8,
+   "predicted_pass": true,
+   "predicted_rel_margin": 0.0034062825346661786
+  },
+  {
+   "sizes": {
+    "W_in": 19.999999999999996,
+    "L": 0.4409477973297407,
+    "Itail": 6.505811569633417,
+    "W6": 53.33895225753109,
+    "Cc": 0.45070814861625985,
+    "Rz": 5.0
+   },
+   "verdict": "PASS",
+   "objective": 89.16017,
+   "min_rel_margin": 0.03975500000000001,
+   "round": 9,
+   "predicted_pass": true,
+   "predicted_rel_margin": 0.001371410143338636
+  },
+  {
+   "sizes": {
+    "W_in": 18.33229765777412,
+    "L": 0.4099032174174612,
+    "Itail": 6.550615739164221,
     "W6": 59.999999999999986,
-    "Cc": 0.4233733689723789,
+    "Cc": 0.43186487458949474,
     "Rz": 5.0
    },
    "verdict": "PASS",
-   "objective": 89.05404,
-   "min_rel_margin": 0.016214923076923182,
+   "objective": 89.36098,
+   "min_rel_margin": 0.016607384615384673,
    "round": 9,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.0033237220174813643
+   "predicted_rel_margin": 0.0010319310293171978
   },
   {
    "sizes": {
-    "W_in": 12.600157107298857,
-    "L": 0.4082160341288947,
-    "Itail": 6.331221941775863,
-    "W6": 44.17792190063954,
-    "Cc": 0.4113228176227962,
+    "W_in": 13.566777917361927,
+    "L": 0.40734279393575357,
+    "Itail": 6.586219170125847,
+    "W6": 59.999999999999986,
+    "Cc": 0.41633167680242944,
     "Rz": 5.0
    },
    "verdict": "PASS",
-   "objective": 86.32772,
-   "min_rel_margin": 0.010614615384615325,
+   "objective": 89.78132,
+   "min_rel_margin": 0.014943384615384704,
+   "round": 9,
+   "predicted_pass": true,
+   "predicted_rel_margin": 0.002618430009234684
+  },
+  {
+   "sizes": {
+    "W_in": 14.88616398815996,
+    "L": 0.45121093909938714,
+    "Itail": 6.5735063956918856,
+    "W6": 46.518563076376,
+    "Cc": 0.4409366066309964,
+    "Rz": 5.0
+   },
+   "verdict": "PASS",
+   "objective": 90.21474,
+   "min_rel_margin": 0.04205666666666635,
+   "round": 9,
+   "predicted_pass": true,
+   "predicted_rel_margin": 0.011417584833537593
+  },
+  {
+   "sizes": {
+    "W_in": 19.128561538132878,
+    "L": 0.41791328227374386,
+    "Itail": 6.6359046627472456,
+    "W6": 53.01177947383394,
+    "Cc": 0.44589348241534743,
+    "Rz": 5.0
+   },
+   "verdict": "PASS",
+   "objective": 90.59595,
+   "min_rel_margin": 0.02230646153846163,
+   "round": 9,
+   "predicted_pass": true,
+   "predicted_rel_margin": 0.007659043485041978
+  },
+  {
+   "sizes": {
+    "W_in": 16.557538111899376,
+    "L": 0.4154192785656097,
+    "Itail": 6.4920948918307655,
+    "W6": 59.999999999999986,
+    "Cc": 0.4364021549833843,
+    "Rz": 5.0
+   },
+   "verdict": "PASS",
+   "objective": 88.61053,
+   "min_rel_margin": 0.021958153846153787,
    "round": 10,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.0012342062784295666
+   "predicted_rel_margin": 0.009346538776422086
   },
   {
    "sizes": {
-    "W_in": 16.43444783312676,
-    "L": 0.4163637841684687,
-    "Itail": 6.36329354986077,
-    "W6": 41.583006400855325,
-    "Cc": 0.4249312486494504,
+    "W_in": 15.063126293127121,
+    "L": 0.41204975514028713,
+    "Itail": 6.6038877367689786,
+    "W6": 41.73561715483449,
+    "Cc": 0.4240973760891303,
     "Rz": 5.0
    },
    "verdict": "PASS",
-   "objective": 86.87081,
-   "min_rel_margin": 0.015442923076923002,
+   "objective": 90.06745,
+   "min_rel_margin": 0.011667076923076863,
    "round": 10,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.0019755118818913786
+   "predicted_rel_margin": 0.0008208448898662149
   },
   {
    "sizes": {
-    "W_in": 15.713550674823075,
-    "L": 0.4121608532097596,
-    "Itail": 6.418073140880755,
-    "W6": 46.43309636248758,
-    "Cc": 0.4338484592453093,
+    "W_in": 19.999999999999996,
+    "L": 0.4142079539524902,
+    "Itail": 6.616037521925896,
+    "W6": 59.999999999999986,
+    "Cc": 0.43541722880731953,
     "Rz": 5.0
    },
    "verdict": "PASS",
-   "objective": 87.56598,
-   "min_rel_margin": 0.014008153846153759,
-   "round": 11,
+   "objective": 90.29609,
+   "min_rel_margin": 0.0211412307692307,
+   "round": 10,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.002658758450126059
+   "predicted_rel_margin": 0.0007848256765119762
   },
   {
    "sizes": {
-    "W_in": 11.857408806167246,
-    "L": 0.4319095707959179,
-    "Itail": 6.43950779069831,
-    "W6": 44.79706326230195,
-    "Cc": 0.41976380707004807,
+    "W_in": 19.999999999999996,
+    "L": 0.4424738049860199,
+    "Itail": 6.612090255505584,
+    "W6": 59.43208144217622,
+    "Cc": 0.4565469651717449,
     "Rz": 5.0
    },
    "verdict": "PASS",
-   "objective": 88.05719,
-   "min_rel_margin": 0.03383276923076918,
-   "round": 11,
+   "objective": 90.62623,
+   "min_rel_margin": 0.046221666666666765,
+   "round": 10,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.007096960226326961
+   "predicted_rel_margin": 0.00046624119807621157
   },
   {
    "sizes": {
-    "W_in": 13.270315820596256,
-    "L": 0.42795139905854135,
-    "Itail": 6.468458568717944,
-    "W6": 38.6537933296058,
-    "Cc": 0.41864140402729527,
-    "Rz": 4.9829375962239775
-   },
-   "verdict": "PASS",
-   "objective": 88.40529,
-   "min_rel_margin": 0.025383999999999893,
-   "round": 11,
-   "predicted_pass": true,
-   "predicted_rel_margin": 0.0005902740843839164
-  },
-  {
-   "sizes": {
-    "W_in": 10.328928635411572,
-    "L": 0.4137047033002439,
-    "Itail": 6.509648172940493,
-    "W6": 44.60726784253949,
-    "Cc": 0.4012256529139991,
+    "W_in": 19.723374970207903,
+    "L": 0.43255436615006687,
+    "Itail": 6.655356475768928,
+    "W6": 55.62537300976631,
+    "Cc": 0.4601768205696593,
     "Rz": 5.0
    },
    "verdict": "PASS",
-   "objective": 88.75994,
-   "min_rel_margin": 0.018875692307692413,
-   "round": 11,
+   "objective": 91.05405,
+   "min_rel_margin": 0.03722276923076912,
+   "round": 10,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.0028011051495874756
+   "predicted_rel_margin": 0.007442091967529052
   },
   {
    "sizes": {
-    "W_in": 13.432139248917787,
-    "L": 0.41018413720832936,
-    "Itail": 6.518136586528849,
-    "W6": 45.827907477105704,
-    "Cc": 0.42224052890807334,
+    "W_in": 18.076152980908248,
+    "L": 0.45229634486263587,
+    "Itail": 6.505690751884124,
+    "W6": 48.473044634436874,
+    "Cc": 0.44624427062414346,
+    "Rz": 5.0
+   },
+   "verdict": "PASS",
+   "objective": 89.33872,
+   "min_rel_margin": 0.03526500000000018,
+   "round": 11,
+   "predicted_pass": true,
+   "predicted_rel_margin": 0.003781511700134151
+  },
+  {
+   "sizes": {
+    "W_in": 18.442605607662045,
+    "L": 0.42512587877082364,
+    "Itail": 6.567857807754424,
+    "W6": 52.22961057733809,
+    "Cc": 0.4317610177010691,
+    "Rz": 5.0
+   },
+   "verdict": "PASS",
+   "objective": 89.75883,
+   "min_rel_margin": 0.028779230769230734,
+   "round": 11,
+   "predicted_pass": true,
+   "predicted_rel_margin": 0.0011467154165323735
+  },
+  {
+   "sizes": {
+    "W_in": 19.524024282495553,
+    "L": 0.4188770855112465,
+    "Itail": 6.577469397329273,
+    "W6": 59.999999999999986,
+    "Cc": 0.44161229592568907,
+    "Rz": 4.859267245498719
+   },
+   "verdict": "PASS",
+   "objective": 89.82215,
+   "min_rel_margin": 0.02557261538461546,
+   "round": 11,
+   "predicted_pass": true,
+   "predicted_rel_margin": 0.003578867642719293
+  },
+  {
+   "sizes": {
+    "W_in": 15.502653177888922,
+    "L": 0.42311800613415124,
+    "Itail": 6.58418835548684,
+    "W6": 56.20337726275748,
+    "Cc": 0.42784810193610123,
+    "Rz": 5.0
+   },
+   "verdict": "PASS",
+   "objective": 89.93405,
+   "min_rel_margin": 0.02846661538461538,
+   "round": 11,
+   "predicted_pass": true,
+   "predicted_rel_margin": 0.007671812996662434
+  },
+  {
+   "sizes": {
+    "W_in": 19.999999999999996,
+    "L": 0.4195173342215738,
+    "Itail": 6.592773967553761,
+    "W6": 57.741334488148766,
+    "Cc": 0.45025737397837123,
     "Rz": 4.9370716970784665
    },
    "verdict": "PASS",
-   "objective": 88.87904,
-   "min_rel_margin": 0.012716769230769169,
+   "objective": 90.03838,
+   "min_rel_margin": 0.025595384615384704,
    "round": 11,
    "predicted_pass": true,
-   "predicted_rel_margin": 0.0026250577744815038
-  },
-  {
-   "sizes": {
-    "W_in": 11.270228171195633,
-    "L": 0.4065130242468636,
-    "Itail": 6.338932350510324,
-    "W6": 44.13173717980634,
-    "Cc": 0.4142751494666248,
-    "Rz": 5.0
-   },
-   "verdict": "PASS",
-   "objective": 86.40285,
-   "min_rel_margin": 0.01039415384615377,
-   "round": 12,
-   "predicted_pass": true,
-   "predicted_rel_margin": 2.4067298171268283e-05
-  },
-  {
-   "sizes": {
-    "W_in": 15.32192318541107,
-    "L": 0.42522389736339555,
-    "Itail": 6.438560278449955,
-    "W6": 41.67250564208802,
-    "Cc": 0.4292289609353702,
-    "Rz": 5.0
-   },
-   "verdict": "PASS",
-   "objective": 87.98459,
-   "min_rel_margin": 0.02395892307692297,
-   "round": 12,
-   "predicted_pass": true,
-   "predicted_rel_margin": 0.007010182921244024
-  },
-  {
-   "sizes": {
-    "W_in": 10.872550169361274,
-    "L": 0.41573008740805617,
-    "Itail": 6.497094101060759,
-    "W6": 39.084953902803626,
-    "Cc": 0.4180995659454998,
-    "Rz": 5.0
-   },
-   "verdict": "PASS",
-   "objective": 88.6161,
-   "min_rel_margin": 0.016789692307692297,
-   "round": 12,
-   "predicted_pass": true,
-   "predicted_rel_margin": 0.006368542520522169
-  },
-  {
-   "sizes": {
-    "W_in": 14.583057482926975,
-    "L": 0.41816443032828227,
-    "Itail": 6.506195131602321,
-    "W6": 46.841915939033804,
-    "Cc": 0.4292593510290561,
-    "Rz": 5.0
-   },
-   "verdict": "PASS",
-   "objective": 88.80978,
-   "min_rel_margin": 0.020262769230769296,
-   "round": 12,
-   "predicted_pass": true,
-   "predicted_rel_margin": 0.009402178627873398
-  },
-  {
-   "sizes": {
-    "W_in": 15.390862799488747,
-    "L": 0.43772825818870975,
-    "Itail": 6.500155642283798,
-    "W6": 47.30250979237346,
-    "Cc": 0.4335573795156033,
-    "Rz": 4.954940253490543
-   },
-   "verdict": "PASS",
-   "objective": 88.99973,
-   "min_rel_margin": 0.03511666666666666,
-   "round": 12,
-   "predicted_pass": true,
-   "predicted_rel_margin": 0.004537791685589454
-  },
-  {
-   "sizes": {
-    "W_in": 13.501241888766469,
-    "L": 0.4099891652231369,
-    "Itail": 6.3012353009918005,
-    "W6": 44.59696516925691,
-    "Cc": 0.4184216902037615,
-    "Rz": 5.0
-   },
-   "verdict": "PASS",
-   "objective": 85.94698,
-   "min_rel_margin": 0.011867076923076944,
-   "round": 13,
-   "predicted_pass": true,
-   "predicted_rel_margin": 0.0012347550700663025
-  },
-  {
-   "sizes": {
-    "W_in": 9.849817218312312,
-    "L": 0.43503692027927804,
-    "Itail": 6.371540951873261,
-    "W6": 47.60725722949424,
-    "Cc": 0.4133074976209674,
-    "Rz": 5.0
-   },
-   "verdict": "PASS",
-   "objective": 87.1588,
-   "min_rel_margin": 0.03633,
-   "round": 14,
-   "predicted_pass": true,
-   "predicted_rel_margin": 0.0005775060230536865
-  },
-  {
-   "sizes": {
-    "W_in": 18.188248500370495,
-    "L": 0.4151686471271319,
-    "Itail": 6.449624423857791,
-    "W6": 42.16939231797306,
-    "Cc": 0.4407062359798905,
-    "Rz": 5.0
-   },
-   "verdict": "PASS",
-   "objective": 88.03798,
-   "min_rel_margin": 0.014606461538461592,
-   "round": 14,
-   "predicted_pass": true,
-   "predicted_rel_margin": 0.00047577575737923675
-  },
-  {
-   "sizes": {
-    "W_in": 13.4789705673067,
-    "L": 0.44839810457089113,
-    "Itail": 6.4675317079362316,
-    "W6": 45.71774279465143,
-    "Cc": 0.4275066826962369,
-    "Rz": 5.0
-   },
-   "verdict": "PASS",
-   "objective": 88.71667,
-   "min_rel_margin": 0.031125000000000114,
-   "round": 14,
-   "predicted_pass": true,
-   "predicted_rel_margin": 0.00040584654009947487
-  },
-  {
-   "sizes": {
-    "W_in": 14.988853848078271,
-    "L": 0.4284923323700786,
-    "Itail": 6.56069919416042,
-    "W6": 42.43638421643468,
-    "Cc": 0.44248284470670335,
-    "Rz": 4.846651622467344
-   },
-   "verdict": "PASS",
-   "objective": 89.67741,
-   "min_rel_margin": 0.02748400000000008,
-   "round": 14,
-   "predicted_pass": true,
-   "predicted_rel_margin": 0.0006777321179098905
-  },
-  {
-   "sizes": {
-    "W_in": 9.478526678531008,
-    "L": 0.43019620140073755,
-    "Itail": 6.571890696782065,
-    "W6": 41.28343680392369,
-    "Cc": 0.4034902134652387,
-    "Rz": 5.0
-   },
-   "verdict": "PASS",
-   "objective": 89.78796,
-   "min_rel_margin": 0.03154000000000015,
-   "round": 14,
-   "predicted_pass": true,
-   "predicted_rel_margin": 0.0017523037447797188
-  },
-  {
-   "sizes": {
-    "W_in": 11.15268143364602,
-    "L": 0.41008674887350327,
-    "Itail": 6.394344635703934,
-    "W6": 48.82612041293611,
-    "Cc": 0.4058759107254662,
-    "Rz": 5.0
-   },
-   "verdict": "PASS",
-   "objective": 87.18171,
-   "min_rel_margin": 0.016051384615384624,
-   "round": 15,
-   "predicted_pass": true,
-   "predicted_rel_margin": 0.002935356354869375
+   "predicted_rel_margin": 0.011434763753092407
   }
  ],
+ "stopped_early": null,
  "k": 1.0,
  "p_valid_min": 0.9,
  "batch": 5,
@@ -996,6 +997,9 @@
   {
    "mode": "predicted pass",
    "n": 5,
+   "picks_per_tier": {
+    "predicted pass": 5
+   },
    "verdicts": [
     "PASS",
     "PASS",
@@ -1007,6 +1011,9 @@
   {
    "mode": "predicted pass",
    "n": 5,
+   "picks_per_tier": {
+    "predicted pass": 5
+   },
    "verdicts": [
     "PASS",
     "PASS",
@@ -1018,6 +1025,9 @@
   {
    "mode": "predicted pass",
    "n": 5,
+   "picks_per_tier": {
+    "predicted pass": 5
+   },
    "verdicts": [
     "PASS",
     "PASS",
@@ -1029,6 +1039,9 @@
   {
    "mode": "predicted pass",
    "n": 5,
+   "picks_per_tier": {
+    "predicted pass": 5
+   },
    "verdicts": [
     "PASS",
     "PASS",
@@ -1039,72 +1052,11 @@
   },
   {
    "mode": "predicted pass",
-   "n": 3,
-   "verdicts": [
-    "PASS",
-    "PASS",
-    "PASS"
-   ]
-  },
-  {
-   "mode": "no predicted improvement",
    "n": 5,
-   "verdicts": [
-    "PASS",
-    "PASS",
-    "PASS",
-    "PASS",
-    "PASS"
-   ]
-  },
-  {
-   "mode": "predicted pass",
-   "n": 2,
-   "verdicts": [
-    "PASS",
-    "PASS"
-   ]
-  },
-  {
-   "mode": "no predicted improvement",
-   "n": 5,
-   "verdicts": [
-    "PASS",
-    "PASS",
-    "PASS",
-    "PASS",
-    "PASS"
-   ]
-  },
-  {
-   "mode": "predicted pass",
-   "n": 1,
-   "verdicts": [
-    "PASS"
-   ]
-  },
-  {
-   "mode": "no predicted improvement",
-   "n": 5,
-   "verdicts": [
-    "PASS",
-    "PASS",
-    "PASS",
-    "PASS",
-    "PASS"
-   ]
-  },
-  {
-   "mode": "predicted pass",
-   "n": 2,
-   "verdicts": [
-    "PASS",
-    "PASS"
-   ]
-  },
-  {
-   "mode": "no predicted improvement",
-   "n": 5,
+   "picks_per_tier": {
+    "predicted pass": 3,
+    "no predicted improvement": 2
+   },
    "verdicts": [
     "PASS",
     "PASS",
@@ -1116,6 +1068,9 @@
   {
    "mode": "no predicted improvement",
    "n": 5,
+   "picks_per_tier": {
+    "no predicted improvement": 5
+   },
    "verdicts": [
     "PASS",
     "PASS",
@@ -1126,14 +1081,40 @@
   },
   {
    "mode": "predicted pass",
-   "n": 1,
+   "n": 5,
+   "picks_per_tier": {
+    "predicted pass": 1,
+    "no predicted improvement": 4
+   },
    "verdicts": [
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS",
     "PASS"
    ]
   },
   {
    "mode": "no predicted improvement",
    "n": 5,
+   "picks_per_tier": {
+    "no predicted improvement": 5
+   },
+   "verdicts": [
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS"
+   ]
+  },
+  {
+   "mode": "predicted pass",
+   "n": 5,
+   "picks_per_tier": {
+    "predicted pass": 2,
+    "no predicted improvement": 3
+   },
    "verdicts": [
     "PASS",
     "PASS",
@@ -1144,16 +1125,51 @@
   },
   {
    "mode": "no predicted improvement",
-   "n": 1,
+   "n": 5,
+   "picks_per_tier": {
+    "no predicted improvement": 5
+   },
    "verdicts": [
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS"
+   ]
+  },
+  {
+   "mode": "no predicted improvement",
+   "n": 5,
+   "picks_per_tier": {
+    "no predicted improvement": 5
+   },
+   "verdicts": [
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS"
+   ]
+  },
+  {
+   "mode": "no predicted improvement",
+   "n": 5,
+   "picks_per_tier": {
+    "no predicted improvement": 5
+   },
+   "verdicts": [
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS",
     "PASS"
    ]
   }
  ],
  "timing": {
-  "screen_s": 93.58522272109985,
-  "simulate_s": 37.41823363304138,
-  "update_s": 52.17152380943298
+  "screen_s": 68.29126691818237,
+  "simulate_s": 27.966556549072266,
+  "update_s": 38.86498212814331
  },
  "predicted_pass_designs": 60,
  "predicted_pass_really_passed": 60

@@ -26,7 +26,7 @@
   "power_uW": 211.36610000000002
  },
  "bad_op_sims": 0,
- "wall_s": 141.89353346824646,
+ "wall_s": 139.59298872947693,
  "history": [
   {
    "sizes": {
@@ -989,6 +989,7 @@
    "predicted_rel_margin": 0.0014571164854386253
   }
  ],
+ "stopped_early": null,
  "k": 1.0,
  "p_valid_min": 0.9,
  "batch": 5,
@@ -996,6 +997,9 @@
   {
    "mode": "predicted pass",
    "n": 5,
+   "picks_per_tier": {
+    "predicted pass": 5
+   },
    "verdicts": [
     "PASS",
     "PASS",
@@ -1007,6 +1011,9 @@
   {
    "mode": "predicted pass",
    "n": 5,
+   "picks_per_tier": {
+    "predicted pass": 5
+   },
    "verdicts": [
     "PASS",
     "PASS",
@@ -1018,6 +1025,9 @@
   {
    "mode": "predicted pass",
    "n": 5,
+   "picks_per_tier": {
+    "predicted pass": 5
+   },
    "verdicts": [
     "PASS",
     "PASS",
@@ -1029,6 +1039,9 @@
   {
    "mode": "predicted pass",
    "n": 5,
+   "picks_per_tier": {
+    "predicted pass": 5
+   },
    "verdicts": [
     "PASS",
     "PASS",
@@ -1040,6 +1053,9 @@
   {
    "mode": "no predicted improvement",
    "n": 5,
+   "picks_per_tier": {
+    "no predicted improvement": 5
+   },
    "verdicts": [
     "PASS",
     "PASS",
@@ -1051,6 +1067,9 @@
   {
    "mode": "no predicted improvement",
    "n": 5,
+   "picks_per_tier": {
+    "no predicted improvement": 5
+   },
    "verdicts": [
     "PASS",
     "PASS",
@@ -1062,6 +1081,9 @@
   {
    "mode": "no predicted improvement",
    "n": 5,
+   "picks_per_tier": {
+    "no predicted improvement": 5
+   },
    "verdicts": [
     "PASS",
     "PASS",
@@ -1073,6 +1095,9 @@
   {
    "mode": "no predicted improvement",
    "n": 5,
+   "picks_per_tier": {
+    "no predicted improvement": 5
+   },
    "verdicts": [
     "PASS",
     "PASS",
@@ -1084,6 +1109,9 @@
   {
    "mode": "no predicted improvement",
    "n": 5,
+   "picks_per_tier": {
+    "no predicted improvement": 5
+   },
    "verdicts": [
     "PASS",
     "PASS",
@@ -1095,6 +1123,9 @@
   {
    "mode": "no predicted improvement",
    "n": 5,
+   "picks_per_tier": {
+    "no predicted improvement": 5
+   },
    "verdicts": [
     "PASS",
     "PASS",
@@ -1106,6 +1137,9 @@
   {
    "mode": "no predicted improvement",
    "n": 5,
+   "picks_per_tier": {
+    "no predicted improvement": 5
+   },
    "verdicts": [
     "PASS",
     "PASS",
@@ -1117,6 +1151,9 @@
   {
    "mode": "no predicted improvement",
    "n": 5,
+   "picks_per_tier": {
+    "no predicted improvement": 5
+   },
    "verdicts": [
     "PASS",
     "PASS",
@@ -1127,9 +1164,9 @@
   }
  ],
  "timing": {
-  "screen_s": 70.76167964935303,
-  "simulate_s": 28.4566867351532,
-  "update_s": 42.672728538513184
+  "screen_s": 70.05534291267395,
+  "simulate_s": 27.988601207733154,
+  "update_s": 41.54679894447327
  },
  "predicted_pass_designs": 60,
  "predicted_pass_really_passed": 60

@@ -14,14 +14,14 @@
    88.6339,
    88.17274,
    85.30566,
-   85.94698,
-   87.2816
+   87.45244,
+   85.84094
   ],
   "best_power": 85.30566,
-  "median_best_power": 87.2816,
-  "pass_designs": 260,
-  "sims": 260,
-  "wall_s_per_run": 135.02915534973144
+  "median_best_power": 87.45244,
+  "pass_designs": 300,
+  "sims": 300,
+  "wall_s_per_run": 134.5622025489807
  },
  "random": {
   "runs": 20,
@@ -76,8 +76,8 @@
  },
  "known_power": 230.3208,
  "predicted_pass": [
-  260,
-  260
+  300,
+  300
  ],
  "gate": true
 }

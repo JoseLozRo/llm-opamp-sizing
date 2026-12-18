@@ -4,14 +4,14 @@ Phase 3 step 3.3: surrogate-only optimizer vs random search, sheet 'easy', budge
 runs that found a PASS                   5 / 5        10 / 20 
 sims to first PASS (median)                 1.0         43.0
 best power found, uW                       85.3        169.8
-median best power of PASS runs, uW         87.3        252.4
-PASS designs / simulations           260 / 260      11 / 1200 
-wall time per run, s                      135.0         14.7
+median best power of PASS runs, uW         87.5        252.4
+PASS designs / simulations           300 / 300      11 / 1200 
+wall time per run, s                      134.6         14.7
 
-surrogate runs: sims to first PASS [1, 1, 1, 1, 1], best power [88.6, 88.2, 85.3, 85.9, 87.3]
+surrogate runs: sims to first PASS [1, 1, 1, 1, 1], best power [88.6, 88.2, 85.3, 87.5, 85.8]
 random runs:    sims to first PASS [49, 10, 24, 50, 49, 60, 42, 38, 33, 44], best power [235.5, 278.1, 176.0, 257.5, 215.7, 274.3, 247.4, 169.8, 281.3, 258.5]
 random search, per simulation at the sheet's condition(s): 11/1200 = 0.92% pass
-surrogate's 'expected to pass' designs that really passed: 260/260
+surrogate's 'expected to pass' designs that really passed: 300/300
 
 power references (lower is better):
   known Phase 0 design:                           230.3 uW

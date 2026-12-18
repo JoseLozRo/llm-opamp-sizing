@@ -58,3 +58,58 @@ simulations decides.
 
 The surrogate is trained once offline on these simulations; that one-time cost is
 reported next to each method's per-run cost in the Phase 5 benchmark.
+
+### Surrogate test-set gate (one time)
+
+`python3 -m surrogate.evaluate` on the 1,000 held-out test pairs, run once (locked by
+`results/phase3/gate_results.json`; a fix would be judged on a fresh test set with a new
+seed). MAE: gain 0.99 dB (gate < 1.5), log10 GBW 0.034 (< 0.05), PM 2.70° (< 5); validity
+classifier balanced accuracy 94.5% (> 90%), bad_op recall 91.1%. All four PASS. Worst case
+over the medium sheet (30 designs, information only): CMRR is optimistic by +4.5 dB on
+average, so the medium-sheet optimizer needs an extra CMRR margin.
+
+### Surrogate-only optimizer vs random search (easy sheet)
+
+`python3 -m surrogate.optimize --sheet easy --runs 5 --random-runs 20`; budget 60
+simulations per run (one ngspice run at one condition each; the easy sheet has one
+condition, tt / 27 °C / 1.8 V). PASS comes only from `check_spec` on real simulations.
+Surrogate seeds 101–105, random seeds 201–220. Results in `results/phase3/optimizer/`.
+
+The optimizer was run twice. The first full run (commit `15fd525`) had a bug: when the only
+candidate predicted to beat the best PASS was a near-duplicate of a design already
+simulated, no design was picked and the run stopped. Seed 105 stopped after 20 of its 60
+simulations, and seeds 102 and 104 had short rounds. After the fix (every batch filled from
+one ordered list, duplicates skipped across it) the 5 surrogate runs were rerun; random
+search does not use this code and was not rerun.
+
+|                                   | surrogate, run 1 (bug) | surrogate, run 2 (fixed) | random (20 runs) |
+|-----------------------------------|------------------------|--------------------------|------------------|
+| runs that found a PASS            | 5 / 5                  | 5 / 5                    | 10 / 20          |
+| sims to first PASS (median)       | 1                      | 1                        | 43               |
+| simulations used                  | 260 (seed 105: 20)     | 300                      | 1,200            |
+| PASS designs / simulations        | 260 / 260              | 300 / 300                | 11 / 1,200 (0.92%) |
+| best power per run, µW            | 88.6, 88.2, 85.3, 85.9, 87.3 | 88.6, 88.2, 85.3, 87.5, 85.8 | best 169.8, median 252.4 |
+| gate (PASS in ≥ 4 of 5 runs)      | PASS                   | PASS                     |                  |
+
+Power references: the known Phase 0 design 230.3 µW; the fair training reference (best
+training design meeting the limits at the sheet's own condition) 216.8 µW (1 of 61 rows);
+the best training design at any of the 45 conditions 129.2 µW.
+
+What this shows:
+- Every design the surrogate expected to pass really passed (k = 1 was safe here), and its
+  best power is about 2.5× below the fair training reference and 2× below random search's
+  best.
+- In run 2 about two thirds of the picks were "no predicted improvement": after the first
+  few rounds the surrogate finds nothing it expects to beat the best PASS, and power levels
+  off at 85–88 µW. Seeds 101–103 gave identical results in both runs (no short rounds);
+  seed 104 ended 1.6 µW higher and seed 105 1.5 µW lower, because filling rounds changes
+  which designs are simulated.
+- The low power comes from sitting close to the limits (gain margin about 1 dB, PM margin
+  about 2°, Itail about 6.4 µA). This is fine for one corner but would fail the medium sheet.
+- Cost: for one easy-sheet job, random search is far cheaper overall (about 43 simulations
+  to a first PASS, against the surrogate's one-time 5,350 simulations, 27.8 min of data and
+  12.7 min of fitting). The surrogate pays off only when that cost is spread over many runs
+  or harder sheets, which is what the Phase 5 table compares.
+
+Phase 5 note: on the medium sheet one full check costs 45 simulations, so a 60-simulation
+budget allows only one full check. The budget unit must be decided before Phase 5.
