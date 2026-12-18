@@ -1,0 +1,47 @@
+Phase 4 step 2: go/no-go probe of the v2 knobs, medium sheet. VERDICT: GO
+GO is not a PASS. GO only means the v2 knobs look able to reach the medium sheet; PASS still
+means every spec met at all 45 conditions, judged by check_spec.
+Rule (PLAN_PHASE4.md): one finalist, at all 45 conditions, valid, CMRR > 60 dB, swing > 1.2 V,
+and every other spec within 25% of its limit. Finalists meeting it: 5 of 5.
+
+1. Designs at the 5 hard conditions (a count means: at every one of the 5)
+                                                   A (random)  B (refined)          all
+  designs simulated                                       300          300          600
+  valid (no bad_op or fail)                               300          300          600
+  CMRR > 60 dB                                              4          134          138
+  swing > 1.2 V                                            22           72           94
+  both                                                      0           20           20
+  the GO rule (hard conditions only)                        0           15           15
+  within 10% on all 8 specs                                 1           83           84
+  all 8 specs met                                           0            1            1
+
+2. Designs with M5 out of saturation (Vds < Vdsat), per hard condition
+  ss 125C 1.71V                                           210           40          250
+  fs -40C 1.71V                                           231           57          288
+  fs -40C 1.89V                                           114           11          125
+  sf -40C 1.71V                                            80           11           91
+  sf 125C 1.89V                                             8            2           10
+  results without M5 operating-point data (not counted above): ss 125C 1.71V 0, fs -40C 1.71V 0, fs -40C 1.89V 0, sf -40C 1.71V 0, sf 125C 1.89V 0
+
+3. Finalists at all 45 conditions
+  #1: GO rule met; within 10% on all 8: no; valid 45/45; M5 out of saturation at 0/45; check_spec: FAIL
+  #2: GO rule met; within 10% on all 8: yes; valid 45/45; M5 out of saturation at 0/45; check_spec: FAIL
+  #3: GO rule met; within 10% on all 8: no; valid 45/45; M5 out of saturation at 0/45; check_spec: FAIL
+  #4: GO rule met; within 10% on all 8: yes; valid 45/45; M5 out of saturation at 0/45; check_spec: FAIL
+  #5: GO rule met; within 10% on all 8: yes; valid 45/45; M5 out of saturation at 0/45; check_spec: FAIL
+
+4. Best finalist, worst value over the 45 conditions
+  gain_dB        limit >65     worst    64.2 at fs 125C 1.71V   margin -1.2%
+  gbw_MHz        limit >20     worst   55.16 at fs 125C 1.71V   margin +175.8%
+  pm_deg         limit >60     worst   53.22 at sf -40C 1.89V   margin -11.3%
+  slew_V_per_us  limit >10     worst   14.03 at fs 125C 1.8V    margin +40.3%
+  swing_V        limit >1.2    worst   1.237 at ss 125C 1.71V   margin +3.1%
+  cmrr_dB        limit >60     worst   61.94 at fs -40C 1.71V   margin +3.2%
+  psrr_dB        limit >50     worst   67.86 at fs 125C 1.71V   margin +35.7%
+  power_uW       limit <300    worst   217.3 at sf -40C 1.89V   margin +27.6%
+  knobs: gmid_in=19.23, L_in=0.8153, gmid_mir=15.24, L_mir=0.3515, gmid_tail=15.2, L_tail=1.744, gmid_6=14.19, L_6=0.2713, Itail=26.38, ratio=2.272, Cc=3, Rz=8.742
+  W, um: mb=26.3, m5=26.3, m1=16.3, m2=16.3, m3=22.5, m4=22.5, m6=60.8, m7=59.8
+
+5. Simulations
+  total 3200. Hard conditions: ok 3000, bad_op 0, fail 0. Confirmation: ok 200, bad_op 0, fail 0.
+  designs rejected before simulation (W or gm/ID not possible): 180 while sampling, 36 while refining

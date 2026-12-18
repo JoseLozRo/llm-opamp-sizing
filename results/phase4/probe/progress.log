@@ -1,0 +1,70 @@
+17:14:00 start: 3200 simulations, 0 already saved
+17:14:21 stage A: 50/3200 simulations, 0.3 min elapsed, ~21.8 min left
+17:14:35 stage A: 100/3200 simulations, 0.6 min elapsed, ~18.2 min left
+17:14:49 stage A: 150/3200 simulations, 0.8 min elapsed, ~16.8 min left
+17:15:04 stage A: 200/3200 simulations, 1.1 min elapsed, ~16.1 min left
+17:15:19 stage A: 250/3200 simulations, 1.3 min elapsed, ~15.6 min left
+17:15:34 stage A: 300/3200 simulations, 1.6 min elapsed, ~15.1 min left
+17:15:48 stage A: 350/3200 simulations, 1.8 min elapsed, ~14.7 min left
+17:16:03 stage A: 400/3200 simulations, 2.1 min elapsed, ~14.4 min left
+17:16:19 stage A: 450/3200 simulations, 2.3 min elapsed, ~14.2 min left
+17:16:34 stage A: 500/3200 simulations, 2.6 min elapsed, ~13.8 min left
+17:16:48 stage A: 550/3200 simulations, 2.8 min elapsed, ~13.5 min left
+17:17:06 stage A: 600/3200 simulations, 3.1 min elapsed, ~13.4 min left
+17:17:20 stage A: 650/3200 simulations, 3.3 min elapsed, ~13.1 min left
+17:17:35 stage A: 700/3200 simulations, 3.6 min elapsed, ~12.8 min left
+17:17:50 stage A: 750/3200 simulations, 3.8 min elapsed, ~12.5 min left
+17:18:05 stage A: 800/3200 simulations, 4.1 min elapsed, ~12.2 min left
+17:18:20 stage A: 850/3200 simulations, 4.3 min elapsed, ~12.0 min left
+17:18:35 stage A: 900/3200 simulations, 4.6 min elapsed, ~11.7 min left
+17:18:50 stage A: 950/3200 simulations, 4.8 min elapsed, ~11.4 min left
+17:19:08 stage A: 1000/3200 simulations, 5.1 min elapsed, ~11.3 min left
+17:19:22 stage A: 1050/3200 simulations, 5.4 min elapsed, ~11.0 min left
+17:19:37 stage A: 1100/3200 simulations, 5.6 min elapsed, ~10.7 min left
+17:19:52 stage A: 1150/3200 simulations, 5.9 min elapsed, ~10.5 min left
+17:20:07 stage A: 1200/3200 simulations, 6.1 min elapsed, ~10.2 min left
+17:20:22 stage A: 1250/3200 simulations, 6.4 min elapsed, ~9.9 min left
+17:20:37 stage A: 1300/3200 simulations, 6.6 min elapsed, ~9.7 min left
+17:20:52 stage A: 1350/3200 simulations, 6.9 min elapsed, ~9.4 min left
+17:21:10 stage A: 1400/3200 simulations, 7.2 min elapsed, ~9.2 min left
+17:21:25 stage A: 1450/3200 simulations, 7.4 min elapsed, ~8.9 min left
+17:21:38 stage A: 1500/3200 simulations, 7.6 min elapsed, ~8.7 min left
+17:21:38 stage A done: best score -0.048, designs meeting CMRR and swing at the hard conditions 0/300
+17:21:58 stage B1: 1550/3200 simulations, 8.0 min elapsed, ~8.5 min left
+17:22:13 stage B1: 1600/3200 simulations, 8.2 min elapsed, ~8.2 min left
+17:22:28 stage B1: 1650/3200 simulations, 8.5 min elapsed, ~8.0 min left
+17:22:43 stage B1: 1700/3200 simulations, 8.7 min elapsed, ~7.7 min left
+17:22:57 stage B1: 1750/3200 simulations, 9.0 min elapsed, ~7.4 min left
+17:23:12 stage B1: 1800/3200 simulations, 9.2 min elapsed, ~7.2 min left
+17:23:29 stage B1: 1850/3200 simulations, 9.5 min elapsed, ~6.9 min left
+17:23:44 stage B1: 1900/3200 simulations, 9.7 min elapsed, ~6.7 min left
+17:24:01 stage B1: 1950/3200 simulations, 10.0 min elapsed, ~6.4 min left
+17:24:14 stage B1: 2000/3200 simulations, 10.2 min elapsed, ~6.1 min left
+17:24:14 stage B1 done: best score -0.016, designs meeting CMRR and swing at the hard conditions 2/400
+17:24:34 stage B2: 2050/3200 simulations, 10.6 min elapsed, ~5.9 min left
+17:24:50 stage B2: 2100/3200 simulations, 10.8 min elapsed, ~5.7 min left
+17:25:05 stage B2: 2150/3200 simulations, 11.1 min elapsed, ~5.4 min left
+17:25:20 stage B2: 2200/3200 simulations, 11.3 min elapsed, ~5.2 min left
+17:25:35 stage B2: 2250/3200 simulations, 11.6 min elapsed, ~4.9 min left
+17:25:50 stage B2: 2300/3200 simulations, 11.8 min elapsed, ~4.6 min left
+17:26:05 stage B2: 2350/3200 simulations, 12.1 min elapsed, ~4.4 min left
+17:26:20 stage B2: 2400/3200 simulations, 12.3 min elapsed, ~4.1 min left
+17:26:37 stage B2: 2450/3200 simulations, 12.6 min elapsed, ~3.9 min left
+17:26:50 stage B2: 2500/3200 simulations, 12.8 min elapsed, ~3.6 min left
+17:26:50 stage B2 done: best score +0.026, designs meeting CMRR and swing at the hard conditions 3/500
+17:27:10 stage B3: 2550/3200 simulations, 13.2 min elapsed, ~3.4 min left
+17:27:26 stage B3: 2600/3200 simulations, 13.4 min elapsed, ~3.1 min left
+17:27:41 stage B3: 2650/3200 simulations, 13.7 min elapsed, ~2.8 min left
+17:27:56 stage B3: 2700/3200 simulations, 13.9 min elapsed, ~2.6 min left
+17:28:12 stage B3: 2750/3200 simulations, 14.2 min elapsed, ~2.3 min left
+17:28:27 stage B3: 2800/3200 simulations, 14.5 min elapsed, ~2.1 min left
+17:28:42 stage B3: 2850/3200 simulations, 14.7 min elapsed, ~1.8 min left
+17:28:58 stage B3: 2900/3200 simulations, 15.0 min elapsed, ~1.5 min left
+17:29:13 stage B3: 2950/3200 simulations, 15.2 min elapsed, ~1.3 min left
+17:29:27 stage B3: 3000/3200 simulations, 15.4 min elapsed, ~1.0 min left
+17:29:27 stage B3 done: best score +0.031, designs meeting CMRR and swing at the hard conditions 20/600
+17:29:46 stage C: 3050/3200 simulations, 15.8 min elapsed, ~0.8 min left
+17:30:01 stage C: 3100/3200 simulations, 16.0 min elapsed, ~0.5 min left
+17:30:17 stage C: 3150/3200 simulations, 16.3 min elapsed, ~0.3 min left
+17:30:30 stage C: 3200/3200 simulations, 16.5 min elapsed, ~0.0 min left
+17:30:30 finished: GO (details in report.txt)
