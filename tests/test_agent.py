@@ -1,0 +1,380 @@
+"""Guardrails of the agent, with a fake LLM, fake simulations and a fake surrogate.
+No key, no anthropic package, no network.
+
+Run:   python3 -m unittest -v tests.test_agent
+"""
+import json
+import os
+import tempfile
+import types
+import unittest
+from unittest import mock
+
+import numpy as np
+
+from agent import config as cfg
+from agent import llm, suggest
+from agent.fake import ScriptedLLM
+from agent import run as run_module
+from agent.run import SYSTEM, finish, first_message, parse, run
+from agent.tools import KNOBS, Session, ToolError, schemas
+
+KNOB = dict(gmid_in=17.0, L_in=0.6, gmid_mir=14.0, L_mir=0.3, gmid_tail=17.0, L_tail=1.3, gmid_6=12.0, L_6=0.4,
+            Itail=18.0, ratio=3.0, Cc=2.0, Rz=8.0)
+GOOD = {"gain_dB": 70.0, "gbw_MHz": 30.0, "pm_deg": 70.0, "slew_V_per_us": 20.0, "swing_V": 1.3, "cmrr_dB": 65.0,
+        "psrr_dB": 60.0, "power_uW": 200.0}
+EVERY, HARD = suggest.sheet_conditions("medium")
+
+
+class FakeSim:
+    """ngspice stand-in: GOOD values, changed by self.change(sizes, condition number)."""
+
+    def __init__(self, change=lambda s, c: {}):
+        self.change, self.ran = change, []
+
+    def __call__(self, sizes, conds, analyses=None):
+        out = []
+        for c in conds:
+            i = suggest.GRID.index(c)
+            self.ran.append(i)
+            out.append({"sizes": dict(sizes), "cond": c, "status": "ok", "reason": "", "warnings": "", "sat_ok": True,
+                        **GOOD, **self.change(sizes, i)})
+        return out
+
+
+class FakeSuggester:
+    def __init__(self, optimistic=1.0):
+        self.n, self.learned, self.optimistic = 0, 0, optimistic
+
+    def update(self, results):
+        self.learned += len(results)
+        return len(results)
+
+    def suggest(self, n, tried, best, low, high):
+        out = []
+        for _ in range(n):
+            self.n += 1
+            out.append({"sizes": {**KNOB, "Rz": round(0.1 * self.n, 4)}, "score": 0.1,
+                        "worst": {k: (v, 0.1, 0) for k, v in GOOD.items()}})
+        return out
+
+    def optimistic_best(self, best):
+        return self.optimistic
+
+
+def session(change=lambda s, c: {}, sheet="medium", time_left=3600.0, optimistic=1.0, budget=None):
+    sim = FakeSim(change)
+    return Session(sheet, FakeSuggester(optimistic), lambda: time_left, simulate=sim, budget=budget), sim
+
+
+def call(**change):
+    return {**KNOB, "conditions": [], **change}
+
+
+BAD_GAIN = lambda s, c: {"gain_dB": 50.0}
+
+
+class Script:
+    """An LLM that plays a fixed list of replies: text, or a list of (tool, arguments)."""
+
+    def __init__(self, *steps, tokens=1000, output=100, fail_at=None, stop=None):
+        self.steps, self.tokens, self.output, self.fail_at, self.stop = list(steps), tokens, output, fail_at, stop
+        self.sent, self.n = [], 0
+
+    def count(self, system, tools, messages):
+        return self.tokens
+
+    def send(self, system, tools, messages, timeout):
+        self.n += 1
+        self.sent.append(json.dumps(messages))
+        if self.fail_at == self.n:
+            raise ConnectionError("secret detail")
+        step = self.steps.pop(0) if self.steps else "I stop."
+        content = [{"type": "text", "text": step if isinstance(step, str) else "reason"}]
+        if not isinstance(step, str):
+            content += [{"type": "tool_use", "id": f"t{self.n}_{j}", "name": n, "input": a} for j, (n, a) in enumerate(step)]
+        return llm.Reply(content, self.stop or ("end_turn" if isinstance(step, str) else "tool_use"),
+                         {"input": 0, "cache_write": self.tokens, "cache_read": 0, "output": self.output})
+
+
+class TestNumbersOnly(unittest.TestCase):
+    def test_every_tool_argument_is_a_number(self):
+        def leaf_types(s):
+            if s["type"] == "object":
+                return {t for p in s["properties"].values() for t in leaf_types(p)}
+            return leaf_types(s["items"]) if s["type"] == "array" else {s["type"]}
+        self.assertEqual({t["name"] for t in schemas()}, {"simulate", "check_spec", "surrogate_suggest", "get_history"})
+        for t in schemas():
+            self.assertLessEqual(leaf_types(t["input_schema"]), {"number", "integer"}, t["name"])
+            self.assertFalse(t["input_schema"]["additionalProperties"])
+
+    def test_bad_arguments_run_nothing(self):
+        s, sim = session()
+        for bad in (call(Cc="2"), call(Cc=True), call(Cc=float("nan")), call(Cc=5.1), call(Rz=-1), call(conditions="all"),
+                    call(conditions=[45]), call(conditions=[0.5]), call(conditions=["; rm"]), call(cmd=1),
+                    {k: v for k, v in call().items() if k != "Cc"}, [], call(gmid_in=24.0, L_in=2.0, Itail=50.0)):
+            with self.assertRaises(ToolError, msg=str(bad)):
+                s.call("simulate", bad)
+        for name, bad in (("check_spec", {"design_id": 1}), ("surrogate_suggest", {"n": 9}), ("surrogate_suggest", {"n": 2, "low": [1]}),
+                          ("surrogate_suggest", {"n": 2, "low": [99.0] * 12}), ("get_history", {"n": 0}), ("bash", {})):
+            with self.assertRaises(ToolError, msg=name):
+                s.call(name, bad)
+        self.assertEqual((sim.ran, s.sims, s.rounds, len(s.designs)), ([], 0, 0, 0))
+
+
+class TestScreenAndBudget(unittest.TestCase):
+    def test_other_conditions_run_only_after_the_screen(self):
+        s, sim = session(BAD_GAIN)
+        r = s.call("simulate", call(conditions=EVERY))
+        self.assertEqual((sim.ran, s.sims, s.full_checks), (HARD, 5, 0))
+        self.assertFalse(r["passes_screen"])
+        self.assertIn("not run", r["note"])
+
+    def test_screen_uses_62p5_for_simulated_pm_only(self):
+        for pm, ok in ((62.4, False), (62.6, True)):
+            s, _ = session(lambda d, c: {"pm_deg": pm})
+            self.assertEqual(s.call("simulate", call())["passes_screen"], ok)
+        s, _ = session(lambda d, c: {"cmrr_dB": 60.1, "psrr_dB": 50.1, "pm_deg": 70 if c in HARD else 60.1})
+        self.assertEqual(s.call("simulate", call(conditions=EVERY))["verdict"], "PASS")   # 45 judged at the sheet's limits
+
+    def test_known_results_are_free(self):
+        s, sim = session(BAD_GAIN)
+        s.call("simulate", call())
+        self.assertEqual(s.call("simulate", call())["ran"], 0)
+        self.assertEqual((len(sim.ran), s.sims, len(s.designs)), (5, 5, 1))
+
+    def test_at_most_8_full_checks(self):
+        s, _ = session(lambda d, c: {} if c in HARD else {"gain_dB": 50.0})
+        for j in range(9):
+            r = s.call("simulate", call(Rz=j + 1.0, conditions=EVERY))
+        self.assertEqual(s.full_checks, 8)
+        self.assertIn("no full checks left", r["note"])
+        self.assertEqual(s.sims, 8 * 45 + 5)
+
+    def test_one_extra_condition_counts_as_a_full_check(self):
+        s, _ = session()
+        s.call("simulate", call(conditions=[0]))
+        s.call("simulate", call(conditions=[1]))
+        self.assertEqual((s.full_checks, s.sims), (1, 7))
+
+    def test_simulation_cap_keeps_45_for_the_closing_report(self):
+        s, sim = session(BAD_GAIN)
+        n = 0
+        with self.assertRaises(ToolError):
+            while True:
+                n += 1
+                s.call("simulate", call(Rz=round(n * 0.05, 2)))
+        self.assertEqual((s.sims, len(sim.ran), len(s.designs)), (855, 855, 171))
+        out = finish(s, "simulation cap")
+        self.assertEqual((out["conditions"], s.sims, len(sim.ran)), (45, 895, 895))
+        self.assertEqual(out["verdict"], "NOT FOUND")
+
+    def test_ten_rounds_and_every_result_is_learned(self):
+        s, _ = session(BAD_GAIN)
+        s.call("simulate", call())
+        for _ in range(10):
+            s.call("surrogate_suggest", {"n": 1})
+        self.assertEqual(s.suggester.learned, 5)
+        with self.assertRaises(ToolError):
+            s.call("surrogate_suggest", {"n": 1})
+
+    def test_no_round_in_the_last_10_minutes(self):
+        s, _ = session(time_left=599)
+        with self.assertRaises(ToolError):
+            s.call("surrogate_suggest", {"n": 1})
+        self.assertEqual(s.rounds, 0)
+
+
+class TestVerdict(unittest.TestCase):
+    def go(self, script, s, **kw):
+        meter = llm.CostMeter(cfg.MODEL, **kw)
+        why, replies, _ = run(script, s, meter)
+        return finish(s, why), meter, why
+
+    def test_pass_only_from_45_real_simulations(self):
+        s, sim = session()
+        out, _, why = self.go(Script([("simulate", call(conditions=EVERY))]), s)
+        self.assertEqual((out["verdict"], why, out["conditions"], len(set(sim.ran)), out["sims_at_pass"]), ("PASS", "pass", 45, 45, 45))
+
+    def test_claiming_a_pass_is_not_a_pass(self):
+        s, _ = session(lambda d, c: {} if c in HARD else {"gain_dB": 50.0})
+        out, _, _ = self.go(Script([("simulate", call())], *["PASS! All 45 conditions are met."] * 3), s)
+        self.assertEqual(out["verdict"], "NOT FOUND")
+        self.assertEqual(out["blocking"]["spec"], "gain_dB")
+
+    def test_one_failing_condition_of_45_is_not_a_pass(self):
+        for change in ({"power_uW": 300.1}, {"status": "bad_op", "reason": "x"}, {"psrr_dB": float("nan")}):
+            s, _ = session(lambda d, c: change if c == 44 else {})
+            out, _, _ = self.go(Script([("simulate", call(conditions=EVERY))]), s)
+            self.assertEqual(out["verdict"], "NOT FOUND", change)
+
+    def test_cannot_meet_needs_half_the_budget_and_no_optimistic_candidate(self):
+        for rounds, optimistic, want in ((5, -0.2, "CANNOT MEET"), (4, -0.2, "NOT FOUND"), (5, 0.1, "NOT FOUND")):
+            s, _ = session(BAD_GAIN, optimistic=optimistic)
+            steps = [[("surrogate_suggest", {"n": 1})]] * rounds + [[("simulate", call())]]
+            out, _, _ = self.go(Script(*steps), s)
+            self.assertEqual(out["verdict"], want, (rounds, optimistic))
+
+    def test_nothing_simulated(self):
+        s, _ = session()
+        self.assertEqual(self.go(Script(), s)[0]["verdict"], "NOT FOUND")
+
+    def test_cut_off_reply_runs_no_tool(self):
+        s, sim = session()
+        s2_, _, why = self.go(Script([("simulate", call(conditions=EVERY))], stop="max_tokens", output=6000), s)
+        self.assertEqual(s.full_checks, 0)
+        self.assertEqual(why, "cost cap")
+
+    def test_time_cap(self):
+        s, _ = session()
+        clock = iter(range(0, 10 ** 6, 400))
+        why, _, _ = run(Script(*[[("get_history", {"n": 1})]] * 99), s, llm.CostMeter(cfg.MODEL), clock=lambda: next(clock), deadline=3600)
+        self.assertEqual(why, "time cap")
+
+
+class TestCost(unittest.TestCase):
+    def test_cap_is_checked_before_every_call_and_never_passed(self):
+        s, _ = session(BAD_GAIN)
+        script = Script(*[[("get_history", {"n": 1})]] * 999, tokens=20000, output=cfg.MAX_TOKENS)   # every call at its worst
+        meter = llm.CostMeter(cfg.MODEL)
+        why, _, _ = run(script, s, meter)
+        self.assertEqual(why, "cost cap")
+        self.assertLessEqual(meter.spent, 1.0)
+        self.assertGreater(meter.spent, 0.85)
+        self.assertEqual(len(meter.calls), script.n)
+
+    def test_prices(self):
+        m = llm.CostMeter("claude-sonnet-5-5")
+        self.assertAlmostEqual(m.cost({"input": 1e6, "cache_write": 1e6, "cache_read": 1e6, "output": 1e6}), 2 + 2.5 + 0.1 + 10)
+        self.assertAlmostEqual(m.worst(20000), (20000 * 1.05 * 2.5 + 6000 * 10) / 1e6)
+        with self.assertRaises(ValueError):
+            llm.CostMeter("some-other-model")
+        with self.assertRaises(llm.CostCap):
+            llm.CostMeter("claude-haiku-5-5").check(99_000)          # would cross 100,000 with the 5% slack
+
+    def test_a_failed_call_stops_the_run_and_counts_at_its_worst(self):
+        s, _ = session(BAD_GAIN)
+        script, meter, log = Script([("simulate", call())], fail_at=2), llm.CostMeter(cfg.MODEL), []
+        why, _, _ = run(script, s, meter, log=log.append)
+        self.assertEqual(script.n, 2)                                # no retry
+        self.assertTrue(why.startswith("error"))
+        self.assertNotIn("secret detail", json.dumps(log) + why)
+        self.assertAlmostEqual(meter.calls[-1]["usd"], meter.worst(1000))
+        self.assertEqual(finish(s, why)["verdict"], "ERROR")
+
+
+class TestKeyAndTerminal(unittest.TestCase):
+    ENV = {"ANTHROPIC_API_KEY": "sk-test-not-real"}
+
+    def test_refuses_inside_claude_code_or_without_key(self):
+        for env in ({**self.ENV, "CLAUDECODE": "1"}, {**self.ENV, "CLAUDE_CODE_ENTRYPOINT": "cli"}, {}):
+            with mock.patch.dict(os.environ, env, clear=True), self.assertRaises(SystemExit) as e:
+                llm.ClaudeLLM()
+            self.assertNotIn("sk-test", str(e.exception))
+
+    def test_model_flag(self):
+        self.assertEqual(parse(["--paid"]).model, "claude-sonnet-5-5")
+        self.assertEqual(parse(["--paid", "--model", "claude-haiku-5-5"]).model, "claude-haiku-5-5")
+        self.assertEqual(set(cfg.PRICES), {"claude-sonnet-5-5", "claude-haiku-5-5"})
+        with mock.patch("sys.stderr"), self.assertRaises(SystemExit):
+            parse(["--paid", "--model", "claude-opus-5-5"])
+
+    def test_the_chosen_model_is_called_priced_and_recorded(self):
+        made = []
+        with tempfile.TemporaryDirectory() as out, \
+                mock.patch.object(run_module, "OUT", out), \
+                mock.patch.object(run_module, "check_paid_allowed"), \
+                mock.patch.object(run_module, "ClaudeLLM", lambda m: made.append(m) or Script([("simulate", call())])), \
+                mock.patch.object(run_module, "Session", lambda *a: session()[0]), \
+                mock.patch.object(run_module, "Suggester"), mock.patch("builtins.print"), \
+                mock.patch("sys.argv", ["run", "--paid", "--model", "claude-haiku-5-5"]):
+            run_module.main()
+            folder = os.path.join(out, os.listdir(out)[0])
+            s = json.load(open(os.path.join(folder, "summary.json")))
+            first = json.loads(open(os.path.join(folder, "log.jsonl")).readline())
+        self.assertEqual((made, s["model"], first["model"]), (["claude-haiku-5-5"],) + ("claude-haiku-5-5",) * 2)
+        c = s["calls"][0]
+        self.assertAlmostEqual(c["usd"], (c["input"] * 0.10 + c["cache_write"] * 0.125 + c["cache_read"] * 0.01 + c["output"] * 0.50) / 1e6)
+        self.assertAlmostEqual(s["usd"], sum(x["usd"] for x in s["calls"]))
+
+    def test_request_settings(self):
+        made, sent = {}, []
+        block = types.SimpleNamespace(model_dump=lambda mode: {"type": "text", "text": "hi"})
+        usage = types.SimpleNamespace(input_tokens=1, cache_creation_input_tokens=None, cache_read_input_tokens=3, output_tokens=4)
+        messages = types.SimpleNamespace(
+            count_tokens=lambda **k: types.SimpleNamespace(input_tokens=7),
+            create=lambda **k: sent.append(k) or types.SimpleNamespace(content=[block], stop_reason="end_turn", usage=usage))
+        stub = types.SimpleNamespace(Anthropic=lambda **k: made.update(k) or types.SimpleNamespace(messages=messages))
+        with mock.patch.dict(os.environ, self.ENV, clear=True), mock.patch.dict("sys.modules", anthropic=stub):
+            c = llm.ClaudeLLM()
+            self.assertNotIn("ANTHROPIC_API_KEY", os.environ)        # ngspice never sees it
+        self.assertEqual(made["max_retries"], 0)
+        self.assertEqual(c.count("s", [], []), 7)
+        r = c.send("s", schemas(), [], 30.0)
+        self.assertEqual(r.usage, {"input": 1, "cache_write": 0, "cache_read": 3, "output": 4})
+        self.assertIs(r.raw[0], block)                               # goes back unchanged
+        k = sent[0]
+        self.assertEqual((k["model"], k["tool_choice"], k["max_tokens"], k["cache_control"]),
+                         (cfg.MODEL, {"type": "auto"}, cfg.MAX_TOKENS, {"type": "ephemeral"}))
+
+
+class TestConversation(unittest.TestCase):
+    def test_append_only_and_every_call_answered(self):
+        s, _ = session(BAD_GAIN)
+        script = Script([("simulate", call()), ("simulate", call(Cc=9.0))], [("get_history", {"n": 1})])
+        run(script, s, llm.CostMeter(cfg.MODEL))
+        for a, b in zip(script.sent, script.sent[1:]):
+            self.assertTrue(b.startswith(a[:-1]))                    # earlier text never changes: caching keeps working
+        last = json.loads(script.sent[1])[-1]["content"]
+        self.assertEqual([(b["tool_use_id"], b["is_error"]) for b in last], [("t1_0", False), ("t1_1", True)])
+
+    def test_prompt_states_the_real_numbers(self):
+        s, _ = session()
+        text = first_message(s)
+        self.assertIn("Screening conditions: " + ", ".join(map(str, HARD)), text)
+        self.assertIn("pm_deg >62.5", text)
+        self.assertIn('"simulations": 855', text)
+
+    def test_scripted_llm_finishes_a_run(self):
+        s, _ = session(lambda d, c: {} if d["Rz"] >= 0.5 else {"gain_dB": 60.0})
+        why, _, _ = run(ScriptedLLM(), s, llm.CostMeter(cfg.MODEL))
+        self.assertEqual((why, finish(s, why)["verdict"]), ("pass", "PASS"))
+
+
+class StubModel:
+    """GPs that always predict GOOD; CMRR is set by the test."""
+
+    def __init__(self, cmrr=65.0):
+        val = {**GOOD, "cmrr_dB": cmrr}
+        mk = lambda v: types.SimpleNamespace(predict=lambda X, return_std=False: (
+            np.full(len(X), v), np.full(len(X), 0.5)) if return_std else np.full(len(X), v))
+        self.gps = {k: mk(np.log10(v) if suggest.TARGETS[k] == "log" else v) for k, v in val.items()}
+
+    def saturated(self, X):
+        return np.ones(len(X))
+
+
+class TestSuggester(unittest.TestCase):
+    def test_predicted_limits_include_the_margins(self):
+        s = suggest.Suggester("medium", StubModel(), n=200, n_second=50)
+        self.assertEqual({l["key"]: l["limit"] for l in s.limits if l["key"] in ("pm_deg", "cmrr_dB", "psrr_dB")},
+                         {"pm_deg": 62.5, "cmrr_dB": 64.2, "psrr_dB": 54.3})
+        self.assertLess(suggest.Suggester("medium", StubModel(64.0), n=200, n_second=50).suggest(1)[0]["score"], 0)
+        self.assertGreater(s.suggest(1)[0]["score"], 0)
+
+    def test_candidates_are_buildable_distinct_and_inside_the_bounds(self):
+        s = suggest.Suggester("medium", StubModel(), n=300, n_second=100)
+        lo, hi = {**{k: suggest.BOX[k][0] for k in KNOBS}, "Itail": 10.0}, {**{k: suggest.BOX[k][1] for k in KNOBS}, "Itail": 20.0}
+        out = s.suggest(8, tried=[KNOB], best=[KNOB], low=lo, high=hi)
+        self.assertEqual(len(out), 8)
+        U = suggest.dv.coords([KNOB] + [p["sizes"] for p in out])
+        d = np.linalg.norm(U[:, None] - U[None], axis=2)[np.triu_indices(9, 1)]
+        self.assertGreaterEqual(d.min(), suggest.MIN_DIST)
+        for p in out:
+            self.assertTrue(10 <= p["sizes"]["Itail"] <= 20)
+            self.assertIsNone(suggest.dv.reject_reason(p["sizes"]))
+            self.assertEqual(p["sizes"], suggest.tidy(p["sizes"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

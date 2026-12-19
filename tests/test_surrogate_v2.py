@@ -56,6 +56,11 @@ class TestAppend(unittest.TestCase):
             m.append(self.new[part], values(self.new[part]))
         self.same(m, self.rebuilt(np.vstack([self.X, self.new])))
 
+    def test_a_sheet_with_fewer_specs_updates_only_those_outputs(self):
+        m, v = s2.SurrogateV2(self.saved), values(self.new)
+        m.append(self.new, {k: v[k] for k in ("gain_dB", "power_uW")})
+        self.assertEqual({k for k, g in m.gps.items() if len(g.X_train_) == 345}, {"gain_dB", "power_uW"})
+
     def test_each_run_starts_from_the_original_model(self):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "m.joblib")

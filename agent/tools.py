@@ -1,0 +1,259 @@
+"""
+The agent's four tools and the run's budget. All rules are enforced here, not in the prompt:
+numbers only, ranges, the 5-condition screen before any other condition, at most 8 full checks,
+10 surrogate rounds, and the simulation budget with the closing report's part kept back.
+"""
+import math
+
+from agent import config as cfg
+from agent.suggest import BOX, GRID, KNOBS, sheet_conditions, tidy
+from sim import ngspice_sim as ns
+from spec.check_spec import analyses_for, check_spec, load_spec
+from spec.screening import passes_screen, screening_limits
+from surrogate import dataset_v2 as dv
+
+UNITS = {"L_in": "um", "L_mir": "um", "L_tail": "um", "L_6": "um", "Itail": "uA", "Cc": "pF", "Rz": "kOhm"}
+
+
+class ToolError(Exception):
+    """Sent back to the LLM as an error; nothing was simulated beyond what the message says."""
+
+
+def _num(x, name):
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
+        raise ToolError(f"{name} must be a finite number")
+    return float(x)
+
+
+def _int(x, name, lo, hi):
+    v = _num(x, name)
+    if v != int(v) or not lo <= v <= hi:
+        raise ToolError(f"{name} must be a whole number from {lo} to {hi}")
+    return int(v)
+
+
+def _only(args, allowed):
+    if not isinstance(args, dict):
+        raise ToolError("arguments must be an object")
+    extra = set(args) - set(allowed)
+    if extra:
+        raise ToolError("unknown argument(s); allowed: " + ", ".join(allowed))
+
+
+def schemas():
+    num = lambda k: {"type": "number", "description": f"{BOX[k][0]:g} to {BOX[k][1]:g}" + (f" {UNITS[k]}" if k in UNITS else "")}
+    obj = lambda props, req: {"type": "object", "properties": props, "required": req, "additionalProperties": False}
+    knobs = {k: num(k) for k in KNOBS}
+    bound = lambda w: {"type": "array", "items": {"type": "number"},
+                       "description": f"optional: 12 {w} bounds, in the order {', '.join(KNOBS)}"}
+    tool = lambda name, desc, schema: {"name": name, "description": desc, "strict": True, "input_schema": schema}
+    return [
+        tool("simulate", "Run real ngspice simulations of one design. The screening conditions always run first. The other "
+             "conditions you list run only if the design passes the screen. Results already known are free.",
+             obj({**knobs, "conditions": {"type": "array", "items": {"type": "integer"}, "description":
+                  "extra condition numbers; empty = screening conditions only; list all of them for a full check"}},
+                 list(KNOBS) + ["conditions"])),
+        tool("check_spec", "Judge a simulated design against the sheet using its stored results. Free.",
+             obj({"design_id": {"type": "integer"}}, ["design_id"])),
+        tool("surrogate_suggest", "One surrogate round: learns from all results so far, then returns new candidate designs with "
+             "PREDICTED worst cases. Predictions can be wrong; only simulations count.",
+             obj({"n": {"type": "integer", "description": f"1 to {cfg.MAX_SUGGEST}"}, "low": bound("lower"), "high": bound("upper")}, ["n"])),
+        tool("get_history", "The best designs so far with their tightest specs, and the budget left. Free.",
+             obj({"n": {"type": "integer", "description": "1 to 20"}}, ["n"])),
+    ]
+
+
+class Session:
+    """Everything one run knows: simulated designs, counters, limits."""
+
+    def __init__(self, sheet, suggester, time_left, simulate=ns.simulate, budget=None):
+        self.sheet, self.spec = sheet, load_spec(sheet)
+        self.every, self.hard = sheet_conditions(sheet)
+        self.screened = len(self.hard) < len(self.every)       # the easy sheet has one condition: no screen
+        self.budget = budget or cfg.BUDGETS.get(sheet, cfg.DEFAULT_BUDGET)
+        self.reserve = len(self.every)
+        self.suggester, self.time_left, self._simulate = suggester, time_left, simulate
+        self.analyses = analyses_for(sheet)
+        self.designs, self.ids = {}, {}                          # id -> {"sizes", "results", "full"}
+        self.sims = self.rounds = self.full_checks = 0
+        self.passed = None                                       # first design with a real PASS
+        self.sims_at_pass = None
+        self._new = []                                           # results the surrogate hasn't learned yet
+
+    # ---- budget
+    def sims_left(self):
+        return self.budget["sims"] - self.reserve - self.sims
+
+    def left(self):
+        return {"simulations": self.sims_left(), "surrogate_rounds": self.budget["rounds"] - self.rounds,
+                "full_checks": self.budget["full_checks"] - self.full_checks, "minutes": round(self.time_left() / 60, 1)}
+
+    def _run(self, i, conds, closing=False):
+        """Simulate the missing conditions of design i. The only place that runs ngspice."""
+        d = self.designs[i]
+        todo = [c for c in conds if c not in d["results"]]
+        if not todo:
+            return 0
+        room = self.budget["sims"] - self.sims if closing else self.sims_left()
+        if len(todo) > room:
+            raise ToolError(f"needs {len(todo)} simulations, {max(room, 0)} left")
+        self.sims += len(todo)                                   # counted even if ngspice fails
+        for c, r in zip(todo, self._simulate(d["sizes"], [GRID[c] for c in todo], analyses=self.analyses)):
+            d["results"][c] = r
+            self._new.append(r)
+        if self.passed is None and self.report(i)["verdict"] == "PASS":
+            self.passed, self.sims_at_pass = i, self.sims
+        return len(todo)
+
+    # ---- judging, always on stored real results
+    def report(self, i):
+        return check_spec(list(self.designs[i]["results"].values()), self.sheet)
+
+    def screen_ok(self, i):
+        res = self.designs[i]["results"]
+        if not self.screened:
+            return self.report(i)["verdict"] == "PASS"
+        return all(c in res for c in self.hard) and passes_screen([res[c] for c in self.hard], self.sheet)
+
+    def score(self, i):
+        """Lowest relative margin over the design's simulated conditions; -inf if any run is not ok."""
+        rows = [s["worst"]["rel_margin"] for s in self.report(i)["specs"].values()]
+        return -math.inf if any(r is None for r in rows) else min(rows)
+
+    def ranked(self):
+        return sorted((i for i in self.designs if self.designs[i]["results"]), key=self.score, reverse=True)
+
+    def _worst(self, i):
+        out = {}
+        for k, s in self.report(i)["specs"].items():
+            w = s["worst"]
+            c = GRID.index({x: w["cond"][x] for x in ("corner", "temp", "vdd")})
+            out[k] = {"limit": s["limit"], "worst": None if w["value"] is None else float(f"{w['value']:.4g}"),
+                      "margin_pct": None if w["rel_margin"] is None else round(100 * w["rel_margin"], 1), "at": c}
+        return out
+
+    # ---- tools
+    def call(self, name, args):
+        f = {"simulate": self.simulate, "check_spec": self.check, "surrogate_suggest": self.suggest,
+             "get_history": self.history}.get(name)
+        if f is None:
+            raise ToolError("unknown tool")
+        return f(args)
+
+    def simulate(self, args):
+        _only(args, list(KNOBS) + ["conditions"])
+        sizes = {}
+        for k in KNOBS:
+            v, (lo, hi) = _num(args.get(k), k), BOX[k]
+            if not lo <= v <= hi:
+                raise ToolError(f"{k} = {v:g} is outside {lo:g} to {hi:g}")
+            sizes[k] = v
+        sizes = tidy(sizes)
+        conds = args.get("conditions")
+        if not isinstance(conds, list):
+            raise ToolError("conditions must be a list of condition numbers")
+        conds = list(dict.fromkeys(_int(c, "condition", 0, len(GRID) - 1) for c in conds))
+        if set(conds) - set(self.every):
+            raise ToolError("some conditions are not in this sheet")
+        why = dv.reject_reason(sizes)
+        if why:
+            raise ToolError("this design can't be built: a transistor would need " +
+                            ("a width outside the models' range" if why == "W" else "a gm/ID the models can't reach"))
+        key = tuple(sizes.values())
+        new = key not in self.ids
+        i = self.ids.setdefault(key, len(self.ids) + 1)
+        self.designs.setdefault(i, {"sizes": sizes, "results": {}, "full": False})
+        try:
+            ran = self._run(i, self.hard)
+        except ToolError:
+            if new:
+                del self.ids[key], self.designs[i]
+            raise
+        ok, d, note = self.screen_ok(i), self.designs[i], None
+        rest = [c for c in conds if c not in d["results"]]
+        if rest and not ok:
+            note = "other conditions not run: the design does not pass the screen"
+        elif rest:
+            if not d["full"] and self.full_checks >= self.budget["full_checks"]:
+                note = "other conditions not run: no full checks left"
+            else:
+                try:
+                    ran += self._run(i, rest)
+                    self.full_checks += not d["full"]
+                    d["full"] = True
+                except ToolError as e:
+                    note = f"other conditions not run: {e}"
+        out = {"design_id": i, "ran": ran, "conditions_known": len(d["results"]), "passes_screen": ok,
+               "verdict": self.report(i)["verdict"], "specs": self._worst(i)}
+        trouble = sorted({r["reason"][:120] for r in d["results"].values() if r["status"] != "ok"})
+        unsat = sorted({x.strip() for r in d["results"].values() if r["status"] == "ok" and "not saturated:" in r["warnings"]
+                        for x in r["warnings"].split("not saturated:")[1].split(";")[0].split(",")})
+        out.update({k: v for k, v in (("note", note), ("broken", trouble[:2]), ("not_saturated", unsat)) if v})
+        out["left"] = self.left()
+        return out
+
+    def check(self, args):
+        _only(args, ["design_id"])
+        i = _int(args.get("design_id"), "design_id", 1, max(self.designs, default=0) or 1)
+        if i not in self.designs:
+            raise ToolError("no such design")
+        r = self.report(i)
+        return {"design_id": i, "verdict": r["verdict"], "conditions": f"{r['n_simulated']} of {r['n_required']}",
+                "specs": self._worst(i)}
+
+    def suggest(self, args):
+        _only(args, ["n", "low", "high"])
+        n = _int(args.get("n"), "n", 1, cfg.MAX_SUGGEST)
+        bounds = {}
+        for w in ("low", "high"):
+            b = args.get(w)
+            if b is None:
+                bounds[w] = None
+                continue
+            if not isinstance(b, list) or len(b) != 12:
+                raise ToolError(f"{w} needs 12 numbers, in the order {', '.join(KNOBS)}")
+            bounds[w] = {k: _num(v, f"{w} {k}") for k, v in zip(KNOBS, b)}
+            for k, v in bounds[w].items():
+                if not BOX[k][0] <= v <= BOX[k][1]:
+                    raise ToolError(f"{w} {k} = {v:g} is outside {BOX[k][0]:g} to {BOX[k][1]:g}")
+        if bounds["low"] and bounds["high"] and any(bounds["low"][k] > bounds["high"][k] for k in KNOBS):
+            raise ToolError("a lower bound is above its upper bound")
+        if self.rounds >= self.budget["rounds"]:
+            raise ToolError("no surrogate rounds left")
+        if self.time_left() < cfg.LAST_ROUND_S:
+            raise ToolError("too little time left for a surrogate round")
+        self.rounds += 1
+        learned, self._new = self.suggester.update(self._new), []
+        picks = self.suggester.suggest(n, [d["sizes"] for d in self.designs.values()],
+                                       [self.designs[i]["sizes"] for i in self.ranked()[:3] if self.score(i) > -math.inf],
+                                       bounds["low"], bounds["high"])
+        if not picks:
+            raise ToolError("no buildable design found inside these bounds (the round is used)")
+        lim = {l["key"]: l["limit"] for l in screening_limits(self.sheet, predicted=True)}
+        return {"kind": "PREDICTION, not a result", "rows_learned": learned,
+                "limits_used": {k: round(v, 2) for k, v in lim.items()},
+                "candidates": [{"knobs": p["sizes"], "predicted_margin_pct": round(100 * p["score"], 1),
+                                "predicted_worst": {k: {"value": float(f"{v:.4g}"), "at": c} for k, (v, _, c) in p["worst"].items()}}
+                               for p in picks], "left": self.left()}
+
+    def history(self, args):
+        _only(args, ["n"])
+        out = []
+        for i in self.ranked()[:_int(args.get("n"), "n", 1, 20)]:
+            w = self._worst(i)
+            tight = sorted(w, key=lambda k: -math.inf if w[k]["margin_pct"] is None else w[k]["margin_pct"])[:3]
+            out.append({"design_id": i, "knobs": self.designs[i]["sizes"], "conditions_known": len(self.designs[i]["results"]),
+                        "passes_screen": self.screen_ok(i), "verdict": self.report(i)["verdict"],
+                        "tightest": {k: w[k] for k in tight}})
+        return {"designs_tried": len(self.designs), "best": out, "left": self.left()}
+
+    # ---- end of the run
+    def closing(self):
+        """The best design with all the sheet's conditions simulated, using the reserved simulations."""
+        if self.passed is not None:
+            return self.passed
+        ranked = self.ranked()
+        if not ranked:
+            return None
+        self._run(ranked[0], self.every, closing=True)
+        return ranked[0]

@@ -1,0 +1,236 @@
+{
+ "verdict": "CANNOT MEET",
+ "stopped_by": "the agent stopped",
+ "best_design": 22,
+ "optimistic_score": -0.8044282861782261,
+ "sims": 240,
+ "sims_at_pass": null,
+ "rounds": 10,
+ "full_checks": 0,
+ "designs": 40,
+ "knobs": {
+  "gmid_in": 23.12,
+  "L_in": 1.532,
+  "gmid_mir": 9.138,
+  "L_mir": 0.4797,
+  "gmid_tail": 14.23,
+  "L_tail": 3.0,
+  "gmid_6": 15.45,
+  "L_6": 0.2876,
+  "Itail": 12.64,
+  "ratio": 1.781,
+  "Cc": 0.3,
+  "Rz": 15.0
+ },
+ "conditions": 45,
+ "specs": {
+  "gbw_MHz": {
+   "limit": ">200",
+   "worst": 33.96,
+   "margin_pct": -83.0,
+   "at": 33
+  },
+  "pm_deg": {
+   "limit": ">60",
+   "worst": 12.41,
+   "margin_pct": -79.3,
+   "at": 36
+  },
+  "power_uW": {
+   "limit": "<50",
+   "worst": 91.4,
+   "margin_pct": -82.8,
+   "at": 29
+  }
+ },
+ "blocking": {
+  "spec": "gbw_MHz",
+  "condition": "fs 125C 1.71V",
+  "failing_specs": [
+   "gbw_MHz",
+   "pm_deg",
+   "power_uW"
+  ]
+ },
+ "meaning": "not with this topology, these ranges and this budget; not a proof",
+ "sheet": "impossible_gbw",
+ "seed": 1,
+ "paid": false,
+ "model": "scripted",
+ "replies": 24,
+ "replies_without_reason": 0,
+ "usd": 0.0,
+ "calls": [
+  {
+   "input": 0,
+   "cache_write": 2225,
+   "cache_read": 0,
+   "output": 58,
+   "usd": 0.0061425
+  },
+  {
+   "input": 0,
+   "cache_write": 827,
+   "cache_read": 2225,
+   "output": 478,
+   "usd": 0.00707
+  },
+  {
+   "input": 0,
+   "cache_write": 1333,
+   "cache_read": 3052,
+   "output": 58,
+   "usd": 0.0042177
+  },
+  {
+   "input": 0,
+   "cache_write": 821,
+   "cache_read": 4385,
+   "output": 473,
+   "usd": 0.007221
+  },
+  {
+   "input": 0,
+   "cache_write": 1329,
+   "cache_read": 5206,
+   "output": 59,
+   "usd": 0.004433100000000001
+  },
+  {
+   "input": 0,
+   "cache_write": 822,
+   "cache_read": 6535,
+   "output": 473,
+   "usd": 0.0074385
+  },
+  {
+   "input": 0,
+   "cache_write": 1331,
+   "cache_read": 7357,
+   "output": 59,
+   "usd": 0.0046532
+  },
+  {
+   "input": 0,
+   "cache_write": 822,
+   "cache_read": 8688,
+   "output": 474,
+   "usd": 0.0076638
+  },
+  {
+   "input": 0,
+   "cache_write": 1334,
+   "cache_read": 9510,
+   "output": 59,
+   "usd": 0.004876
+  },
+  {
+   "input": 0,
+   "cache_write": 822,
+   "cache_read": 10844,
+   "output": 475,
+   "usd": 0.0078894
+  },
+  {
+   "input": 0,
+   "cache_write": 1334,
+   "cache_read": 11666,
+   "output": 59,
+   "usd": 0.0050916
+  },
+  {
+   "input": 0,
+   "cache_write": 821,
+   "cache_read": 13000,
+   "output": 472,
+   "usd": 0.0080725
+  },
+  {
+   "input": 0,
+   "cache_write": 1331,
+   "cache_read": 13821,
+   "output": 59,
+   "usd": 0.005299600000000001
+  },
+  {
+   "input": 0,
+   "cache_write": 820,
+   "cache_read": 15152,
+   "output": 472,
+   "usd": 0.008285200000000001
+  },
+  {
+   "input": 0,
+   "cache_write": 1330,
+   "cache_read": 15972,
+   "output": 59,
+   "usd": 0.0055122
+  },
+  {
+   "input": 0,
+   "cache_write": 822,
+   "cache_read": 17302,
+   "output": 474,
+   "usd": 0.0085252
+  },
+  {
+   "input": 0,
+   "cache_write": 1334,
+   "cache_read": 18124,
+   "output": 59,
+   "usd": 0.005737399999999999
+  },
+  {
+   "input": 0,
+   "cache_write": 818,
+   "cache_read": 19458,
+   "output": 470,
+   "usd": 0.008690799999999999
+  },
+  {
+   "input": 0,
+   "cache_write": 1330,
+   "cache_read": 20276,
+   "output": 59,
+   "usd": 0.0059426
+  },
+  {
+   "input": 0,
+   "cache_write": 818,
+   "cache_read": 21606,
+   "output": 470,
+   "usd": 0.0089056
+  },
+  {
+   "input": 0,
+   "cache_write": 1328,
+   "cache_read": 22424,
+   "output": 59,
+   "usd": 0.0061524
+  },
+  {
+   "input": 0,
+   "cache_write": 135,
+   "cache_read": 23752,
+   "output": 24,
+   "usd": 0.0029527000000000004
+  },
+  {
+   "input": 0,
+   "cache_write": 144,
+   "cache_read": 23887,
+   "output": 24,
+   "usd": 0.0029887000000000004
+  },
+  {
+   "input": 0,
+   "cache_write": 143,
+   "cache_read": 24031,
+   "output": 24,
+   "usd": 0.0030006
+  }
+ ],
+ "wall_s": 396.15261936187744,
+ "note": "scripted stand-in: token counts are estimates from text length, nothing was paid",
+ "estimated_usd_of_these_tokens": 0.1467623
+}

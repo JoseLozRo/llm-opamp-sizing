@@ -473,6 +473,41 @@ simulation). Easy stays at 60. Every method, random search included, uses the sa
 the 5 hard conditions first, then the other 40 only if those pass. Full checks are reported as a
 second column, next to the surrogate's one-time offline cost.
 
+## 7. Phase 5 benchmark: additions (Jose, 2026-12-19)
+
+**Why.** In free rehearsals a script without an LLM passed the medium sheet in 5 of 5 runs (seeds
+1-5, real ngspice, real surrogate). So success rate on medium can't show whether the LLM helps.
+
+| Seed | Simulations to first PASS | Worst-case power | Tightest spec |
+|---|---|---|---|
+| 1 | 80 | 143 uW | swing +2.0% |
+| 2 | 80 | 119 uW | swing +4.5% |
+| 3 | 80 | 164 uW | swing +1.7% |
+| 4 | 60 | 239 uW | swing +1.8% |
+| 5 | 60 | 257 uW | swing +0.4% |
+
+Every medium PASS so far is within 4.5% of the limit on swing, and swing is the tightest spec in all
+five. These are passes with little margin, and swing may limit how far power can go down.
+These runs stopped at the first PASS, so their powers are not a benchmark result.
+
+**Baseline without an LLM.** The script (`agent/fake.py`) asks the surrogate for 4 designs,
+simulates them, fully checks those that pass the 5-condition screen, and repeats. It is the
+"surrogate-only" method of `PLAN.md` for the v2 knobs. It uses the same tools, surrogate, screen
+and caps as the agent, so the only difference is who decides.
+
+**Continue after the first PASS.** A new mode, used identically by every method: the run does not
+stop at the first PASS but goes on to lower the worst-case power until the budget ends. Same
+simulations, rounds, full checks and time limit for all. Only designs with a `check_spec` PASS on
+all 45 real simulations count. Not built yet: today a run stops at its first PASS.
+
+**Comparison**, per method and seed, within the same budget:
+1. Lowest worst-case power (highest of the 45 conditions) among the designs that PASS.
+2. Simulations to the first PASS.
+3. Dollars (API cost; 0 for methods without an LLM).
+
+Runs without a PASS are reported as such, never dropped. The surrogate's one-time offline cost
+(14,860 simulations, plus 1,350 for checks) is shown next to the per-run cost.
+
 ## Order
 1. v2 netlist, lookup tables, v1 regression. **Stop.**
 2. Go/no-go probe. **Stop.**

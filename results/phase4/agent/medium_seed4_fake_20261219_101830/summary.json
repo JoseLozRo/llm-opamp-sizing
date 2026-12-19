@@ -1,0 +1,109 @@
+{
+ "verdict": "PASS",
+ "stopped_by": "pass",
+ "best_design": 1,
+ "optimistic_score": null,
+ "sims": 60,
+ "sims_at_pass": 60,
+ "rounds": 1,
+ "full_checks": 1,
+ "designs": 4,
+ "knobs": {
+  "gmid_in": 18.4,
+  "L_in": 0.5823,
+  "gmid_mir": 15.8,
+  "L_mir": 1.003,
+  "gmid_tail": 19.3,
+  "L_tail": 0.4233,
+  "gmid_6": 11.37,
+  "L_6": 0.2408,
+  "Itail": 29.49,
+  "ratio": 2.075,
+  "Cc": 1.081,
+  "Rz": 5.07
+ },
+ "conditions": 45,
+ "specs": {
+  "gain_dB": {
+   "limit": ">65",
+   "worst": 66.39,
+   "margin_pct": 2.1,
+   "at": 15
+  },
+  "gbw_MHz": {
+   "limit": ">20",
+   "worst": 25.83,
+   "margin_pct": 29.1,
+   "at": 24
+  },
+  "pm_deg": {
+   "limit": ">60",
+   "worst": 74.93,
+   "margin_pct": 24.9,
+   "at": 42
+  },
+  "slew_V_per_us": {
+   "limit": ">10",
+   "worst": 18.65,
+   "margin_pct": 86.5,
+   "at": 33
+  },
+  "swing_V": {
+   "limit": ">1.2",
+   "worst": 1.221,
+   "margin_pct": 1.8,
+   "at": 24
+  },
+  "cmrr_dB": {
+   "limit": ">60",
+   "worst": 62.54,
+   "margin_pct": 4.2,
+   "at": 27
+  },
+  "psrr_dB": {
+   "limit": ">50",
+   "worst": 68.67,
+   "margin_pct": 37.3,
+   "at": 18
+  },
+  "power_uW": {
+   "limit": "<300",
+   "worst": 239.1,
+   "margin_pct": 20.3,
+   "at": 35
+  }
+ },
+ "sheet": "medium",
+ "seed": 4,
+ "paid": false,
+ "model": "scripted",
+ "replies": 3,
+ "replies_without_reason": 0,
+ "usd": 0.0,
+ "calls": [
+  {
+   "input": 0,
+   "cache_write": 2251,
+   "cache_read": 0,
+   "output": 58,
+   "usd": 0.0062075
+  },
+  {
+   "input": 0,
+   "cache_write": 1187,
+   "cache_read": 2251,
+   "output": 477,
+   "usd": 0.0079626
+  },
+  {
+   "input": 0,
+   "cache_write": 1963,
+   "cache_read": 3438,
+   "output": 565,
+   "usd": 0.0109013
+  }
+ ],
+ "wall_s": 85.28489780426025,
+ "note": "scripted stand-in: token counts are estimates from text length, nothing was paid",
+ "estimated_usd_of_these_tokens": 0.0250714
+}

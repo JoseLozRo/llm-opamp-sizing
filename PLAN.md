@@ -83,6 +83,7 @@ A phase is done only when its check passes.
 ### Phase 5: Benchmark (2–3 days)
 - 3 spec sheets × 4 methods (random, surrogate-only, agent, hand gm/ID) × 5 runs each.
 - Metrics: success rate, simulations to first pass, final power, wall time, API cost.
+- Added 2026-12-19: a no-LLM script as the surrogate-only baseline, a "continue after first PASS to lower power" mode for every method, and comparison on lowest worst-case power within the same budget. Details in `PLAN_PHASE4.md` section 7.
 - **Check:** results table and plots are complete. Whatever the outcome, report it honestly. If the agent doesn't beat surrogate-only, explain why; that's still a valid finding.
 
 ### Phase 6: Write-up (2 days)

@@ -1,0 +1,123 @@
+{
+ "verdict": "PASS",
+ "stopped_by": "pass",
+ "best_design": 5,
+ "optimistic_score": null,
+ "sims": 80,
+ "sims_at_pass": 80,
+ "rounds": 2,
+ "full_checks": 1,
+ "designs": 8,
+ "knobs": {
+  "gmid_in": 19.05,
+  "L_in": 0.6025,
+  "gmid_mir": 13.69,
+  "L_mir": 0.3949,
+  "gmid_tail": 17.79,
+  "L_tail": 1.693,
+  "gmid_6": 13.36,
+  "L_6": 0.3326,
+  "Itail": 12.6,
+  "ratio": 4.502,
+  "Cc": 0.3921,
+  "Rz": 7.441
+ },
+ "conditions": 45,
+ "specs": {
+  "gain_dB": {
+   "limit": ">65",
+   "worst": 66.84,
+   "margin_pct": 2.8,
+   "at": 33
+  },
+  "gbw_MHz": {
+   "limit": ">20",
+   "worst": 31.98,
+   "margin_pct": 59.9,
+   "at": 24
+  },
+  "pm_deg": {
+   "limit": ">60",
+   "worst": 70.58,
+   "margin_pct": 17.6,
+   "at": 42
+  },
+  "slew_V_per_us": {
+   "limit": ">10",
+   "worst": 20.12,
+   "margin_pct": 101.2,
+   "at": 33
+  },
+  "swing_V": {
+   "limit": ">1.2",
+   "worst": 1.221,
+   "margin_pct": 1.7,
+   "at": 24
+  },
+  "cmrr_dB": {
+   "limit": ">60",
+   "worst": 62.83,
+   "margin_pct": 4.7,
+   "at": 27
+  },
+  "psrr_dB": {
+   "limit": ">50",
+   "worst": 66.61,
+   "margin_pct": 33.2,
+   "at": 36
+  },
+  "power_uW": {
+   "limit": "<300",
+   "worst": 164.0,
+   "margin_pct": 45.3,
+   "at": 38
+  }
+ },
+ "sheet": "medium",
+ "seed": 3,
+ "paid": false,
+ "model": "scripted",
+ "replies": 5,
+ "replies_without_reason": 0,
+ "usd": 0.0,
+ "calls": [
+  {
+   "input": 0,
+   "cache_write": 2251,
+   "cache_read": 0,
+   "output": 58,
+   "usd": 0.0062075
+  },
+  {
+   "input": 0,
+   "cache_write": 1189,
+   "cache_read": 2251,
+   "output": 477,
+   "usd": 0.0079676
+  },
+  {
+   "input": 0,
+   "cache_write": 1960,
+   "cache_read": 3440,
+   "output": 58,
+   "usd": 0.005824
+  },
+  {
+   "input": 0,
+   "cache_write": 1189,
+   "cache_read": 5400,
+   "output": 479,
+   "usd": 0.0083025
+  },
+  {
+   "input": 0,
+   "cache_write": 1967,
+   "cache_read": 6589,
+   "output": 568,
+   "usd": 0.0112564
+  }
+ ],
+ "wall_s": 139.57192516326904,
+ "note": "scripted stand-in: token counts are estimates from text length, nothing was paid",
+ "estimated_usd_of_these_tokens": 0.039557999999999996
+}

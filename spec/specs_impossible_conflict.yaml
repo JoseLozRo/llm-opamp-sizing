@@ -1,0 +1,15 @@
+# Impossible on purpose (PLAN_PHASE4.md 5): two limits that are each reachable but not together.
+# Slew needs Itail >= slew x Cc (Cc >= 0.3 pF), and power grows with Itail. In the 6,500 training
+# rows slew > 40 occurs 352 times and power < 40 uW 94 times, never both.
+name: impossible_conflict
+specs:
+  gain_dB: ">65"
+  slew_V_per_us: ">40"
+constraints:
+  power_uW: "<40"
+  load_pF: 2
+conditions:
+  vdd: [1.71, 1.8, 1.89]
+  temp_C: [-40, 27, 125]
+  corners: [tt, ff, ss, fs, sf]
+require_saturation: false
