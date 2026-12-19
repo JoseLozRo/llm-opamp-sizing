@@ -13,9 +13,11 @@ from spec.check_spec import _OPS, load_spec
 
 HARD_CONDITIONS = (("fs", -40.0, 1.71), ("fs", -40.0, 1.89), ("fs", 125.0, 1.71),
                    ("sf", -40.0, 1.71), ("sf", 125.0, 1.71))
-EXTRA_MARGIN = {"pm_deg": 2.5}       # added to the sheet's limit while screening, never in check_spec
-PREDICTION_MARGIN = {"cmrr_dB": 1.4}  # for surrogate predictions only, at any condition: the model reads
-                                     # CMRR 1.44 dB too high near the limit (CV, PLAN_PHASE4.md 4.6)
+EXTRA_MARGIN = {"pm_deg": 2.5}       # for the condition set: simulated screening at the 5 hard conditions
+                                     # and predicted worst cases
+PREDICTED_WORST_MARGIN = {"cmrr_dB": 4.2, "psrr_dB": 4.3}   # for the model's bias: predicted worst cases
+                                     # only, never simulated results (PLAN_PHASE4.md 4.6)
+# check_spec and any judging of 45 simulated conditions never get a margin.
 
 
 def hard_indices():
@@ -24,19 +26,20 @@ def hard_indices():
     return [grid.index(h) for h in HARD_CONDITIONS]
 
 
-def screening_limits(sheet="medium", predicted=False, hard=True):
-    """The sheet's limits made stricter: by EXTRA_MARGIN at the hard conditions (hard=True), and by
-    PREDICTION_MARGIN when the values are surrogate predictions (predicted=True)."""
+def screening_limits(sheet="medium", predicted=False):
+    """The sheet's limits made stricter: by EXTRA_MARGIN, and by PREDICTED_WORST_MARGIN too when
+    the values are a surrogate's predicted worst case (predicted=True)."""
+    margin = {**EXTRA_MARGIN, **(PREDICTED_WORST_MARGIN if predicted else {})}
     out = []
     for l in load_spec(sheet)["limits"]:
-        extra = (EXTRA_MARGIN.get(l["key"], 0.0) if hard else 0.0) + (
-            PREDICTION_MARGIN.get(l["key"], 0.0) if predicted else 0.0)
-        out.append({**l, "limit": l["limit"] + (extra if l["op"].startswith(">") else -extra)})
+        m = margin.get(l["key"], 0.0)
+        out.append({**l, "limit": l["limit"] + (m if l["op"].startswith(">") else -m)})
     return out
 
 
 def passes_screen(results, sheet="medium"):
-    """True if the results cover the 5 hard conditions and meet every screening limit there."""
+    """True if these simulated results cover the 5 hard conditions and meet every screening limit
+    there: PM with its 2.5 deg, everything else at the sheet's own limit."""
     by = {(r["cond"]["corner"], r["cond"]["temp"], r["cond"]["vdd"]): r for r in results}
     if any(h not in by for h in HARD_CONDITIONS):
         raise ValueError("screening needs results at all 5 hard conditions")

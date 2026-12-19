@@ -46,14 +46,16 @@ class TestScreen(unittest.TestCase):
         self.assertEqual({k for k in sheet if sheet[k] != screen[k]}, {"pm_deg"})
         self.assertEqual(sheet["pm_deg"], 60)                         # check_spec still uses 60
 
-    def test_cmrr_margin_is_for_predictions_only(self):
-        lim = lambda **k: {l["key"]: l["limit"] for l in sc.screening_limits(**k)}
-        self.assertEqual(lim()["cmrr_dB"], 60)
-        self.assertAlmostEqual(lim(predicted=True)["cmrr_dB"], 61.4)
-        self.assertEqual(lim(predicted=True)["pm_deg"], 62.5)
-        at45 = lim(predicted=True, hard=False)
-        self.assertEqual(at45["pm_deg"], 60)
-        self.assertAlmostEqual(at45["cmrr_dB"], 61.4)
+    def test_cmrr_and_psrr_margins_are_for_predicted_worst_cases_only(self):
+        self.assertEqual(sc.PREDICTED_WORST_MARGIN, {"cmrr_dB": 4.2, "psrr_dB": 4.3})
+        sheet = {l["key"]: l["limit"] for l in load_spec("medium")["limits"]}
+        added = lambda **kw: {l["key"]: round(l["limit"] - sheet[l["key"]], 6)
+                              for l in sc.screening_limits(**kw) if l["limit"] != sheet[l["key"]]}
+        self.assertEqual(added(), {"pm_deg": 2.5})
+        self.assertEqual(added(predicted=True), {"pm_deg": 2.5, "cmrr_dB": 4.2, "psrr_dB": 4.3})
+        for k in sc.PREDICTED_WORST_MARGIN:             # simulated results: the sheet's own limit
+            self.assertTrue(sc.passes_screen(results(**{k: sheet[k] + 0.1})), k)
+            self.assertFalse(sc.passes_screen(results(**{k: sheet[k] - 0.1})), k)
 
     def test_failures(self):
         self.assertFalse(sc.passes_screen(results(power_uW=301)))

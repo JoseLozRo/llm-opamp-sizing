@@ -139,5 +139,25 @@ from 60 worst-case and 24 near-pass designs, and are frozen in `spec/screening.p
 
 **Known exception:** on the 5 probe finalists, which were not used for the choice, the set misses
 the true worst PM by 2.47% of the limit (about 1.5°), over the 2% check. The limit was not changed;
-the exception was accepted, and screening asks for 2.5° more PM (> 62.5°) to make up for it. A PASS
-always needs all 45 conditions at the sheet's own limits.
+the exception was accepted, and screening asks for 2.5° more PM (> 62.5°) to make up for it, for
+simulated results at the 5 conditions and for predicted worst cases. A PASS always needs all 45
+conditions at the sheet's own limits.
+
+### v2 surrogate: gate results
+
+8 GPs trained on 6,499 simulations, tested once on 1,500 sealed ones (`results/phase4/gates/`).
+
+| Gate | Result | Limit | Verdict |
+|---|---|---|---|
+| Gain MAE | 0.74 dB | < 1.5 | PASS |
+| log10 GBW MAE | 0.025 | < 0.05 | PASS |
+| PM MAE | 2.84° | < 5 | PASS |
+| M5 saturation, balanced accuracy | 92.6% (95% range 89.0–95.8) | > 90% | PASS, uncertain |
+| Validity | 0 bad rows in 1,500 | at least 30 | NOT TESTABLE |
+| Worst-case CMRR bias | +4.22 dB | ±2 dB | **FAIL** |
+
+**The CMRR gate failed and stays failed.** The model was kept without tuning. To correct its bias, a
+predicted worst case must beat the limit by 4.2 dB for CMRR and 4.3 dB for PSRR. These two margins
+never apply to simulated results, and `check_spec` never gets any margin. They have not been checked
+independently yet; that is planned with a fresh worst-case set before the Phase 5 benchmark. Known
+warning: on the 5 probe finalists the predicted worst PM is 6.3° too high, more than the 2.5° margin.

@@ -16,6 +16,7 @@ import numpy as np
 
 from sim import ngspice_sim as ns
 from spec.check_spec import load_spec
+from spec.screening import EXTRA_MARGIN, PREDICTED_WORST_MARGIN
 from surrogate import dataset_v2 as dv
 from surrogate import hard_conditions as hc
 from surrogate import surrogate_v2 as s2
@@ -126,6 +127,8 @@ def make_report(p, out_dir):
         for a, n in ((0, "really unsaturated"), (1, "really saturated")):
             tot = sum(c[a])
             S.append(f"      {n:24s}{c[a][0]:18d}{c[a][1]:16d}" + (f"{100 * c[a][a] / tot:9.1f}%" if tot else f"{'-':>10s}"))
+    n = sum(js["saturation"]["filtered"]["confusion_unsat_first"][0])
+    S.append(f"   Note: the filtered score rests on only {n} unsaturated rows, so it says very little.")
     a = js["saturation"]["all"]
     ba, (lo, hi) = a["balanced_accuracy"], a["range95"]
     v = verdict(ba > SAT_GATE) + (", uncertain" if lo <= SAT_GATE <= hi else "")
@@ -169,10 +172,21 @@ def make_report(p, out_dir):
                                     "worst_bias": float(fe[k].mean()), "worst_mae": float(np.abs(fe[k]).mean())}
         F.append(f"   {k:15s}{UNITS[k]:>12s}{np.abs(e).mean():10.4f}{e.mean():+10.4f}{fe[k].mean():+12.4f}{np.abs(fe[k]).mean():11.4f}")
 
+    added = lambda margin: ", ".join(f"{k} {m:g}" for k, m in margin.items())
+    D = ["6. Decision (Jose, 2026-12-18), after seeing these results",
+         "   The worst-case CMRR gate stays FAIL. The model is kept: no tuning, no rerun on this test set.",
+         f"   Margins for the model's bias, predicted worst cases only: {added(PREDICTED_WORST_MARGIN)}.",
+         "   They come from section 4, so this worst-case set can't check them; a fresh set will, before",
+         "   the Phase 5 benchmark.",
+         f"   Margin for the condition set, simulated screening at the 5 hard conditions and predicted worst",
+         f"   cases: {added(EXTRA_MARGIN)}. check_spec never gets a margin.",
+         f"   WARNING: for the held-out family's finalists the predicted worst PM is {fe['pm_deg'].mean():+.1f} deg off,"
+         f" more than the {EXTRA_MARGIN['pm_deg']:g} deg margin."]
+
     L = [f"v2 surrogate gates, ONE-TIME test set: {len(ok)} rows "
          f"({counts['ok']} ok, {counts['bad_op']} bad_op, {counts['fail']} fail)",
          "Raw predictions, without screening margins. Bias = predicted - simulated.", "", "1. Gates"] + G
-    for block in (T, S, W, F):
+    for block in (T, S, W, F, D):
         L += [""] + block
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "report.txt"), "w") as f:

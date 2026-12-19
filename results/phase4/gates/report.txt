@@ -1,0 +1,67 @@
+v2 surrogate gates, ONE-TIME test set: 1500 rows (1500 ok, 0 bad_op, 0 fail)
+Raw predictions, without screening margins. Bias = predicted - simulated.
+
+1. Gates
+   gain_dB MAE                          0.7363 dB         < 1.5     PASS
+   gbw_MHz MAE                          0.0246 log10 MHz  < 0.05    PASS
+   pm_deg MAE                           2.8384 deg        < 5       PASS
+   saturation, balanced accuracy          92.6 %          > 90      PASS, uncertain  (95% range 89.0-95.8; 101 unsaturated, 1399 saturated rows)
+   validity classifier                       0 bad rows   >=30      NOT TESTABLE
+   worst-case CMRR bias                  +4.22 dB         +-2      FAIL
+
+2. Test set errors (held-out designs, raw predictions)
+                         units       all  filtered   unfilt.  near-lim  (rows)      bias  bias near  in 1 sd  in 2 sd
+   gain_dB                  dB    0.7363    0.7118    0.8340    0.7217     884   +0.0087    -0.0460    73.4%    95.7%
+   gbw_MHz           log10 MHz    0.0246    0.0221    0.0345    0.0187      97   -0.0000    +0.0058    85.9%    95.7%
+   pm_deg                  deg    2.8384    2.7952    3.0112    2.2096     236   +0.0988    +0.0912    81.7%    94.7%
+   power_uW           log10 uW    0.0032    0.0027    0.0053    0.0024     100   +0.0000    -0.0001    81.3%    94.1%
+   slew_V_per_us    log10 V/us    0.0303    0.0272    0.0429    0.0263     100   +0.0009    +0.0018    75.5%    93.2%
+   swing_V                   V    0.0080    0.0077    0.0093    0.0074     860   -0.0001    -0.0006    78.8%    96.5%
+   cmrr_dB                  dB    4.1832    4.0519    4.7084    3.1298     632   -0.0922    +1.2596    79.7%    94.9%
+   psrr_dB                  dB    3.5365    3.4402    3.9218    2.4822     508   +0.1266    +0.7684    82.7%    96.1%
+
+3. Saturation classifier (is M5 saturated at the row's condition?)
+   all: 1500 rows, balanced accuracy 92.6% (95% range 89.0-95.8)
+                                predicted unsat.  predicted sat.   correct
+      really unsaturated                      87              14     86.1%
+      really saturated                        14            1385     99.0%
+   filtered: 1200 rows, balanced accuracy 66.7% (95% range 50.0-100.0)
+                                predicted unsat.  predicted sat.   correct
+      really unsaturated                       1               2     33.3%
+      really saturated                         0            1197    100.0%
+   unfiltered: 300 rows, balanced accuracy 90.4% (95% range 86.6-94.0)
+                                predicted unsat.  predicted sat.   correct
+      really unsaturated                      86              12     87.8%
+      really saturated                        14             188     93.1%
+   Note: the filtered score rests on only 3 unsaturated rows, so it says very little.
+
+4. Worst case over 45 conditions, 60 designs of the worst-case set (predicted - simulated)
+                         units      bias       MAE  bias filt.  bias unfilt.
+   gain_dB                  dB   +0.6541    1.1775     +0.7647       +0.2118
+   gbw_MHz           log10 MHz   +0.0127    0.0320     +0.0021       +0.0552
+   pm_deg                  deg   +1.0647    3.2931     +1.4136       -0.3309
+   slew_V_per_us    log10 V/us   +0.0396    0.0584     +0.0101       +0.1575
+   swing_V                   V   +0.0009    0.0099     +0.0005       +0.0025
+   cmrr_dB                  dB   +4.2242    5.2436     +3.9679       +5.2495
+   psrr_dB                  dB   +4.2602    4.6335     +4.3969       +3.7135
+   power_uW           log10 uW   -0.0010    0.0028     -0.0010       -0.0008
+
+5. Held-out family #265, information only: 455 rows, and the worst case of its 5 finalists
+                         units   row MAE  row bias  worst bias  worst MAE
+   gain_dB                  dB    0.8452   +0.4473     +0.6863     0.6863
+   gbw_MHz           log10 MHz    0.0384   -0.0107     -0.0158     0.0179
+   pm_deg                  deg    4.9549   +2.9387     +6.3403     6.6012
+   power_uW           log10 uW    0.0008   +0.0004     +0.0005     0.0005
+   slew_V_per_us    log10 V/us    0.0359   +0.0292     +0.0290     0.0290
+   swing_V                   V    0.0076   -0.0045     -0.0140     0.0140
+   cmrr_dB                  dB    4.6008   -0.8192     +3.6008     3.6008
+   psrr_dB                  dB    2.2049   +1.2655     +2.8191     2.8191
+
+6. Decision (Jose, 2026-12-18), after seeing these results
+   The worst-case CMRR gate stays FAIL. The model is kept: no tuning, no rerun on this test set.
+   Margins for the model's bias, predicted worst cases only: cmrr_dB 4.2, psrr_dB 4.3.
+   They come from section 4, so this worst-case set can't check them; a fresh set will, before
+   the Phase 5 benchmark.
+   Margin for the condition set, simulated screening at the 5 hard conditions and predicted worst
+   cases: pm_deg 2.5. check_spec never gets a margin.
+   WARNING: for the held-out family's finalists the predicted worst PM is +6.3 deg off, more than the 2.5 deg margin.
