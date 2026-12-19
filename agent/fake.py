@@ -8,11 +8,14 @@ import json
 from agent.llm import Reply
 from agent.suggest import KNOBS
 
-CHARS_PER_TOKEN = 2.5                # compact JSON full of numbers; a guess until a real count is made
+# Characters per token, measured on the first paid run (Haiku 5.5, easy sheet, 2026-12-19): the
+# prompt and tools came to 2,218 tokens, the first candidates and the reply before them to 1,178.
+PROMPT_CHARS = 2.1
+MESSAGE_CHARS = 1.87                 # mostly numbers, so more tokens per character
 
 
-def tokens(*things):
-    return int(sum(len(json.dumps(t)) for t in things) / CHARS_PER_TOKEN)
+def tokens(*things, per=MESSAGE_CHARS):
+    return int(sum(len(json.dumps(t)) for t in things) / per)
 
 
 class ScriptedLLM:
@@ -22,7 +25,7 @@ class ScriptedLLM:
         self.knobs = {}                                   # tool call id -> knobs it simulated
 
     def count(self, system, tools, messages):
-        return tokens(system, tools, messages)
+        return tokens(system, tools, per=PROMPT_CHARS) + tokens(messages)
 
     def send(self, system, tools, messages, timeout):
         calls = self._next(messages)
