@@ -165,3 +165,12 @@ and the PSRR margin is below its mean error on these random designs. They were n
 (`results/phase4/margin_check.txt`). The 30th design was the first v2 design with a broken operating
 point (bad_op): at all 9 fs conditions M6 cannot source the current M7 sinks.
 Known warning: on the 5 probe finalists the predicted worst PM is 6.3° too high, more than the 2.5° margin.
+
+## Agent: Phase 4 gate
+
+| Attempt | Easy | Impossible sheets | Caps | Medium preview | Gate |
+|---|---|---|---|---|---|
+| 1 (2026-12-19, Sonnet 5.5, $0.18) | PASS 5 of 5 | NOT FOUND on both, CANNOT MEET required | respected | PASS, 55 simulations, $0.05 | **NOT MET** |
+
+In attempt 1 the agent argued correctly that the impossible sheets can't be met, but stopped after one
+simulated design, before the evidence the CANNOT MEET verdict requires. Details in `PLAN_PHASE4.md` 5.1.

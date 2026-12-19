@@ -1,0 +1,128 @@
+{
+ "verdict": "PASS",
+ "stopped_by": "pass",
+ "best_design": 3,
+ "optimistic_score": null,
+ "sims": 55,
+ "sims_at_pass": 55,
+ "rounds": 1,
+ "full_checks": 1,
+ "designs": 3,
+ "knobs": {
+  "gmid_in": 17.16,
+  "L_in": 1.643,
+  "gmid_mir": 12.25,
+  "L_mir": 0.5619,
+  "gmid_tail": 18.85,
+  "L_tail": 0.3351,
+  "gmid_6": 14.36,
+  "L_6": 0.8001,
+  "Itail": 15.48,
+  "ratio": 2.134,
+  "Cc": 0.8,
+  "Rz": 9.847
+ },
+ "conditions": 45,
+ "specs": {
+  "gain_dB": {
+   "limit": ">65",
+   "worst": 70.2,
+   "margin_pct": 8.0,
+   "at": 15
+  },
+  "gbw_MHz": {
+   "limit": ">20",
+   "worst": 20.9,
+   "margin_pct": 4.5,
+   "at": 42
+  },
+  "pm_deg": {
+   "limit": ">60",
+   "worst": 65.47,
+   "margin_pct": 9.1,
+   "at": 38
+  },
+  "slew_V_per_us": {
+   "limit": ">10",
+   "worst": 10.68,
+   "margin_pct": 6.8,
+   "at": 36
+  },
+  "swing_V": {
+   "limit": ">1.2",
+   "worst": 1.211,
+   "margin_pct": 0.9,
+   "at": 33
+  },
+  "cmrr_dB": {
+   "limit": ">60",
+   "worst": 67.6,
+   "margin_pct": 12.7,
+   "at": 27
+  },
+  "psrr_dB": {
+   "limit": ">50",
+   "worst": 71.26,
+   "margin_pct": 42.5,
+   "at": 18
+  },
+  "power_uW": {
+   "limit": "<300",
+   "worst": 142.9,
+   "margin_pct": 52.4,
+   "at": 35
+  }
+ },
+ "sheet": "medium",
+ "seed": 1,
+ "paid": true,
+ "model": "claude-sonnet-5-5",
+ "replies": 6,
+ "replies_without_reason": 0,
+ "usd": 0.051437300000000005,
+ "calls": [
+  {
+   "input": 4,
+   "cache_write": 2930,
+   "cache_read": 0,
+   "output": 72,
+   "usd": 0.008053
+  },
+  {
+   "input": 2,
+   "cache_write": 2195,
+   "cache_read": 2930,
+   "output": 756,
+   "usd": 0.0133445
+  },
+  {
+   "input": 2,
+   "cache_write": 1619,
+   "cache_read": 5125,
+   "output": 546,
+   "usd": 0.010024
+  },
+  {
+   "input": 2,
+   "cache_write": 585,
+   "cache_read": 6744,
+   "output": 397,
+   "usd": 0.0061109
+  },
+  {
+   "input": 2,
+   "cache_write": 436,
+   "cache_read": 7329,
+   "output": 452,
+   "usd": 0.0063469
+  },
+  {
+   "input": 2,
+   "cache_write": 863,
+   "cache_read": 7765,
+   "output": 462,
+   "usd": 0.007558
+  }
+ ],
+ "wall_s": 96.09196591377258
+}

@@ -1,0 +1,76 @@
+{
+ "verdict": "PASS",
+ "stopped_by": "pass",
+ "best_design": 1,
+ "optimistic_score": null,
+ "sims": 1,
+ "sims_at_pass": 1,
+ "rounds": 1,
+ "full_checks": 0,
+ "designs": 1,
+ "knobs": {
+  "gmid_in": 18.94,
+  "L_in": 1.188,
+  "gmid_mir": 8.097,
+  "L_mir": 1.604,
+  "gmid_tail": 11.12,
+  "L_tail": 1.63,
+  "gmid_6": 13.7,
+  "L_6": 0.5,
+  "Itail": 16.21,
+  "ratio": 1.927,
+  "Cc": 0.9555,
+  "Rz": 10.58
+ },
+ "conditions": 1,
+ "specs": {
+  "gain_dB": {
+   "limit": ">65",
+   "worst": 82.61,
+   "margin_pct": 27.1,
+   "at": 4
+  },
+  "gbw_MHz": {
+   "limit": ">20",
+   "worst": 34.24,
+   "margin_pct": 71.2,
+   "at": 4
+  },
+  "pm_deg": {
+   "limit": ">60",
+   "worst": 81.35,
+   "margin_pct": 35.6,
+   "at": 4
+  },
+  "power_uW": {
+   "limit": "<300",
+   "worst": 117.6,
+   "margin_pct": 60.8,
+   "at": 4
+  }
+ },
+ "sheet": "easy",
+ "seed": 4,
+ "paid": true,
+ "model": "claude-sonnet-5-5",
+ "replies": 2,
+ "replies_without_reason": 1,
+ "usd": 0.0076397999999999995,
+ "calls": [
+  {
+   "input": 4,
+   "cache_write": 0,
+   "cache_read": 2214,
+   "output": 69,
+   "usd": 0.0009194
+  },
+  {
+   "input": 2,
+   "cache_write": 1142,
+   "cache_read": 2214,
+   "output": 364,
+   "usd": 0.0067204
+  }
+ ],
+ "wall_s": 42.00081515312195
+}

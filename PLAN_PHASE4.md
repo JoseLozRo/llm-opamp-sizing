@@ -467,6 +467,28 @@ Test sheets for this: one absurd (GBW > 200 MHz under 50 uW), one where two spec
 Phase 4 gate: easy sheet 5 of 5, both impossible sheets reported correctly, no cap exceeded.
 One medium run as a preview; the 4-of-5 medium test stays in Phase 5.
 
+### 5.1 Gate attempt 1 (2026-12-19, Sonnet 5.5): NOT MET
+Eight paid runs, run by Jose, $0.18 in total. Verdicts are as the program wrote them.
+
+| Sheet | Seed | Verdict | Stopped by | Simulations | Rounds | Replies | Cost |
+|---|---|---|---|---|---|---|---|
+| easy | 1-5 | PASS, 5 of 5 | pass | 1 each | 1 each | 2 each | $0.008-0.013 each |
+| impossible_gbw | 1 | **NOT FOUND** | the agent stopped | 5 + 40 closing | 1 | 7 | $0.048 |
+| impossible_conflict | 1 | **NOT FOUND** | the agent stopped | 5 + 40 closing | 1 | 5 | $0.034 |
+| medium (preview) | 1 | PASS | pass | 55 | 1 | 6 | $0.051 |
+
+- Easy: met. Caps: met. **Impossible sheets: not met**, so the gate is not met.
+- On both impossible sheets the agent's main argument was right (for the conflict sheet, 40 V/us into
+  2 pF needs about 80 uA in M7, which alone is about 151 uW against a 40 uW limit). But it stopped
+  after 1 simulated design and 1 of 10 rounds. CANNOT MEET needs half the simulations or half the
+  rounds, so NOT FOUND is the correct verdict under the rule, and it stays.
+- The agent was told to test until about half the budget was used, but not that stopping earlier
+  decides the verdict, and the reminder offered to end the run.
+- 6 replies with tool calls gave no reason: the second reply of every easy run and one on impossible_gbw.
+- Medium: the agent raised Cc of a surrogate candidate from 0.646 to 0.8 pF to fix its phase margin and
+  passed all 45 conditions. Swing is again the tightest spec, +0.9%. One run, so no claim about the
+  agent against the no-LLM script (60-80 simulations in its 5 runs).
+
 ## 6. Budget unit
 One unit = one ngspice run at one condition. Medium = 900 per run (20 full checks, about 5 min of
 simulation). Easy stays at 60. Every method, random search included, uses the same evaluator:

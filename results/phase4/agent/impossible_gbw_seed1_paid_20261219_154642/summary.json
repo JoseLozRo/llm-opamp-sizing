@@ -1,0 +1,114 @@
+{
+ "verdict": "NOT FOUND",
+ "stopped_by": "the agent stopped",
+ "best_design": 1,
+ "optimistic_score": null,
+ "sims": 45,
+ "sims_at_pass": null,
+ "rounds": 1,
+ "full_checks": 0,
+ "designs": 1,
+ "knobs": {
+  "gmid_in": 20.0,
+  "L_in": 0.3,
+  "gmid_mir": 12.0,
+  "L_mir": 0.5,
+  "gmid_tail": 12.0,
+  "L_tail": 1.0,
+  "gmid_6": 12.0,
+  "L_6": 0.3,
+  "Itail": 7.5,
+  "ratio": 1.5,
+  "Cc": 0.3,
+  "Rz": 0.0
+ },
+ "conditions": 45,
+ "specs": {
+  "gbw_MHz": {
+   "limit": ">200",
+   "worst": 14.29,
+   "margin_pct": -92.9,
+   "at": 24
+  },
+  "pm_deg": {
+   "limit": ">60",
+   "worst": 14.21,
+   "margin_pct": -76.3,
+   "at": 41
+  },
+  "power_uW": {
+   "limit": "<50",
+   "worst": 49.92,
+   "margin_pct": 0.2,
+   "at": 26
+  }
+ },
+ "blocking": {
+  "spec": "gbw_MHz",
+  "condition": "ss 125C 1.71V",
+  "failing_specs": [
+   "gbw_MHz",
+   "pm_deg"
+  ]
+ },
+ "meaning": "not with this topology, these ranges and this budget; not a proof",
+ "sheet": "impossible_gbw",
+ "seed": 1,
+ "paid": true,
+ "model": "claude-sonnet-5-5",
+ "replies": 7,
+ "replies_without_reason": 1,
+ "usd": 0.0475169,
+ "calls": [
+  {
+   "input": 4,
+   "cache_write": 2888,
+   "cache_read": 0,
+   "output": 716,
+   "usd": 0.014388
+  },
+  {
+   "input": 2,
+   "cache_write": 761,
+   "cache_read": 2888,
+   "output": 350,
+   "usd": 0.0056953
+  },
+  {
+   "input": 2,
+   "cache_write": 574,
+   "cache_read": 3649,
+   "output": 453,
+   "usd": 0.0063339
+  },
+  {
+   "input": 4,
+   "cache_write": 540,
+   "cache_read": 4223,
+   "output": 135,
+   "usd": 0.0031303000000000004
+  },
+  {
+   "input": 2,
+   "cache_write": 2008,
+   "cache_read": 4763,
+   "output": 327,
+   "usd": 0.0087703
+  },
+  {
+   "input": 4,
+   "cache_write": 414,
+   "cache_read": 6771,
+   "output": 272,
+   "usd": 0.004440100000000001
+  },
+  {
+   "input": 4,
+   "cache_write": 361,
+   "cache_read": 7185,
+   "output": 313,
+   "usd": 0.004759
+  }
+ ],
+ "wall_s": 79.02720522880554
+}
