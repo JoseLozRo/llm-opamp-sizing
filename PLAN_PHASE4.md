@@ -360,8 +360,12 @@ simulations are shown as a checking cost, separate from the 14,860 offline ones.
 | PSRR | 4.3 dB | +5.08 dB | +12.01 dB | 15 of 29 |
 | PM | 2.5 deg | +0.15 deg | +3.37 deg | 4 of 29 |
 
-The PSRR margin is smaller than the mean error on this set. The margins and the model stay as they
-are. Report: `results/phase4/margin_check.txt`.
+**The margins cover the average error, not the tail**, and on these random designs the PSRR margin is
+below its own mean error. No margin was changed, and the model stays as it is.
+
+One of the 30 designs is the first v2 design with a bad_op: a filtered one (design 4, estimated
+headroom only +1.1 mV), broken at all 9 fs conditions because M6 cannot source the current M7 sinks,
+so the output sticks low. The headroom rule looks at M5 only, so it does not guard against this. Report: `results/phase4/margin_check.txt`.
 
 ### 4.7 Memory (a)
 A GP keeps an n x n matrix: 9,700 points need 753 MB per GP, about 6 GB for the 8 GPs, on a 15 GB
@@ -411,7 +415,7 @@ checked for type and range before anything runs.
 
 | Tool | Arguments | Returns |
 |---|---|---|
-| `simulate` | the 12 knob values; list of condition numbers 0-44 (the order of `pvt_grid()`) | design ID (a number) and measurements |
+| `simulate` | the 12 knob values; list of condition numbers 0-44 (the order of `pvt_grid()`) | design ID (a number) and measurements. The 5 hard conditions always run first; the others only if the design passes that screen |
 | `check_spec` | design ID | verdict and margins, judged on stored results |
 | `surrogate_suggest` | n; optional low and high value per knob | candidates, labelled "prediction" |
 | `get_history` | number of designs to list | designs tried, margins, budget left |
@@ -428,6 +432,26 @@ Guardrails, enforced in code:
 - Caps per run on the medium sheet: 900 simulations, $1, 60 min. Cost is checked before each API
   call. 45 simulations are reserved for the final check.
 - Out-of-range values return an error. Repeated simulations come from cache.
+
+**Approved budget for a medium run (Jose, 2026-12-19):**
+- 900 simulations, 60 min, $1.
+- At most 10 surrogate rounds. After each one all 8 GPs are updated by appending the new rows. The
+  hyperparameters stay fixed. Every run starts with a full rebuild from the saved model, and a test
+  checks that appending equals a full rebuild.
+- At most 8 full checks (the 40 other conditions, after the 5-condition screen).
+- The agent's own simulations go through the same 5-condition screen and count toward the 900. No
+  simulation bypasses the budget.
+- The 45 reserved simulations are for the closing report. It is the only step that may run the other
+  40 conditions on a design that failed the screen, and it can't turn that design into a PASS by
+  any other rule than `check_spec`.
+
+Planned split: 200 for surrogate candidates (10 x 4 x 5), 320 for full checks (8 x 40), 335 for the
+agent's own simulations, 45 reserved. Time: 0.5 min load, 11 surrogate, 10 simulation, 28 for Claude
+(a limit, not an estimate), and no new round in the last 10 min.
+
+Expected waste from the PM error, measured on the 24 near-pass designs and the 5 finalists: 5 of 21
+designs that the surrogate liked failed PM at the 5 conditions (5 simulations each); 0 of 16 that
+passed there failed PM at all 45 (95% upper bound about 17%).
 
 Verdicts:
 - PASS.

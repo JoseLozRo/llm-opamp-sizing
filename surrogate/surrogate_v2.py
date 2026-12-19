@@ -15,6 +15,7 @@ import warnings
 
 import joblib
 import numpy as np
+from scipy.linalg import cho_solve, solve_triangular
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.gaussian_process import GaussianProcessRegressor
 from sklearn.gaussian_process.kernels import ConstantKernel, Matern, WhiteKernel
@@ -119,6 +120,31 @@ class SurrogateV2:
             parts = [g.predict(X[s:s + chunk], return_std=True) for s in range(0, len(X), chunk)]
             out[k] = tuple(np.concatenate(p) for p in zip(*parts))
         return out
+
+    def append(self, X, values):
+        """Add simulated rows (inputs, and {output: values in sheet units}) to all 8 GPs.
+
+        Gives the same model as conditioning on all rows from scratch, about 10 times faster: the
+        existing Cholesky factor is extended instead of rebuilt. Hyperparameters stay fixed, and
+        the saved file and the saturation classifier are not touched, so load() always starts a run
+        from the original model. Only for rows with status ok."""
+        X = np.atleast_2d(np.asarray(X, float))
+        y = {k: np.atleast_1d(fwd(TARGETS[k], np.asarray(values[k], float))) for k in KEYS}
+        if any(len(v) != len(X) for v in y.values()) or not all(np.isfinite(v).all() for v in y.values()):
+            raise ValueError("append needs one finite value per row for every output")
+        new = {}
+        for k, g in self.gps.items():                     # all 8 first, so a failure changes nothing
+            n, m = len(g.X_train_), len(X)
+            B = solve_triangular(g.L_, g.kernel_(g.X_train_, X), lower=True, check_finite=False)
+            L = np.zeros((n + m, n + m))
+            L[:n, :n], L[n:, :n] = g.L_, B.T
+            L[n:, n:] = np.linalg.cholesky(g.kernel_(X) - B.T @ B)
+            raw = np.r_[g.y_train_ * g._y_train_std + g._y_train_mean, y[k]]
+            mean, std = raw.mean(), raw.std()             # the y scaling a rebuild would use
+            ys = (raw - mean) / std
+            new[k] = L, np.vstack([g.X_train_, X]), ys, mean, std, cho_solve((L, True), ys, check_finite=False)
+        for k, g in self.gps.items():
+            g.L_, g.X_train_, g.y_train_, g._y_train_mean, g._y_train_std, g.alpha_ = new[k]
 
     def saturated(self, X):
         return self.sat.predict(X)

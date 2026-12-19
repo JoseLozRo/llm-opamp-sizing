@@ -160,6 +160,8 @@ conditions at the sheet's own limits.
 predicted worst case must beat the limit by 4.2 dB for CMRR and 4.3 dB for PSRR. These two margins
 never apply to simulated results, and `check_spec` never gets any margin. An
 independent check on 29 fresh designs gave a mean error of +3.3 dB for CMRR and +5.1 dB for PSRR, with
-90th percentiles of +9.9 and +12.0 dB: the margins cover roughly the average error, not the bad cases,
-and the PSRR margin is below its mean error. They were not changed (`results/phase4/margin_check.txt`).
+90th percentiles of +9.9 and +12.0 dB: the margins cover the average error, not the tail,
+and the PSRR margin is below its mean error on these random designs. They were not changed
+(`results/phase4/margin_check.txt`). The 30th design was the first v2 design with a broken operating
+point (bad_op): at all 9 fs conditions M6 cannot source the current M7 sinks.
 Known warning: on the 5 probe finalists the predicted worst PM is 6.3° too high, more than the 2.5° margin.
