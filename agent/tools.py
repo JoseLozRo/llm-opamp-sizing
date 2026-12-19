@@ -88,6 +88,13 @@ class Session:
         return {"simulations": self.sims_left(), "surrogate_rounds": self.budget["rounds"] - self.rounds,
                 "full_checks": self.budget["full_checks"] - self.full_checks, "minutes": round(self.time_left() / 60, 1)}
 
+    def evidence(self):
+        """How much is used of what CANNOT MEET needs (half the simulations or half the rounds).
+        Information for the agent only: the verdict is decided in run.finish."""
+        s, r = self.budget["sims"] / 2, self.budget["rounds"] / 2
+        return {"simulations": f"{self.sims} of {s:g}", "surrogate_rounds": f"{self.rounds} of {r:g}",
+                "enough": self.sims >= s or self.rounds >= r}
+
     def _run(self, i, conds, closing=False):
         """Simulate the missing conditions of design i. The only place that runs ngspice."""
         d = self.designs[i]
@@ -189,7 +196,7 @@ class Session:
         unsat = sorted({x.strip() for r in d["results"].values() if r["status"] == "ok" and "not saturated:" in r["warnings"]
                         for x in r["warnings"].split("not saturated:")[1].split(";")[0].split(",")})
         out.update({k: v for k, v in (("note", note), ("broken", trouble[:2]), ("not_saturated", unsat)) if v})
-        out["left"] = self.left()
+        out.update(left=self.left(), cannot_meet_evidence=self.evidence())
         return out
 
     def check(self, args):
@@ -234,7 +241,7 @@ class Session:
                 "limits_used": {k: round(v, 2) for k, v in lim.items()},
                 "candidates": [{"knobs": p["sizes"], "predicted_margin_pct": round(100 * p["score"], 1),
                                 "predicted_worst": {k: {"value": float(f"{v:.4g}"), "at": c} for k, (v, _, c) in p["worst"].items()}}
-                               for p in picks], "left": self.left()}
+                               for p in picks], "left": self.left(), "cannot_meet_evidence": self.evidence()}
 
     def history(self, args):
         _only(args, ["n"])
@@ -245,7 +252,8 @@ class Session:
             out.append({"design_id": i, "knobs": self.designs[i]["sizes"], "conditions_known": len(self.designs[i]["results"]),
                         "passes_screen": self.screen_ok(i), "verdict": self.report(i)["verdict"],
                         "tightest": {k: w[k] for k in tight}})
-        return {"designs_tried": len(self.designs), "best": out, "left": self.left()}
+        return {"designs_tried": len(self.designs), "best": out, "left": self.left(),
+                "cannot_meet_evidence": self.evidence()}
 
     # ---- end of the run
     def closing(self):

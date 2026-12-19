@@ -16,7 +16,7 @@ from agent import config as cfg
 from agent import llm, suggest
 from agent.fake import ScriptedLLM
 from agent import run as run_module
-from agent.run import SYSTEM, finish, first_message, parse, run
+from agent.run import SYSTEM, finish, first_message, nudge, parse, run
 from agent.tools import KNOBS, Session, ToolError, schemas
 
 KNOB = dict(gmid_in=17.0, L_in=0.6, gmid_mir=14.0, L_mir=0.3, gmid_tail=17.0, L_tail=1.3, gmid_6=12.0, L_6=0.4,
@@ -77,7 +77,8 @@ BAD_GAIN = lambda s, c: {"gain_dB": 50.0}
 class Script:
     """An LLM that plays a fixed list of replies: text, or a list of (tool, arguments)."""
 
-    def __init__(self, *steps, tokens=1000, output=100, fail_at=None, stop=None):
+    def __init__(self, *steps, tokens=1000, output=100, fail_at=None, stop=None, silent=()):
+        self.silent = silent                                     # numbers of the replies without a reason
         self.steps, self.tokens, self.output, self.fail_at, self.stop = list(steps), tokens, output, fail_at, stop
         self.sent, self.n = [], 0
 
@@ -91,6 +92,8 @@ class Script:
             raise ConnectionError("secret detail")
         step = self.steps.pop(0) if self.steps else "I stop."
         content = [{"type": "text", "text": step if isinstance(step, str) else "reason"}]
+        if self.n in self.silent:
+            content = []
         if not isinstance(step, str):
             content += [{"type": "tool_use", "id": f"t{self.n}_{j}", "name": n, "input": a} for j, (n, a) in enumerate(step)]
         return llm.Reply(content, self.stop or ("end_turn" if isinstance(step, str) else "tool_use"),
@@ -215,6 +218,37 @@ class TestVerdict(unittest.TestCase):
             out, _, _ = self.go(Script(*steps), s)
             self.assertEqual(out["verdict"], want, (rounds, optimistic))
 
+    def test_stopping_early_is_still_not_found(self):
+        """Gate attempt 1: one simulated design, one round, then three replies without a tool."""
+        s, _ = session(BAD_GAIN, optimistic=-0.8)
+        out, _, why = self.go(Script([("surrogate_suggest", {"n": 1})], [("simulate", call())], *["It can't be met."] * 3), s)
+        self.assertEqual((out["verdict"], why), ("NOT FOUND", "the agent stopped"))
+
+    def test_nudge_and_verdict_use_the_same_rule(self):
+        for rounds, sims, enough in ((0, 0, False), (4, 449, False), (5, 5, True), (0, 450, True)):
+            s, _ = session(BAD_GAIN, optimistic=-0.8)
+            s.call("simulate", call())
+            s.closing()                                          # so that finish() adds no simulations
+            s.rounds, s.sims = rounds, sims
+            self.assertEqual(s.evidence()["enough"], enough)
+            self.assertEqual(finish(s, "the agent stopped")["verdict"], "CANNOT MEET" if enough else "NOT FOUND")
+            text = nudge(s)
+            self.assertIn(f"{sims} of 450 simulations, {rounds} of 5 surrogate rounds", text)
+            self.assertEqual("the verdict is NOT FOUND" in text, not enough)
+            self.assertEqual("to end the run" in text, enough)
+
+    def test_the_rule_and_the_usage_reach_the_agent(self):
+        s, _ = session(BAD_GAIN)
+        self.assertIn("at least half of the simulations or half of the surrogate rounds", SYSTEM)
+        self.assertIn("450 simulations or 5 surrogate rounds", first_message(s))
+        want = {"simulations": "5 of 450", "surrogate_rounds": "0 of 5", "enough": False}
+        self.assertEqual(s.call("simulate", call())["cannot_meet_evidence"], want)
+        self.assertEqual(s.call("get_history", {"n": 1})["cannot_meet_evidence"], want)
+        self.assertEqual(s.call("surrogate_suggest", {"n": 1})["cannot_meet_evidence"], {**want, "surrogate_rounds": "1 of 5"})
+        script = Script([("simulate", call())], "It can't be met.")
+        run(script, s, llm.CostMeter(cfg.MODEL))
+        self.assertIn("if you stop now the verdict is NOT FOUND", json.loads(script.sent[2])[-1]["content"])
+
     def test_nothing_simulated(self):
         s, _ = session()
         self.assertEqual(self.go(Script(), s)[0]["verdict"], "NOT FOUND")
@@ -327,6 +361,17 @@ class TestConversation(unittest.TestCase):
             self.assertTrue(b.startswith(a[:-1]))                    # earlier text never changes: caching keeps working
         last = json.loads(script.sent[1])[-1]["content"]
         self.assertEqual([(b["tool_use_id"], b["is_error"]) for b in last], [("t1_0", False), ("t1_1", True)])
+
+    def test_calls_without_a_reason_are_refused_once(self):
+        s, sim = session(BAD_GAIN)
+        script = Script([("simulate", call())], [("simulate", call())], silent=(1,))
+        _, _, missing = run(script, s, llm.CostMeter(cfg.MODEL))
+        block = json.loads(script.sent[1])[-1]["content"][0]
+        self.assertTrue(block["is_error"] and "Reason:" in block["content"])
+        self.assertEqual((missing, len(sim.ran)), (1, 5))        # ran only after the reason was given
+        s, sim = session(BAD_GAIN)
+        _, _, missing = run(Script([("simulate", call())], [("simulate", call())], silent=(1, 2)), s, llm.CostMeter(cfg.MODEL))
+        self.assertEqual((missing, len(sim.ran)), (2, 5))        # never stuck: the second one runs and is logged
 
     def test_prompt_states_the_real_numbers(self):
         s, _ = session()

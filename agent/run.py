@@ -38,8 +38,14 @@ How to work:
 - A design runs first at the screening conditions. List all conditions (a full check) only when it passes the screen. Full checks are limited.
 - Predictions are optimistic for CMRR, PSRR and PM near the limits. Trust simulations.
 - You may send several simulate calls in one reply.
-- Before each group of tool calls write one short sentence with your reason.
-- The run ends by itself when a design passes every condition. If you think the sheet can't be met, keep testing until about half the budget is used, then say so without calling a tool."""
+- Every reply that calls a tool must start with one line of text: "Reason: ...". Without it the calls are not run.
+- The run ends by itself when a design passes every condition.
+
+If you think the sheet can't be met:
+- The program writes the verdict. It can be CANNOT MEET only if (1) at least half of the simulations or half of the surrogate rounds are used, and (2) the surrogate, trained on your real results, then finds no design that could pass even with optimistic predictions.
+- If you stop before (1), the verdict is NOT FOUND, however good your argument is. A hand calculation is a reason to expect failure, not evidence.
+- So keep testing until (1) is met. Use the tests to try to prove yourself wrong: in every round simulate the best candidates, and move to different regions with the low and high bounds. Every result shows how much is used under "cannot_meet_evidence".
+- When (1) is met and you still see no way, end the run by replying without a tool call."""
 
 
 def first_message(session):
@@ -54,14 +60,27 @@ def first_message(session):
         L += [f"Screening conditions: {', '.join(map(str, s.hard))}. The screen uses the sheet's limits, except {', '.join(extra)}.",
               f"Full check = also {len(other)} other conditions."]
     L += [f"Budget: {json.dumps(s.left())}, and ${cfg.MAX_COST_USD:.2f} for your own tokens. "
-          f"{s.reserve} more simulations are kept for the closing report."]
+          f"{s.reserve} more simulations are kept for the closing report.",
+          f"Evidence needed before CANNOT MEET is possible: {s.budget['sims'] / 2:g} simulations or {s.budget['rounds'] / 2:g} surrogate rounds."]
     return "\n".join(L)
+
+
+def nudge(session):
+    """Sent when the agent stops without a PASS. States the rule and how much is used."""
+    used, s = session.evidence(), session
+    head = (f"No design has passed yet. Used: {used['simulations']} simulations, {used['surrogate_rounds']} surrogate rounds "
+            f"(the second number is what CANNOT MEET needs; one of the two is enough). Left: {json.dumps(s.left())}. ")
+    if used["enough"]:
+        return head + "That is enough testing. Continue if a useful test remains; otherwise reply again without a tool call to end the run."
+    return head + ("That is not enough: if you stop now the verdict is NOT FOUND, however good your argument is. "
+                   "Keep testing with the tools, in regions you haven't tried.")
 
 
 def run(llm, session, meter, clock=time.time, log=lambda e: None, deadline=None):
     """The loop. Returns (why it stopped, number of replies, tool calls without a reason)."""
     tools, messages = schemas(), [{"role": "user", "content": first_message(session)}]
     nudges = replies = no_reason = 0
+    refused = False                                      # the last reply's calls were refused for lack of a reason
     while True:
         left = deadline - clock() if deadline else cfg.MAX_TIME_S
         if left < cfg.CLOSING_S:
@@ -80,8 +99,9 @@ def run(llm, session, meter, clock=time.time, log=lambda e: None, deadline=None)
         replies += 1
         calls = [b for b in r.content if b["type"] == "tool_use"]
         said = " ".join(b.get("text") or b.get("thinking") or "" for b in r.content if b["type"] in ("text", "thinking")).strip()
-        if calls and not said:
-            no_reason += 1
+        no_reason += bool(calls and not said)
+        # refused once; a second reply in a row without a reason is run and logged, so a run can't get stuck here
+        refused = bool(calls and not said and not refused and r.stop_reason != "max_tokens")
         log({"event": "reply", "n": replies, "stop_reason": r.stop_reason, "reason": said or "no reason given",
              "usage": r.usage, "spent_usd": round(meter.spent, 5), "llm_s": round(clock() - t, 2)})
         if r.stop_reason == "refusal":
@@ -94,8 +114,7 @@ def run(llm, session, meter, clock=time.time, log=lambda e: None, deadline=None)
                     return "the agent stopped", replies, no_reason
             messages.append({"role": "user", "content": "Your reply was cut off. Be brief and call a tool."
                              if r.stop_reason == "max_tokens" else
-                             f"No design has passed yet. Left: {json.dumps(session.left())}. Continue with the tools if any useful "
-                             f"test remains; otherwise reply again without a tool call to end the run."})
+                             nudge(session)})
             continue
         blocks = []
         for b in calls:
@@ -103,6 +122,8 @@ def run(llm, session, meter, clock=time.time, log=lambda e: None, deadline=None)
             try:
                 if r.stop_reason == "max_tokens":
                     raise ToolError("the reply was cut off, so no tool was run; send the calls again, briefly")
+                if refused:
+                    raise ToolError('not run: start the reply with one line "Reason: ...", then send the calls again')
                 if deadline and deadline - clock() < cfg.CLOSING_S:
                     raise ToolError("time is up")
                 out, bad = session.call(b["name"], b["input"]), False
