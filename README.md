@@ -130,3 +130,14 @@ within 25% of its limit.
   family are near copies, so they are not independent evidence about where the best designs are.
 
 Report: `results/phase4/probe/report.txt`.
+
+### Hard conditions for screening
+
+A design is screened at 5 of the 45 conditions before the full check: fs -40 °C 1.71 V, fs -40 °C
+1.89 V, fs 125 °C 1.71 V, sf -40 °C 1.71 V and sf 125 °C 1.71 V. They were chosen by a fixed rule
+from 60 worst-case and 24 near-pass designs, and are frozen in `spec/screening.py`.
+
+**Known exception:** on the 5 probe finalists, which were not used for the choice, the set misses
+the true worst PM by 2.47% of the limit (about 1.5°), over the 2% check. The limit was not changed;
+the exception was accepted, and screening asks for 2.5° more PM (> 62.5°) to make up for it. A PASS
+always needs all 45 conditions at the sheet's own limits.

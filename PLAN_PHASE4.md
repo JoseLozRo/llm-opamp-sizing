@@ -202,7 +202,7 @@ The filter is for sampling only. A design with M5 out of saturation can still PA
 | **new total** | | | **11,660** | | **about 60 min** |
 
 Train is 6,500 new rows instead of 8,000. The 8,000 assumed about 80% valid rows; the probe had
-100% valid. With the probe's 3,200 rows (4.4) the GP gets about 9,700, just under the 10,000 limit
+100% valid. With the probe's 2,745 usable rows (4.4) the GP gets about 9,250, just under the 10,000 limit
 set for it. The learning curve is checked at half the new rows; data is added only if
 cross-validation misses the gates.
 
@@ -210,6 +210,11 @@ cross-validation misses the gates.
 **Yes, they can be training data, and only training data.** They are real simulations with the
 same testbench and analyses, and the old box lies inside the new one. But they are not a fair
 sample: 300 are refined copies from 10 parents, and nearly all rows are at 5 conditions. So:
+- **One family is held out completely: #265, the 5 finalists' family** (51 designs, 455 rows). It is
+  not used to fit any model or to choose the hard conditions. So it can check both on near-pass
+  designs neither has seen, and the surrogate doesn't start the benchmark already knowing the
+  designs closest to passing. That leaves 549 designs and 2,745 rows for training. (The box and the
+  headroom rule were set with this family included.)
 - They never go into the test or worst-case sets. Test and worst-case designs must be at least 0.10
   away (distance in 0-1 coordinates) from every probe and training design; closer ones are redrawn.
 - In cross-validation they are always in the fitting part, never in the held-out part. Every
@@ -225,23 +230,39 @@ sample: 300 are refined copies from 10 parents, and nearly all rows are at 5 con
 1. Data, two groups, designs valid at all 45 conditions:
    - the v2 worst-case set, 60 designs;
    - (b) 24 near-pass probe designs (within 10% on all 8 specs at the probe's hard conditions), run
-     at the other 40 conditions too. Taken best score first, in turns from the 4 families. The 5
-     finalists are left out, because they are the independent check in point 4.
+     at the other 40 conditions too. Taken best score first, in turns from the 3 families
+     that are not held out (#23, #237, #257).
 2. For each of the 1,221,759 sets of 5: gap = worst relative margin within the set minus the worst
    over all 45, clipped at 1, per design and spec. Take the mean over designs for each of the 8
    specs in each group. Score = **the largest of the 16 means**, so one badly covered spec can't
    hide in an average, as gain did, and near-pass designs count as much as the others. Lowest score wins; scores within 0.001 are decided by the overall mean.
 3. The set must also flag every design that has a bad_op or fail anywhere.
 4. Check, not used to choose: the gap on the 5 probe finalists (all 45 conditions are known). If
-   the mean gap of any spec is over 2%, stop and show Jose. One of the 4 near-pass families is
-   the finalists' own, so this check is not fully independent.
+   the mean gap of any spec is over 2%, stop and show Jose. Their family (#265) is in neither the
+   choice nor the training data, so the check is independent of both. It is still one family.
+
+**Result (2026-12-18), frozen:** `fs -40C 1.71V`, `fs -40C 1.89V`, `fs 125C 1.71V`,
+`sf -40C 1.71V`, `sf 125C 1.71V`. Score 0.0216. Report: `results/phase4/hard_conditions.txt`.
+
+**Exception to point 4: not met for PM, 2.47% against the 2% limit.** Accepted by Jose 2026-12-18;
+the limit stays at 2%. The finalists' worst PM is at `sf -40C 1.89V`, which is not in the set, so
+the 5 conditions show PM about 1.5 deg too good on the finalists (at most 3.2 deg on the near-pass
+designs, 9.1 deg on one worst-case design). The other seven specs are within 0.6%. The rule's best
+set of 6 conditions was looked at and not used: it fixes PM but misses GBW by 16% on the finalists.
+
+**PM pessimism when screening: 2.5 deg.** At the 5 hard conditions a design needs PM > 62.5 deg,
+both for surrogate predictions and for simulated results (`spec/screening.py`). The same rule holds
+for every method. All 45-condition steps and `check_spec` keep the sheet's 60 deg. Cost of the rule:
+a design between 60 and 62.5 deg at the hard conditions is not run at the other 40, so a few that
+would pass may be missed.
+
 5. Freeze: the 5 go into one constant in the code with a test, and are committed before the agent
    is written and before any benchmark run. All methods use them. No changes afterwards.
 
 ### 4.6 Models and gates
 Regression: the GP, with two changes. Fitting: hyperparameters tuned on 2,000 points, then
 conditioned on all points. Screening: 5,000 candidates at the 5 hard conditions, then the best
-300 at all 45. Fallback if the GP misses its gates or more than 10,000 valid points are needed:
+300 at all 45. The hard-condition step uses the 2.5 deg of PM pessimism (4.5). Fallback if the GP misses its gates or more than 10,000 valid points are needed:
 an ensemble of 5 small neural networks.
 
 Saturation classifier (new): predicts whether M5 is saturated (Vds >= Vdsat) at a condition. It
@@ -252,9 +273,19 @@ helps rank candidates; it never decides a PASS.
 | Gain MAE | < 1.5 dB |
 | log10 GBW MAE | < 0.05 |
 | PM MAE | < 5 deg |
-| Saturation classifier, balanced accuracy | > 90% |
+| Saturation classifier, balanced accuracy | > 90%, reported with its 95% range |
 | Validity classifier, balanced accuracy | > 90%, only if the test set has at least 30 bad_op/fail rows |
 | Worst-case CMRR bias, on the worst-case set | under 2 dB either way (v1: +4.5 dB) |
+
+Saturation gate range: the test set should have about 95 unsaturated rows (estimated from the
+worst-case set), so the score is given
+with a 95% bootstrap range (10,000 resamples, saturated and unsaturated rows resampled separately)
+and both row counts. The verdict uses the score itself; if the range includes 90%, the report says
+"PASS, uncertain" or "FAIL, uncertain". The test set is not changed for this, because extra
+unsaturated designs would also shift the other gates.
+
+Held-out family (information, not a gate): surrogate error on the 51 designs of family #265, per
+spec, and on the worst case over 45 conditions of its 5 finalists.
 
 The probe had no bad_op or fail, so the validity gate may have nothing to test. Then it is
 reported as "not testable", not as passed. Results are also shown for the filtered and unfiltered

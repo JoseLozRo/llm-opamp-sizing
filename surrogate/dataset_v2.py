@@ -51,6 +51,8 @@ KEEP_AWAY = ("test", "worstcase")   # sets that must stay clear of probe and tra
 MIN_DIST = 0.10                     # distance in the 12 coordinates, each 0-1 over the box
 RZ_ZERO_FRAC = 1 / 3
 N_NEARPASS = 24
+HELD_OUT_FAMILY = 265               # the 5 finalists' family: never used for training or for choosing
+                                    # the hard conditions, so it can check both (PLAN_PHASE4.md 4.4)
 CHUNK = 64                          # a pause takes effect after at most this many simulations
 
 COLUMNS = (("i", "design_id", "part", "h_est_mV") + gmid.KNOBS_V2 + ("corner", "temp", "vdd", "status",
@@ -150,11 +152,11 @@ def _designs(name):
 
 
 def nearpass_designs(n=N_NEARPASS):
-    """n near-pass probe designs: best score first, taking turns between families. The 5
-    finalists are left out, because they are the independent check of the hard conditions."""
+    """n near-pass probe designs: best score first, taking turns between families. The
+    held-out family is skipped: its 5 finalists are the independent check."""
     fam = {}
     for p in sorted(probe_designs(), key=lambda p: -p["score"]):
-        if p["near_pass"] and not p["finalist"]:
+        if p["near_pass"] and p["family"] != HELD_OUT_FAMILY:
             fam.setdefault(p["family"], []).append(p)
     out = []
     while len(out) < n and any(fam.values()):
@@ -225,8 +227,6 @@ def generate(name, data_dir=None, jobs=None, run_one=ns.run_one, workers=None):
     path, pause = path_for(name, data_dir), _pause_file(data_dir)
     done = _done(path)
     todo = [j for j in jobs if j[0] not in done]
-    if os.path.exists(pause):
-        os.remove(pause)                                  # starting again ends the pause
     log_path = os.path.join(data_dir, "progress.log")
 
     def log(msg):
@@ -312,7 +312,9 @@ if __name__ == "__main__":
         open(_pause_file(), "w").close()
         print("pause requested: the running set stops after its current chunk (under a minute)")
     elif args and all(a in SETS for a in args):
-        for a in args:
+        if os.path.exists(_pause_file()):
+            os.remove(_pause_file())                      # starting again ends an old pause
+        for a in args:                                    # a pause also stops the sets after it
             if not generate(a):
                 break
     else:

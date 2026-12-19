@@ -1,0 +1,48 @@
+Hard conditions for the v2 knobs, chosen by the rule in PLAN_PHASE4.md 4.5
+choice: 60 worst-case and 24 near-pass designs valid at all 45 conditions; 0 with a bad_op or fail somewhere; 1221759 sets allowed
+3 set(s) within 0.001 of the lowest score, decided by the overall mean
+
+CHOSEN: fs -40C 1.71V, fs -40C 1.89V, fs 125C 1.71V, sf -40C 1.71V, sf 125C 1.71V
+score (largest of the 16 means) 0.0216, overall mean 0.0080
+
+Mean gap to the true 45-condition worst case, in % of the limit
+                     worst-case    near-pass    finalistsfin., old set
+  gain_dB                  0.05         0.47         0.00         4.32
+  gbw_MHz                  2.09         0.85         0.00        27.72
+  pm_deg                   2.16         1.84         2.47         2.47
+  slew_V_per_us            0.64         0.09         0.60         9.62
+  swing_V                  0.91         1.17         0.16         0.00
+  cmrr_dB                  0.12         0.07         0.00         0.00
+  psrr_dB                  0.35         1.25         0.00         3.06
+  power_uW                 0.35         0.33         0.44         0.39
+
+CHECK on the 5 finalists (held-out family, not used to choose): largest mean gap 2.47% (pm_deg), limit 2%: OVER THE LIMIT, stop
+
+The probe's old set on the choice data: score 0.0327
+
+Where the worst case falls (designs per condition, top 3)
+  gain_dB        worstcase  sf -40C 1.71V* 22, fs 125C 1.71V* 20, sf 125C 1.71V* 12
+  gain_dB        nearpass   fs 125C 1.71V* 16, ff 125C 1.71V 8
+  gain_dB        finalists  fs 125C 1.71V* 5
+  gbw_MHz        worstcase  ss 125C 1.71V 32, fs 125C 1.71V* 19, sf 125C 1.71V* 6
+  gbw_MHz        nearpass   fs 125C 1.71V* 13, ss 125C 1.71V 8, ff 125C 1.71V 3
+  gbw_MHz        finalists  fs 125C 1.71V* 5
+  pm_deg         worstcase  sf 27C 1.89V 14, sf -40C 1.89V 12, sf 125C 1.89V 12
+  pm_deg         nearpass   ff -40C 1.89V 7, sf 125C 1.89V 7, sf -40C 1.89V 5
+  pm_deg         finalists  sf -40C 1.89V 5
+  slew_V_per_us  worstcase  fs -40C 1.71V* 21, sf -40C 1.71V* 11, fs 125C 1.71V* 10
+  slew_V_per_us  nearpass   sf 125C 1.71V* 11, sf -40C 1.71V* 8, ff 125C 1.71V 1
+  slew_V_per_us  finalists  fs 125C 1.89V 4, fs 125C 1.8V 1
+  swing_V        worstcase  ss 125C 1.71V 49, sf 125C 1.71V* 9, sf -40C 1.71V* 2
+  swing_V        nearpass   ss 125C 1.71V 24
+  swing_V        finalists  ss 125C 1.71V 5
+  cmrr_dB        worstcase  sf -40C 1.71V* 41, fs -40C 1.71V* 12, sf 125C 1.71V* 3
+  cmrr_dB        nearpass   sf -40C 1.71V* 9, sf 125C 1.71V* 5, ss -40C 1.71V 3
+  cmrr_dB        finalists  fs -40C 1.71V* 5
+  psrr_dB        worstcase  sf -40C 1.71V* 47, ss -40C 1.71V 4, ff -40C 1.71V 2
+  psrr_dB        nearpass   sf -40C 1.71V* 14, fs 125C 1.71V* 3, fs 125C 1.89V 3
+  psrr_dB        finalists  fs 125C 1.71V* 4, sf -40C 1.71V* 1
+  power_uW       worstcase  fs -40C 1.89V* 27, fs 125C 1.89V 7, ss -40C 1.89V 6
+  power_uW       nearpass   fs -40C 1.89V* 13, fs 125C 1.89V 11
+  power_uW       finalists  sf -40C 1.89V 5
+  * = in the chosen set

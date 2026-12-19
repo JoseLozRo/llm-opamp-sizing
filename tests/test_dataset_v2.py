@@ -90,8 +90,12 @@ class TestSampler(unittest.TestCase):
     def test_nearpass_designs(self):
         near = dv.nearpass_designs()
         self.assertEqual(len(near), 24)
-        self.assertTrue(all(p["near_pass"] and not p["finalist"] for p in near))
-        self.assertEqual(len({p["family"] for p in near}), 4)
+        self.assertTrue(all(p["near_pass"] for p in near))
+        self.assertEqual({p["family"] for p in near}, {23, 237, 257})
+
+    def test_finalists_are_all_in_the_held_out_family(self):
+        fams = {p["family"] for p in dv.probe_designs() if p["finalist"]}
+        self.assertEqual(fams, {dv.HELD_OUT_FAMILY})
 
 
 class TestPauseAndResume(unittest.TestCase):
@@ -127,6 +131,15 @@ class TestPauseAndResume(unittest.TestCase):
         self.assertTrue(self.go())
         self.assertEqual(len(self.ran), 30)                  # nothing simulated twice
         self.assert_complete_once()
+
+    def test_pause_in_the_last_chunk_stops_the_next_set(self):
+        def pause_at_end(d, c, a):
+            if len(self.ran) == 30:
+                open(dv._pause_file(self.dir), "w").close()
+            return fake_run(d, c, a)
+        self.assertTrue(self.go(pause_at_end))
+        self.assertFalse(dv.generate("worstcase", self.dir, self.jobs, fake_run, workers=4))
+        self.assertEqual(dv._done(dv.path_for("worstcase", self.dir)), set())
 
     def test_half_written_line_is_redone(self):
         self.go()
