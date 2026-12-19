@@ -215,6 +215,8 @@ sample: 300 are refined copies from 10 parents, and nearly all rows are at 5 con
   designs neither has seen, and the surrogate doesn't start the benchmark already knowing the
   designs closest to passing. That leaves 549 designs and 2,745 rows for training. (The box and the
   headroom rule were set with this family included.)
+- The 960 near-pass runs at the other 40 conditions are not training rows either; they were made to
+  choose the hard conditions.
 - They never go into the test or worst-case sets. Test and worst-case designs must be at least 0.10
   away (distance in 0-1 coordinates) from every probe and training design; closer ones are redrawn.
 - In cross-validation they are always in the fitting part, never in the held-out part. Every
@@ -222,6 +224,9 @@ sample: 300 are refined copies from 10 parents, and nearly all rows are at 5 con
 - GP hyperparameters are tuned on 2,000 new training rows, not on probe rows.
 - Cross-validation is run with and without them. They are kept unless the error on a gated
   output (gain, log10 GBW, PM, CMRR) gets more than 5% worse.
+- Cross-validation errors are reported for all new rows and separately for filtered, unfiltered and
+  near-limit rows. Near-limit, per spec: the simulated value is within 10% of that spec's medium
+  limit. The keep/drop rule uses all new rows.
 - The final gates use only the new test and worst-case sets.
 - Their 3,200 simulations count in the surrogate's one-time offline cost either way, because they
   also set the box and the headroom rule. Offline total, with the near-pass runs: 14,860.
@@ -309,6 +314,17 @@ Rules: the saved file holds only hyperparameters and training points, and the ma
 at load (about 1 min). Never two GP processes at once, so benchmark runs go one after the other.
 If less than 4 GB is available with the real model loaded, the matrices are kept in float32: 3.0 GB
 instead of 6.0, and the sd changed by less than 0.1% in the test.
+
+Checks before float32 is used, for each of the 8 GPs (Jose, 2026-12-18):
+- The matrix is factorized (Cholesky) in float64 and only then stored in float32. The factorization
+  must succeed with the fitted noise term alone, with no extra jitter. If it fails, stop and report
+  it; don't add jitter.
+- On 200 training-box points at random conditions (not test designs), float32 and float64 are
+  compared: the mean must differ by less than 1% of the sd, and the sd by less than 1%. The report
+  shows the largest differences. A GP that misses either limit stays in float64.
+
+The test above used random inputs and a larger noise term (0.01) than some real GPs have (power in
+Phase 3: 0.00002), so it doesn't replace these checks.
 
 Open point for step 3: a screening round plus a model update would take about 2-3 min at this size,
 so 15-20 rounds would nearly use up the agent's 60 min cap. The report gives the real time per
