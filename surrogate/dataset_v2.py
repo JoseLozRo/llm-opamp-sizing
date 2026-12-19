@@ -5,6 +5,7 @@ Step 3 data for the v2 knobs (Phase 4). The rules are in PLAN_PHASE4.md, section
   nearpass   24 near-pass probe designs x the 40 conditions the probe did not run
   train      6,500 designs, one random condition each                 seed 31
   test       1,500 designs, one random condition each, used ONCE      seed 32
+  margincheck  30 designs x 45 conditions, checks the margins (4.6)    seed 34
 
 Designs of worstcase, train and test: 80% filtered (estimated M5 headroom >= 0) and 20%
 unfiltered. Test and worst-case designs are at least MIN_DIST away from every probe and training
@@ -46,8 +47,9 @@ SETS = {  # name: (kind, filtered designs, unfiltered designs, seed)
     "nearpass": ("rest", None, None, None),
     "train": ("pairs", 5200, 1300, 31),
     "test": ("pairs", 1200, 300, 32),
+    "margincheck": ("full", 24, 6, 34),
 }
-KEEP_AWAY = ("test", "worstcase")   # sets that must stay clear of probe and training designs
+KEEP_AWAY = ("test", "worstcase", "margincheck")   # sets that must stay clear of probe and training designs
 MIN_DIST = 0.10                     # distance in the 12 coordinates, each 0-1 over the box
 RZ_ZERO_FRAC = 1 / 3
 N_NEARPASS = 24
@@ -148,6 +150,8 @@ def _designs(name):
     avoid = None
     if name in KEEP_AWAY:
         avoid = [p["sizes"] for p in probe_designs()] + [d for _, d in _designs("train")[0]]
+        if name == "margincheck":                         # clear of every earlier design
+            avoid += [d for other in ("worstcase", "test") for _, d in _designs(other)[0]]
     return sample_set(nf, nu, seed, avoid)
 
 
@@ -275,7 +279,7 @@ def check():
     ref = coords([p["sizes"] for p in probe_designs()] + [d for _, d in _designs("train")[0]])
     tree = cKDTree(ref)
     print(f"reference for the distance check: {len(ref)} designs (probe + training)")
-    for name in ("worstcase", "train", "test"):
+    for name in ("worstcase", "train", "test", "margincheck"):
         designs, stats = _designs(name)
         print(f"\n{name}: {len(designs)} designs, {len(make_jobs(name))} simulations")
         for part, st in stats.items():
@@ -298,7 +302,7 @@ def status():
         total = len(make_jobs(name))
         path = path_for(name)
         n = sum(1 for _ in open(path)) - 1 if os.path.exists(path) else 0
-        print(f"{name:10s} {max(n, 0)}/{total}")
+        print(f"{name:11s} {max(n, 0)}/{total}")
 
 
 if __name__ == "__main__":

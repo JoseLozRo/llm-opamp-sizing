@@ -352,6 +352,17 @@ case before and after the margin, and how many designs are still predicted too g
 numbers are reported as they are: the model and the margins are not changed because of them. These
 simulations are shown as a checking cost, separate from the 14,860 offline ones.
 
+**Result (run 2026-12-18), as it is:** 29 of the 30 designs count; one had bad_op at 9 of its 45 conditions.
+
+| Spec | Margin | Mean error | 90th percentile | Still predicted too good after the margin |
+|---|---|---|---|---|
+| CMRR | 4.2 dB | +3.26 dB | +9.85 dB | 9 of 29 |
+| PSRR | 4.3 dB | +5.08 dB | +12.01 dB | 15 of 29 |
+| PM | 2.5 deg | +0.15 deg | +3.37 deg | 4 of 29 |
+
+The PSRR margin is smaller than the mean error on this set. The margins and the model stay as they
+are. Report: `results/phase4/margin_check.txt`.
+
 ### 4.7 Memory (a)
 A GP keeps an n x n matrix: 9,700 points need 753 MB per GP, about 6 GB for the 8 GPs, on a 15 GB
 machine. The step 3 report shows the saved-model size and `free -h` before loading, with the model

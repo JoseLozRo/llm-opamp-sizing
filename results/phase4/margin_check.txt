@@ -1,0 +1,10 @@
+Independent check of the screening margins, reported as it is
+30 fresh designs x 45 conditions, seed 34; rows: 1341 ok, 9 bad_op, 0 fail
+Error = predicted - simulated worst case over 45 conditions; above 0 = predicted too good.
+
+           margin     mean  90th pct      max  mean after  90th after   still too good
+cmrr_dB       4.2    +3.26     +9.85   +13.26       -0.94       +5.65          9 of 29
+psrr_dB       4.3    +5.08    +12.01   +15.86       +0.78       +7.71         15 of 29
+pm_deg        2.5    +0.15     +3.37   +19.66       -2.35       +0.87          4 of 29
+
+Mean error by part (before the margin): cmrr_dB +3.60 filtered, +1.94 unfiltered, psrr_dB +5.30 filtered, +4.26 unfiltered, pm_deg -0.28 filtered, +1.80 unfiltered

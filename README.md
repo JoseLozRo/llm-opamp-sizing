@@ -158,6 +158,8 @@ conditions at the sheet's own limits.
 
 **The CMRR gate failed and stays failed.** The model was kept without tuning. To correct its bias, a
 predicted worst case must beat the limit by 4.2 dB for CMRR and 4.3 dB for PSRR. These two margins
-never apply to simulated results, and `check_spec` never gets any margin. They have not been checked
-independently yet; that is planned with a fresh worst-case set before the Phase 5 benchmark. Known
-warning: on the 5 probe finalists the predicted worst PM is 6.3° too high, more than the 2.5° margin.
+never apply to simulated results, and `check_spec` never gets any margin. An
+independent check on 29 fresh designs gave a mean error of +3.3 dB for CMRR and +5.1 dB for PSRR, with
+90th percentiles of +9.9 and +12.0 dB: the margins cover roughly the average error, not the bad cases,
+and the PSRR margin is below its mean error. They were not changed (`results/phase4/margin_check.txt`).
+Known warning: on the 5 probe finalists the predicted worst PM is 6.3° too high, more than the 2.5° margin.
