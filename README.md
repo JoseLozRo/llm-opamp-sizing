@@ -171,6 +171,11 @@ Known warning: on the 5 probe finalists the predicted worst PM is 6.3° too high
 | Attempt | Easy | Impossible sheets | Caps | Medium preview | Gate |
 |---|---|---|---|---|---|
 | 1 (2026-12-19, Sonnet 5.5, $0.18) | PASS 5 of 5 | NOT FOUND on both, CANNOT MEET required | respected | PASS, 55 simulations, $0.05 | **NOT MET** |
+| 2 (2026-12-19, Sonnet 5.5, $0.32) | PASS 5 of 5 | CANNOT MEET on both | respected | PASS, 55 simulations, $0.04 | MET by the rule as written, see caveat |
 
 In attempt 1 the agent argued correctly that the impossible sheets can't be met, but stopped after one
 simulated design, before the evidence the CANNOT MEET verdict requires. Details in `PLAN_PHASE4.md` 5.1.
+
+**Caveat for attempt 2:** both CANNOT MEET verdicts came from using 5 surrogate rounds, with only 1 and 2
+simulated designs. They rest mainly on the offline surrogate, not on simulations made in the run.
+Details in `PLAN_PHASE4.md` 5.2.

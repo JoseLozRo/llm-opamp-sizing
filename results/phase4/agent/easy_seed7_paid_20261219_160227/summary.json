@@ -1,0 +1,132 @@
+{
+ "verdict": "PASS",
+ "stopped_by": "pass",
+ "best_design": 5,
+ "optimistic_score": null,
+ "sims": 5,
+ "sims_at_pass": 5,
+ "rounds": 1,
+ "full_checks": 0,
+ "designs": 5,
+ "knobs": {
+  "gmid_in": 18.98,
+  "L_in": 1.257,
+  "gmid_mir": 10.13,
+  "L_mir": 1.679,
+  "gmid_tail": 12.5,
+  "L_tail": 1.409,
+  "gmid_6": 15.31,
+  "L_6": 0.6004,
+  "Itail": 13.52,
+  "ratio": 2.706,
+  "Cc": 1.972,
+  "Rz": 10.5
+ },
+ "conditions": 1,
+ "specs": {
+  "gain_dB": {
+   "limit": ">65",
+   "worst": 85.18,
+   "margin_pct": 31.0,
+   "at": 4
+  },
+  "gbw_MHz": {
+   "limit": ">20",
+   "worst": 33.22,
+   "margin_pct": 66.1,
+   "at": 4
+  },
+  "pm_deg": {
+   "limit": ">60",
+   "worst": 91.58,
+   "margin_pct": 52.6,
+   "at": 4
+  },
+  "power_uW": {
+   "limit": "<300",
+   "worst": 122.9,
+   "margin_pct": 59.0,
+   "at": 4
+  }
+ },
+ "sheet": "easy",
+ "seed": 7,
+ "paid": true,
+ "model": "claude-sonnet-5-5",
+ "replies": 10,
+ "replies_without_reason": 2,
+ "usd": 0.0567538,
+ "calls": [
+  {
+   "input": 4,
+   "cache_write": 0,
+   "cache_read": 2489,
+   "output": 71,
+   "usd": 0.0009669
+  },
+  {
+   "input": 2,
+   "cache_write": 1192,
+   "cache_read": 2489,
+   "output": 364,
+   "usd": 0.0068728999999999995
+  },
+  {
+   "input": 2,
+   "cache_write": 408,
+   "cache_read": 3681,
+   "output": 378,
+   "usd": 0.005172100000000001
+  },
+  {
+   "input": 2,
+   "cache_write": 673,
+   "cache_read": 4089,
+   "output": 460,
+   "usd": 0.0066954
+  },
+  {
+   "input": 2,
+   "cache_write": 498,
+   "cache_read": 4762,
+   "output": 397,
+   "usd": 0.0056952
+  },
+  {
+   "input": 2,
+   "cache_write": 692,
+   "cache_read": 5260,
+   "output": 480,
+   "usd": 0.00706
+  },
+  {
+   "input": 2,
+   "cache_write": 519,
+   "cache_read": 5952,
+   "output": 362,
+   "usd": 0.0055167
+  },
+  {
+   "input": 2,
+   "cache_write": 406,
+   "cache_read": 6471,
+   "output": 381,
+   "usd": 0.0054761
+  },
+  {
+   "input": 2,
+   "cache_write": 676,
+   "cache_read": 6877,
+   "output": 444,
+   "usd": 0.0068217
+  },
+  {
+   "input": 2,
+   "cache_write": 739,
+   "cache_read": 7553,
+   "output": 387,
+   "usd": 0.0064768000000000004
+  }
+ ],
+ "wall_s": 74.74251580238342
+}

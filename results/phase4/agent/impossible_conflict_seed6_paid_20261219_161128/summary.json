@@ -1,0 +1,121 @@
+{
+ "verdict": "CANNOT MEET",
+ "stopped_by": "the agent stopped",
+ "best_design": 2,
+ "optimistic_score": -0.6583786703098404,
+ "sims": 50,
+ "sims_at_pass": null,
+ "rounds": 5,
+ "full_checks": 0,
+ "designs": 2,
+ "knobs": {
+  "gmid_in": 14.51,
+  "L_in": 0.6588,
+  "gmid_mir": 7.176,
+  "L_mir": 1.128,
+  "gmid_tail": 21.73,
+  "L_tail": 0.647,
+  "gmid_6": 14.85,
+  "L_6": 0.4913,
+  "Itail": 7.595,
+  "ratio": 2.319,
+  "Cc": 0.312,
+  "Rz": 0.0
+ },
+ "conditions": 45,
+ "specs": {
+  "gain_dB": {
+   "limit": ">65",
+   "worst": 74.23,
+   "margin_pct": 14.2,
+   "at": 15
+  },
+  "slew_V_per_us": {
+   "limit": ">40",
+   "worst": 7.084,
+   "margin_pct": -82.3,
+   "at": 36
+  },
+  "power_uW": {
+   "limit": "<40",
+   "worst": 66.85,
+   "margin_pct": -67.1,
+   "at": 35
+  }
+ },
+ "blocking": {
+  "spec": "slew_V_per_us",
+  "condition": "sf -40C 1.71V",
+  "failing_specs": [
+   "power_uW",
+   "slew_V_per_us"
+  ]
+ },
+ "meaning": "not with this topology, these ranges and this budget; not a proof",
+ "sheet": "impossible_conflict",
+ "seed": 6,
+ "paid": true,
+ "model": "claude-sonnet-5-5",
+ "replies": 8,
+ "replies_without_reason": 0,
+ "usd": 0.0829131,
+ "calls": [
+  {
+   "input": 4,
+   "cache_write": 3155,
+   "cache_read": 0,
+   "output": 74,
+   "usd": 0.0086355
+  },
+  {
+   "input": 2,
+   "cache_write": 1559,
+   "cache_read": 3155,
+   "output": 868,
+   "usd": 0.012897
+  },
+  {
+   "input": 2,
+   "cache_write": 3124,
+   "cache_read": 4714,
+   "output": 301,
+   "usd": 0.011295399999999999
+  },
+  {
+   "input": 2,
+   "cache_write": 2226,
+   "cache_read": 7838,
+   "output": 571,
+   "usd": 0.012062799999999999
+  },
+  {
+   "input": 2,
+   "cache_write": 2807,
+   "cache_read": 10064,
+   "output": 106,
+   "usd": 0.0090879
+  },
+  {
+   "input": 2,
+   "cache_write": 2023,
+   "cache_read": 12871,
+   "output": 518,
+   "usd": 0.0115286
+  },
+  {
+   "input": 4,
+   "cache_write": 661,
+   "cache_read": 14894,
+   "output": 560,
+   "usd": 0.0087499
+  },
+  {
+   "input": 4,
+   "cache_write": 705,
+   "cache_read": 15555,
+   "output": 533,
+   "usd": 0.008656
+  }
+ ],
+ "wall_s": 193.77331256866455
+}

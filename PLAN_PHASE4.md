@@ -489,6 +489,33 @@ Eight paid runs, run by Jose, $0.18 in total. Verdicts are as the program wrote 
   passed all 45 conditions. Swing is again the tightest spec, +0.9%. One run, so no claim about the
   agent against the no-LLM script (60-80 simulations in its 5 runs).
 
+### 5.2 Gate attempt 2 (2026-12-19, Sonnet 5.5): MET by the rule as written, with a caveat
+Same model and verdict rule; new prompt, reminder and reason check (commit `8126109`); new seeds.
+Eight paid runs, run by Jose, $0.32 in total. Verdicts are as the program wrote them.
+
+| Sheet | Seed | Verdict | Stopped by | Simulations | Designs | Rounds | Replies | Cost |
+|---|---|---|---|---|---|---|---|---|
+| easy | 6 | PASS | pass | 1 | 1 | 1 | 3 | $0.019 |
+| easy | 7 | PASS | pass | 5 | 5 | 1 | 10 | $0.057 |
+| easy | 8 | PASS | pass | 1 | 1 | 1 | 3 | $0.027 |
+| easy | 9 | PASS | pass | 1 | 1 | 1 | 3 | $0.021 |
+| easy | 10 | PASS | pass | 1 | 1 | 1 | 3 | $0.013 |
+| impossible_gbw | 6 | CANNOT MEET | the agent stopped | 5 + 40 closing | **1** | 5 | 6 | $0.061 |
+| impossible_conflict | 6 | CANNOT MEET | the agent stopped | 10 + 40 closing | **2** | 5 | 8 | $0.083 |
+| medium (preview) | 6 | PASS | pass | 55 | 3 | 1 | 4 | $0.039 |
+
+**Caveat: both CANNOT MEET verdicts came through the 5-rounds path, with only 1 (gbw) and 2 (conflict)
+simulated designs.** The agent asked for rounds to reach the threshold and said so in its reasons.
+Most rounds had no new results to learn from, so the evidence is mainly the offline surrogate, not
+this run's simulations. The rule allowed it; a tighter rule is to be decided before Phase 5.
+
+- Optimistic (+2 sd) score of the closing search: -0.78 (gbw) and -0.66 (conflict); above 0 would
+  have meant NOT FOUND.
+- 6 replies with tool calls gave no reason, all on the easy sheet. All were refused, and the next
+  reply gave one.
+- Medium: the agent lowered Cc of a surrogate candidate from 0.628 to 0.54 pF to raise its GBW and
+  passed all 45 conditions. Swing is again the tightest spec, +0.8%.
+
 ## 6. Budget unit
 One unit = one ngspice run at one condition. Medium = 900 per run (20 full checks, about 5 min of
 simulation). Easy stays at 60. Every method, random search included, uses the same evaluator:

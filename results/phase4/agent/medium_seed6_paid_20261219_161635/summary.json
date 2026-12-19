@@ -1,0 +1,114 @@
+{
+ "verdict": "PASS",
+ "stopped_by": "pass",
+ "best_design": 3,
+ "optimistic_score": null,
+ "sims": 55,
+ "sims_at_pass": 55,
+ "rounds": 1,
+ "full_checks": 1,
+ "designs": 3,
+ "knobs": {
+  "gmid_in": 21.92,
+  "L_in": 0.846,
+  "gmid_mir": 15.38,
+  "L_mir": 1.363,
+  "gmid_tail": 18.03,
+  "L_tail": 1.018,
+  "gmid_6": 13.15,
+  "L_6": 0.307,
+  "Itail": 10.76,
+  "ratio": 4.19,
+  "Cc": 0.54,
+  "Rz": 7.781
+ },
+ "conditions": 45,
+ "specs": {
+  "gain_dB": {
+   "limit": ">65",
+   "worst": 73.47,
+   "margin_pct": 13.0,
+   "at": 33
+  },
+  "gbw_MHz": {
+   "limit": ">20",
+   "worst": 21.6,
+   "margin_pct": 8.0,
+   "at": 33
+  },
+  "pm_deg": {
+   "limit": ">60",
+   "worst": 62.77,
+   "margin_pct": 4.6,
+   "at": 44
+  },
+  "slew_V_per_us": {
+   "limit": ">10",
+   "worst": 15.44,
+   "margin_pct": 54.4,
+   "at": 33
+  },
+  "swing_V": {
+   "limit": ">1.2",
+   "worst": 1.21,
+   "margin_pct": 0.8,
+   "at": 24
+  },
+  "cmrr_dB": {
+   "limit": ">60",
+   "worst": 66.1,
+   "margin_pct": 10.2,
+   "at": 42
+  },
+  "psrr_dB": {
+   "limit": ">50",
+   "worst": 68.94,
+   "margin_pct": 37.9,
+   "at": 42
+  },
+  "power_uW": {
+   "limit": "<300",
+   "worst": 144.8,
+   "margin_pct": 51.7,
+   "at": 29
+  }
+ },
+ "sheet": "medium",
+ "seed": 6,
+ "paid": true,
+ "model": "claude-sonnet-5-5",
+ "replies": 4,
+ "replies_without_reason": 0,
+ "usd": 0.0392261,
+ "calls": [
+  {
+   "input": 4,
+   "cache_write": 3205,
+   "cache_read": 0,
+   "output": 71,
+   "usd": 0.0087305
+  },
+  {
+   "input": 2,
+   "cache_write": 2237,
+   "cache_read": 3205,
+   "output": 742,
+   "usd": 0.013337
+  },
+  {
+   "input": 2,
+   "cache_write": 1697,
+   "cache_read": 5442,
+   "output": 463,
+   "usd": 0.0094207
+  },
+  {
+   "input": 2,
+   "cache_write": 920,
+   "cache_read": 7139,
+   "output": 472,
+   "usd": 0.0077379
+  }
+ ],
+ "wall_s": 92.29632902145386
+}
