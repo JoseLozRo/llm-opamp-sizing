@@ -46,6 +46,15 @@ class TestScreen(unittest.TestCase):
         self.assertEqual({k for k in sheet if sheet[k] != screen[k]}, {"pm_deg"})
         self.assertEqual(sheet["pm_deg"], 60)                         # check_spec still uses 60
 
+    def test_cmrr_margin_is_for_predictions_only(self):
+        lim = lambda **k: {l["key"]: l["limit"] for l in sc.screening_limits(**k)}
+        self.assertEqual(lim()["cmrr_dB"], 60)
+        self.assertAlmostEqual(lim(predicted=True)["cmrr_dB"], 61.4)
+        self.assertEqual(lim(predicted=True)["pm_deg"], 62.5)
+        at45 = lim(predicted=True, hard=False)
+        self.assertEqual(at45["pm_deg"], 60)
+        self.assertAlmostEqual(at45["cmrr_dB"], 61.4)
+
     def test_failures(self):
         self.assertFalse(sc.passes_screen(results(power_uW=301)))
         self.assertFalse(sc.passes_screen(results(status="bad_op")))

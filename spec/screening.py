@@ -14,6 +14,8 @@ from spec.check_spec import _OPS, load_spec
 HARD_CONDITIONS = (("fs", -40.0, 1.71), ("fs", -40.0, 1.89), ("fs", 125.0, 1.71),
                    ("sf", -40.0, 1.71), ("sf", 125.0, 1.71))
 EXTRA_MARGIN = {"pm_deg": 2.5}       # added to the sheet's limit while screening, never in check_spec
+PREDICTION_MARGIN = {"cmrr_dB": 1.4}  # for surrogate predictions only, at any condition: the model reads
+                                     # CMRR 1.44 dB too high near the limit (CV, PLAN_PHASE4.md 4.6)
 
 
 def hard_indices():
@@ -22,11 +24,13 @@ def hard_indices():
     return [grid.index(h) for h in HARD_CONDITIONS]
 
 
-def screening_limits(sheet="medium"):
-    """The sheet's limits, with EXTRA_MARGIN added on the strict side."""
+def screening_limits(sheet="medium", predicted=False, hard=True):
+    """The sheet's limits made stricter: by EXTRA_MARGIN at the hard conditions (hard=True), and by
+    PREDICTION_MARGIN when the values are surrogate predictions (predicted=True)."""
     out = []
     for l in load_spec(sheet)["limits"]:
-        extra = EXTRA_MARGIN.get(l["key"], 0.0)
+        extra = (EXTRA_MARGIN.get(l["key"], 0.0) if hard else 0.0) + (
+            PREDICTION_MARGIN.get(l["key"], 0.0) if predicted else 0.0)
         out.append({**l, "limit": l["limit"] + (extra if l["op"].startswith(">") else -extra)})
     return out
 

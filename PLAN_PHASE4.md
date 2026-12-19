@@ -227,6 +227,11 @@ sample: 300 are refined copies from 10 parents, and nearly all rows are at 5 con
 - Cross-validation errors are reported for all new rows and separately for filtered, unfiltered and
   near-limit rows. Near-limit, per spec: the simulated value is within 10% of that spec's medium
   limit. The keep/drop rule uses all new rows.
+- **Result (2026-12-18): dropped.** With the probe rows, log10 GBW got 12.2% worse, over the 5%
+  limit (gain -1.2%, PM -3.0%, CMRR -1.4%). **This verdict is sensitive to the noise floor (4.6):**
+  with a floor of 0.001, GBW is only about 2% worse with them, and with the accepted 0.003 only 1.2%,
+  so on the final model the rule would have kept them. They stay dropped (Jose): that is the rule's
+  result on the model as planned, and the gains on the other outputs are small. The GP has 6,499 points.
 - The final gates use only the new test and worst-case sets.
 - Their 3,200 simulations count in the surrogate's one-time offline cost either way, because they
   also set the box and the headroom rule. Offline total, with the near-pass runs: 14,860.
@@ -270,6 +275,19 @@ conditioned on all points. Screening: 5,000 candidates at the 5 hard conditions,
 300 at all 45. The hard-condition step uses the 2.5 deg of PM pessimism (4.5). Fallback if the GP misses its gates or more than 10,000 valid points are needed:
 an ensemble of 5 small neural networks.
 
+**Noise floor (Jose, 2026-12-18; chosen after seeing the CV results):** the GBW and PM GPs get a
+minimum noise term of 0.003 (normalized units). Their tuned noise was at or near its lower bound
+and about 90% of CV results were within 2 sd, where 95% is ideal. Three values were tried on
+training data (0.0001, 0.001, 0.003). With 0.003: GBW MAE 0.0266 -> 0.0259 and 90.7% -> 96.1%
+within 2 sd; PM MAE 3.39 -> 3.31 deg and 89.6% -> 92.6%. Because the value was picked on these CV
+results, they are slightly optimistic for it; the sealed test set is the fair check.
+
+**CMRR margin for predictions: 1.4 dB (from CV, fixed before the gates run).** Near the limit the
+surrogate predicts CMRR 1.44 dB too high on average, so a predicted CMRR must beat the limit by
+1.4 dB (> 61.4 dB on the medium sheet). It corrects the model, so it applies to every surrogate
+prediction, at the 5 hard conditions and at all 45, and never to simulated results or `check_spec`.
+It is an average, not a worst case. The gates score the raw predictions, without any margin.
+
 Saturation classifier (new): predicts whether M5 is saturated (Vds >= Vdsat) at a condition. It
 helps rank candidates; it never decides a PASS.
 
@@ -293,7 +311,9 @@ Held-out family (information, not a gate): surrogate error on the 51 designs of 
 spec, and on the worst case over 45 conditions of its 5 finalists.
 
 The probe had no bad_op or fail, so the validity gate may have nothing to test. Then it is
-reported as "not testable", not as passed. Results are also shown for the filtered and unfiltered
+reported as "not testable", not as passed. The saturation classifier is shown separately for the
+filtered and unfiltered parts, with a confusion table. The gates run once: if one fails, nothing is
+tuned or rerun on this test set. Results are also shown for the filtered and unfiltered
 parts separately, for information.
 
 ### 4.7 Memory (a)
