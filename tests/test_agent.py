@@ -16,7 +16,7 @@ from agent import config as cfg
 from agent import llm, suggest
 from agent.fake import ScriptedLLM
 from agent import run as run_module
-from agent.run import SYSTEM, finish, first_message, nudge, parse, run
+from agent.run import SYSTEM, finish, first_message, nudge, parse, report_columns, run
 from agent.tools import KNOBS, Session, ToolError, schemas
 
 KNOB = dict(gmid_in=17.0, L_in=0.6, gmid_mir=14.0, L_mir=0.3, gmid_tail=17.0, L_tail=1.3, gmid_6=12.0, L_6=0.4,
@@ -419,6 +419,66 @@ class TestSuggester(unittest.TestCase):
             self.assertTrue(10 <= p["sizes"]["Itail"] <= 20)
             self.assertIsNone(suggest.dv.reject_reason(p["sizes"]))
             self.assertEqual(p["sizes"], suggest.tidy(p["sizes"]))
+
+
+class TestReportColumns(unittest.TestCase):
+    """Gain x frequency and settling time: measured after the verdict, seen by no method."""
+    GF = staticmethod(lambda s, c: {"gain_freq_MHz": 25.0 - 0.1 * c})
+
+    def passed(self, change=None):
+        s, sim = session(change or self.GF)
+        s.simulate(call(conditions=EVERY))
+        return s, finish(s, "pass")
+
+    def test_worst_is_lowest_gain_freq_and_highest_settling(self):
+        s, out = self.passed()
+        rep = report_columns(s, out["best_design"], settle=lambda k, conds: [30.0 + (i == 7) for i, _ in enumerate(conds)])
+        d = rep["designs"][0]
+        self.assertEqual(d["gain_freq_MHz"], {"worst": 20.6, "at": 44, "measured": "45 of 45"})
+        self.assertEqual(d["settling_ns"], {"worst": 31.0, "at": 7, "measured": "45 of 45"})
+        self.assertEqual((rep["pass_designs"], rep["report_sims"], d["reported"], d["verdict"]), (1, 45, True, "PASS"))
+
+    def test_a_missing_condition_is_never_hidden(self):
+        s, out = self.passed(lambda s, c: {"gain_freq_MHz": np.nan if c == 3 else 25.0})
+        d = report_columns(s, out["best_design"], settle=lambda k, conds: [np.nan] + [30.0] * 44)["designs"][0]
+        for k in ("gain_freq_MHz", "settling_ns"):
+            self.assertEqual(d[k], {"worst": None, "at": None, "measured": "44 of 45"})
+
+    def test_verdict_and_counters_do_not_depend_on_settling(self):
+        def crash(k, conds):
+            raise OSError("ngspice is gone")
+        for settle in (lambda k, conds: [30.0] * len(conds), lambda k, conds: [np.nan] * len(conds), crash):
+            s, out = self.passed()
+            before = (json.dumps(out), s.sims, s.full_checks, json.dumps(s.report(1)["verdict"]), s.left())
+            rep = report_columns(s, out["best_design"], settle=settle)
+            self.assertEqual(before, (json.dumps(out), s.sims, s.full_checks, json.dumps(s.report(1)["verdict"]), s.left()))
+            json.dumps(rep, allow_nan=False)
+        self.assertEqual((rep["designs"][0]["settling_error"], rep["designs"][0]["settling_ns"]["measured"]), ("OSError", "0 of 45"))
+
+    def test_every_pass_at_most_8_lowest_power_first_and_the_reported_one(self):
+        s, _ = session(lambda k, c: {"power_uW": 100.0 + 10 * k["Rz"]}, sheet="easy")
+        for rz in (9, 8, 7, 6, 5, 4, 3, 2, 1, 0):
+            s.simulate(call(Rz=float(rz), conditions=s.every))
+        rep = report_columns(s, 1, settle=lambda k, conds: [30.0])
+        self.assertEqual([d["knobs"]["Rz"] for d in rep["designs"]], [9, 0, 1, 2, 3, 4, 5, 6])
+        self.assertEqual((rep["pass_designs"], rep["report_sims"]), (10, 8))
+
+    def test_without_a_pass_only_the_reported_design_marked_as_failing(self):
+        s, _ = session(BAD_GAIN)
+        s.simulate(call())
+        out = finish(s, "the agent stopped")
+        rep = report_columns(s, out["best_design"], settle=lambda k, conds: [30.0] * 45)
+        self.assertEqual([(d["verdict"], d["reported"]) for d in rep["designs"]], [("FAIL", True)])
+        s, _ = session()                                                # nothing simulated
+        self.assertEqual(report_columns(s, None, settle=None)["designs"], [])
+
+    def test_no_method_sees_them(self):
+        s, _ = session(lambda k, c: {**self.GF(k, c), "gain_dB": 50.0})
+        s.simulate(call(conditions=EVERY))
+        replies = [s.simulate(call(Rz=1.0, conditions=EVERY)), s.check({"design_id": 1}), s.suggest({"n": 2}), s.history({"n": 5})]
+        seen = json.dumps(replies) + SYSTEM + first_message(s) + json.dumps(schemas())
+        for word in ("gain_freq", "settl"):
+            self.assertNotIn(word, seen.lower())
 
 
 if __name__ == "__main__":

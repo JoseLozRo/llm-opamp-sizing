@@ -21,6 +21,7 @@ out1 to out, 2 pF load. VCM = VDD/2.
 
 Main entry points:
   simulate(sizes, conditions)  -> list of result dicts (one per design x condition)
+  measure_settling(sizes, conditions) -> small-signal settling time, for reports only
   pvt_grid()                   -> the 45 conditions of the medium spec sheet
   simulate_legacy(X)           -> old interface: N x 4 array [gain, log10 GBW, PM, power]
 """
@@ -57,6 +58,10 @@ SLEW_WINDOW = (0.2, 0.8)  # slew = average slope between these fractions of the 
 SLEW_END_S = 4.2e-6       # the transient runs to here; a shorter one means the simulator stopped early
 RIPPLE_WINDOW_S = 0.5e-6  # residual ripple: looked for in the last part of each output state
 RIPPLE_MAX = 0.1          # more ripple than this fraction of the step = the output oscillates
+SETTLE_STEP_V = 0.01      # unity-gain buffer, output steps VCM-5 mV <-> VCM+5 mV: small signal
+SETTLE_BAND = 0.02        # settled = stays within this fraction of the step around the final level
+SETTLE_EDGE_S = 2e-6      # time for each edge; the output level is the mean over the last SLEW_LEVEL_S
+GAIN_FREQ_DB = 20.0       # gain x frequency is taken where the gain has fallen to this
 SWING_COARSE_V = 0.3      # coarse sweep +-0.3 V finds where the output crosses VCM
 SWING_POINTS = 4000       # fine sweep resolution
 BAD_OP_V = 0.1            # copy A output this far from VCM at DC = operating point broken
@@ -170,6 +175,10 @@ xm7  out nb vss vss {NF} {wl['m7']}
 """
 
 
+# frequency where the gain falls through 20 dB for the first time; mag = gain in dB
+GAIN_FREQ_MEAS = f"meas ac fgf when mag={GAIN_FREQ_DB:g} fall=1"
+
+
 def build_netlist(sz, cond, analyses, datadir):
     vdd, vcm = cond["vdd"], cond["vdd"] / 2
     parts = [f"* two-stage miller opamp, {cond['corner']} {cond['temp']}C {vdd}V",
@@ -219,7 +228,8 @@ def build_netlist(sz, cond, analyses, datadir):
             "let ph = 180/pi*cph(v(outa))",
             "meas ac gain find mag at=1",
             "meas ac ugf when mag=0",
-            "meas ac phu find ph when mag=0"]
+            "meas ac phu find ph when mag=0",
+            GAIN_FREQ_MEAS]
     if "cmrr" in analyses:   # same AC signal on both inputs, read the output at 1 Hz
         ctl += ["alter @vin[acmag]=0", "alter @vcma[acmag]=1",
                 "ac lin 1 1 1", "let gcm = db(v(outa))", "print gcm",
@@ -258,6 +268,18 @@ def build_netlist(sz, cond, analyses, datadir):
 def _grab(out, key):
     m = re.search(rf"^{key}\s*=\s*([-+0-9.eE]+)", out, re.M | re.I)
     return float(m.group(1)) if m else np.nan
+
+
+def gain_freq(out, gain_dB):
+    """True gain x frequency (MHz): 10 x the frequency where the gain falls to 20 dB.
+
+    Unlike the unity-gain frequency it is not stretched by a large Rz. If the gain peaks and
+    crosses 20 dB several times, the first fall counts (the lowest, so the cautious value).
+    NaN if the gain is not above 20 dB at 1 Hz (a later fall would belong to a peak) or never
+    falls to 20 dB. A missing value never changes a result's status: no sheet uses it."""
+    if not gain_dB > GAIN_FREQ_DB:
+        return np.nan
+    return 10 ** (GAIN_FREQ_DB / 20) * _grab(out, "fgf") / 1e6
 
 
 def swing_from_sweep(vin, vout, drop_db=6.0):
@@ -331,6 +353,39 @@ def residual_ripple(t, v, ends=(2.1e-6, SLEW_END_S)):
     return float(max(out))
 
 
+def settling_from_tran(t, v, step=SETTLE_STEP_V, edges=(0.1e-6, 0.1e-6 + SETTLE_EDGE_S)):
+    """Settling times (ns) of the rising and falling edge: from the middle of the 1 ns input edge
+    until the output last leaves the +-2% band around the level it really settles at.
+
+    NaN for an edge that covers less than half the step, is cut short, or is still leaving the
+    band while its final level is measured (slow or ringing: it has no settling time)."""
+    new = np.r_[True, np.diff(t) > 0]
+    t, v = t[new], v[new]
+
+    def level(t_end):
+        return float(np.mean(np.interp(np.linspace(t_end - SLEW_LEVEL_S, t_end, 101), t, v)))
+
+    def edge(t0, sign):
+        t1 = t0 + SETTLE_EDGE_S
+        if not t[-1] >= t1 - 1e-12:
+            return np.nan
+        start, end = level(t0), level(t1)
+        if not sign * (end - start) >= 0.5 * step:
+            return np.nan
+        m = (t >= t0) & (t <= t1)
+        tt, err = t[m], np.abs(v[m] - end) / abs(end - start)
+        outside = np.flatnonzero(err > SETTLE_BAND)
+        if not len(outside):                   # no point of the edge itself: nothing to time
+            return np.nan
+        k = int(outside[-1])
+        if k + 1 >= len(tt) or tt[k + 1] > t1 - SLEW_LEVEL_S:
+            return np.nan
+        cross = tt[k] + (tt[k + 1] - tt[k]) * (err[k] - SETTLE_BAND) / (err[k] - err[k + 1])
+        return float(cross - t0 - 0.5e-9) * 1e9
+
+    return edge(edges[0], 1), edge(edges[1], -1)
+
+
 def worst_slew(fall, rise):
     """The slower edge; NaN if either edge is missing. (Python's min(5, nan) is 5.)"""
     return float(np.minimum(fall, rise))
@@ -345,7 +400,7 @@ def parse_output(out, sz, cond, analyses, datadir):
 
     gain, ugf, phu = _grab(out, "gain"), _grab(out, "ugf"), _grab(out, "phu")
     pm = (180 + phu + 180) % 360 - 180 if np.isfinite(phu) else np.nan  # wrap to (-180, 180]
-    r.update(gain_dB=gain, gbw_MHz=ugf / 1e6, pm_deg=pm)
+    r.update(gain_dB=gain, gbw_MHz=ugf / 1e6, pm_deg=pm, gain_freq_MHz=gain_freq(out, gain))
     if "cmrr" in analyses:
         r["cmrr_dB"] = gain - _grab(out, "gcm")
     if "psrr" in analyses:
@@ -453,6 +508,24 @@ def diagnose(r, out, analyses, vdd):
 
 
 # ----------------------------------------------------------------------------- running
+def _ngspice(net, tmp):
+    """Run one netlist in the folder tmp. Returns (text output, timed out)."""
+    path = os.path.join(tmp, "tb.sp")
+    with open(path, "w") as f:
+        f.write(net)
+    # The system spinit sets num_threads=8. With many ngspice runs in parallel those
+    # threads spin-wait on each other and every run stalls, so use one thread per run
+    # and get the parallelism from running several runs at once instead.
+    with open(os.path.join(tmp, ".spiceinit"), "w") as f:
+        f.write("set num_threads=1\n")
+    try:
+        p = subprocess.run(["ngspice", "-b", path], capture_output=True, text=True,
+                           timeout=TIMEOUT_S, cwd=tmp, stdin=subprocess.DEVNULL)
+        return p.stdout + "\n" + p.stderr, False
+    except subprocess.TimeoutExpired as e:
+        return (e.stdout or "") if isinstance(e.stdout, str) else "", True
+
+
 def run_one(sizes, cond=None, analyses=ANALYSES, debug_dir=None):
     """Simulate one design at one condition. Returns a result dict."""
     sz = as_sizes(sizes)
@@ -461,20 +534,7 @@ def run_one(sizes, cond=None, analyses=ANALYSES, debug_dir=None):
     t0 = time.time()
     with tempfile.TemporaryDirectory(prefix="opamp_") as tmp:
         net = build_netlist(sz, cond, analyses, tmp)
-        path = os.path.join(tmp, "tb.sp")
-        with open(path, "w") as f:
-            f.write(net)
-        # The system spinit sets num_threads=8. With many ngspice runs in parallel those
-        # threads spin-wait on each other and every run stalls, so use one thread per run
-        # and get the parallelism from running several runs at once instead.
-        with open(os.path.join(tmp, ".spiceinit"), "w") as f:
-            f.write("set num_threads=1\n")
-        try:
-            p = subprocess.run(["ngspice", "-b", path], capture_output=True, text=True,
-                               timeout=TIMEOUT_S, cwd=tmp, stdin=subprocess.DEVNULL)
-            out, timed_out = p.stdout + "\n" + p.stderr, False
-        except subprocess.TimeoutExpired as e:
-            out, timed_out = (e.stdout or "") if isinstance(e.stdout, str) else "", True
+        out, timed_out = _ngspice(net, tmp)
         r = parse_output(out, sz, cond, analyses, tmp)
         if timed_out:
             status, reasons, warnings = "fail", [f"timeout after {TIMEOUT_S} s"], []
@@ -486,7 +546,7 @@ def run_one(sizes, cond=None, analyses=ANALYSES, debug_dir=None):
         if status == "fail" and debug_dir:
             os.makedirs(debug_dir, exist_ok=True)
             tag = f"{cond['corner']}_{cond['temp']:g}C_{cond['vdd']:g}V_{abs(hash(str(sz))) % 10**8}"
-            shutil.copy(path, os.path.join(debug_dir, tag + ".sp"))
+            shutil.copy(os.path.join(tmp, "tb.sp"), os.path.join(debug_dir, tag + ".sp"))
             with open(os.path.join(debug_dir, tag + ".log"), "w") as f:
                 f.write(out)
     if gmid.is_v2(sz):
@@ -518,6 +578,48 @@ def simulate(sizes, conditions=None, analyses=ANALYSES, workers=None, debug_dir=
     workers = workers or min(len(jobs), os.cpu_count() or 2)
     with ThreadPoolExecutor(workers) as ex:
         return list(ex.map(lambda j: run_one(j[0], j[1], analyses, debug_dir), jobs))
+
+
+def settling_netlist(sz, cond, datadir):
+    """Unity-gain buffer, 10 mV step. A netlist of its own: it needs a tighter solver tolerance
+    (the band is 0.2 mV), and a 4th op-amp in build_netlist would slightly change slew."""
+    vdd, vcm, h = cond["vdd"], cond["vdd"] / 2, SETTLE_STEP_V / 2
+    return "\n".join([
+        f"* settling, {cond['corner']} {cond['temp']}C {vdd}V",
+        f'.include "{model_file(cond["corner"])}"',
+        f".temp {cond['temp']:.6g}",
+        ".options reltol=1e-5 vntol=1e-8 abstol=1e-14",
+        _subckt(sz),
+        f"vdd vdd 0 {vdd:.6g}",
+        # 1 ns edges that start at 0.1 us (up) and SETTLE_EDGE_S later (down)
+        f"vin in 0 pulse({vcm - h:.6g} {vcm + h:.6g} 0.1u 1n 1n {SETTLE_EDGE_S * 1e9 - 1:g}n 100u)",
+        "x in out out vdd 0 opamp",
+        f"cl out 0 {LOAD_PF}p",
+        ".control",
+        f"tran 0.5n {0.1 + 2 * SETTLE_EDGE_S * 1e6:g}u 0 0.5n",
+        "option numdgt=10",
+        f"wrdata {os.path.join(datadir, 'settle.txt')} v(out)",
+        ".endc", ".end"]) + "\n"
+
+
+def settle_one(sizes, cond):
+    """Settling time (ns, the slower edge) of one design at one condition; NaN if not measured."""
+    sz = as_sizes(sizes)
+    with tempfile.TemporaryDirectory(prefix="opamp_") as tmp:
+        _ngspice(settling_netlist(sz, cond, tmp), tmp)
+        path = os.path.join(tmp, "settle.txt")
+        d = np.loadtxt(path, ndmin=2) if os.path.exists(path) else np.zeros((0, 2))
+    if len(d) < 4 or not np.isfinite(d).all():
+        return np.nan
+    return float(np.maximum(*settling_from_tran(d[:, 0], d[:, 1])))     # NaN if either edge is
+
+
+def measure_settling(sizes, conditions):
+    """Settling time (ns) of one design at every condition, in order. One short extra ngspice run
+    per condition. For reports only: never part of simulate(), a sheet or a verdict."""
+    ensure_models()
+    with ThreadPoolExecutor(min(len(conditions), os.cpu_count() or 2)) as ex:
+        return list(ex.map(lambda c: settle_one(sizes, c), conditions))
 
 
 def simulate_legacy(X, workers=None):

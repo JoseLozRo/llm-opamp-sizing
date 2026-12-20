@@ -4,14 +4,23 @@ Run all:   python3 -m unittest -v tests.test_sim
 The simulator tests need ngspice and the SKY130 models (see SETUP.md); the whole file
 takes about a minute on a 16-core machine.
 """
+import hashlib
+import os
+import tempfile
 import unittest
 import warnings
+from unittest import mock
 
 import numpy as np
 
 from sim import ngspice_sim as ns
 from spec.check_spec import check_spec, load_spec
 
+# easy seed 7 and medium seed 1 of the paid Phase 4 runs
+EASY7 = dict(gmid_in=18.98, L_in=1.257, gmid_mir=10.13, L_mir=1.679, gmid_tail=12.5, L_tail=1.409, gmid_6=15.31,
+             L_6=0.6, Itail=13.52, ratio=2.706, Cc=1.972, Rz=10.5)
+MEDIUM1 = dict(gmid_in=17.16, L_in=1.643, gmid_mir=12.25, L_mir=0.562, gmid_tail=18.85, L_tail=0.335, gmid_6=14.36,
+               L_6=0.8, Itail=15.48, ratio=2.134, Cc=0.8, Rz=9.847)
 KNOWN = [3.27, 0.429, 17.3, 55.4, 0.633]          # the Phase 0 design
 K_B, T_K = 1.380649e-23, 300.15
 
@@ -142,7 +151,142 @@ class TestHelpers(unittest.TestCase):
         self.assertIn("no UGF", reasons[0])
 
 
+class TestSettlingFromTran(unittest.TestCase):
+    """Known curves around 0.9 V: up at 0.1 us, down at 2.1 us, 1 ns input edges."""
+    t = np.arange(0, 4.1e-6 + 1e-12, 0.25e-9)
+
+    def curve(self, up, down=None):
+        """up / down: normalized response (0 -> 1) as a function of the time since the edge."""
+        a, b = self.t - 0.1e-6, self.t - 2.1e-6
+        y = np.where(a > 0, up(np.maximum(a, 0)), 0) - np.where(b > 0, (down or up)(np.maximum(b, 0)), 0)
+        return 0.895 + 0.01 * y
+
+    def settle(self, *a):
+        return ns.settling_from_tran(self.t, self.curve(*a))
+
+    def test_exponential(self):      # e^(-t/tau) = 2% at tau ln 50; time counts from the middle of the edge
+        for tau in (10e-9, 100e-9):
+            for x in self.settle(lambda t: 1 - np.exp(-t / tau)):
+                self.assertAlmostEqual(x, tau * 1e9 * np.log(50) - 0.5, delta=0.05)
+
+    def test_ringing_counts_the_last_time_it_leaves_the_band(self):
+        f = lambda t: 1 - np.exp(-t / 50e-9) * np.cos(2 * np.pi * 20e6 * t)
+        x = np.arange(0, 1e-6, 1e-11)
+        last = x[np.abs(f(x) - 1) > 0.02][-1] * 1e9 - 0.5
+        first = x[np.abs(f(x) - 1) <= 0.02][0] * 1e9
+        self.assertGreater(last, 5 * first)          # it enters the band long before it settles
+        for v in self.settle(f):
+            self.assertAlmostEqual(v, last, delta=0.3)
+
+    def test_edges_are_separate(self):
+        up, down = self.settle(lambda t: 1 - np.exp(-t / 10e-9), lambda t: 1 - np.exp(-t / 30e-9))
+        self.assertAlmostEqual(down / up, 3, delta=0.05)
+
+    def test_never_settling_is_missing(self):
+        ring = lambda t: 1 - 0.3 * np.cos(2 * np.pi * 15.3e6 * t)     # doesn't cancel between the edges
+        slow = lambda t: 1 - np.exp(-t / 3e-6)
+        stuck = lambda t: 0.1 * (1 - np.exp(-t / 10e-9))
+        for f in (ring, slow, stuck):
+            self.assertTrue(np.isnan(self.settle(f)).all())
+        good = lambda t: 1 - np.exp(-t / 10e-9)
+        up, down = self.settle(good, ring)
+        self.assertTrue(np.isfinite(up) and np.isnan(down))
+        jump = np.where(self.t < 0.1e-6 - 1e-12, 0.895, 0.905)         # no point recorded on the edge
+        self.assertTrue(np.isnan(ns.settling_from_tran(self.t, jump)[0]))
+
+    def test_a_transient_that_stopped_early_is_missing(self):
+        v, n = self.curve(lambda t: 1 - np.exp(-t / 10e-9)), np.searchsorted(self.t, 3e-6)
+        up, down = ns.settling_from_tran(self.t[:n], v[:n])
+        self.assertTrue(np.isfinite(up) and np.isnan(down))
+
+    def test_slower_edge_wins_and_a_missing_edge_is_never_hidden(self):
+        for edges, want in (((20.0, 30.0), 30.0), ((30.0, 20.0), 30.0), ((np.nan, 20.0), np.nan), ((20.0, np.nan), np.nan)):
+            with mock.patch.object(ns, "settling_from_tran", return_value=edges), \
+                 mock.patch.object(ns, "_ngspice", lambda net, tmp: np.savetxt(os.path.join(tmp, "settle.txt"), np.ones((9, 2)))):
+                np.testing.assert_equal(ns.settle_one(KNOWN, ns.NOMINAL), want)
+        with mock.patch.object(ns, "_ngspice", lambda net, tmp: ("", True)):      # no output file
+            self.assertTrue(np.isnan(ns.settle_one(KNOWN, ns.NOMINAL)))
+
+
+class TestNetlistUnchanged(unittest.TestCase):
+    def test_only_one_measure_line_was_added(self):
+        """Hashes of the netlists before gain x frequency was added (commit 367241e)."""
+        v2 = dict(gmid_in=17.0, L_in=0.6, gmid_mir=14.0, L_mir=0.3, gmid_tail=17.0, L_tail=1.3, gmid_6=12.0, L_6=0.4,
+                  Itail=18.0, ratio=3.0, Cc=2.0, Rz=8.0)
+        for s, want in ((KNOWN, "7153652caed60ec2"), (v2, "7cacdacc24832b76")):
+            net = ns.build_netlist(ns.as_sizes(s), dict(ns.NOMINAL), ns.ANALYSES, "DATA").replace(ns.MODEL_DIR, "MODELS")
+            self.assertEqual(net.count(ns.GAIN_FREQ_MEAS + "\n"), 1)
+            net = net.replace(ns.GAIN_FREQ_MEAS + "\n", "")
+            self.assertEqual(hashlib.sha256(net.encode()).hexdigest()[:16], want)
+
+
 # --------------------------------------------------------------------------- simulator
+class TestGainFreqCrossings(unittest.TestCase):
+    """The simulator's own measure line, in ngspice, on simple circuits with a known gain curve."""
+
+    def measure(self, dc_gain, *stages):
+        """dc_gain, then buffered stages: ("rc", f0) or ("lc", f0, Q), a resonance of height Q."""
+        L, n = [f"e0 n0 0 in 0 {dc_gain}", "vin in 0 dc 0 ac 1"], 0
+        for kind, f0, *q in stages:
+            w = 2 * np.pi * f0
+            if kind == "rc":
+                L += [f"r{n} n{n} m{n} 1k", f"c{n} m{n} 0 {1 / (w * 1e3):.8g}"]
+            else:                                    # series R-L, then C: Q = w L / R
+                L += [f"r{n} n{n} x{n} 1", f"l{n} x{n} m{n} {q[0] / w:.8g}", f"c{n} m{n} 0 {1 / (w * q[0]):.8g}"]
+            L.append(f"e{n + 1} n{n + 1} 0 m{n} 0 1")
+            n += 1
+        net = "\n".join(["* gain curve", *L, ".control", "ac dec 30 1 10G", f"let mag = vdb(n{n})",
+                         "meas ac gain find mag at=1", ns.GAIN_FREQ_MEAS, ".endc", ".end"]) + "\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            out, _ = ns._ngspice(net, tmp)
+        gain = ns._grab(out, "gain")
+        self.assertAlmostEqual(gain, 20 * np.log10(dc_gain), delta=0.01)
+        return ns.gain_freq(out, gain), ns._grab(out, "fgf")
+
+    def test_one_crossing(self):                     # gain 1000, pole at 10 kHz: 10 MHz
+        self.assertAlmostEqual(self.measure(1000, ("rc", 1e4))[0], 10.0, delta=0.02)
+
+    def test_several_crossings_use_the_first_fall(self):
+        # falls through 20 dB at 1 MHz, then a resonance at 3 MHz lifts it above 20 dB again
+        got, _ = self.measure(1000, ("rc", 1e4), ("lc", 3e6, 30))
+        x = np.linspace(0.9e6, 1.5e6, 60001)
+        g = 1000 / np.hypot(1, x / 1e4) / np.hypot(1 - (x / 3e6) ** 2, x / 3e6 / 30)
+        self.assertGreater(1000 / 300 * 30, 10 * 1.5)                  # the peak does pass 20 dB
+        self.assertAlmostEqual(got, 10 * x[np.argmax(g < 10)] / 1e6, delta=0.05)
+
+    def test_gain_below_20_db_is_missing_even_with_a_peak_above(self):
+        got, fall = self.measure(5, ("lc", 1e6, 20))                   # 14 dB, peaks at 40 dB
+        self.assertTrue(np.isfinite(fall))                             # ngspice does find a fall
+        self.assertTrue(np.isnan(got))
+        self.assertTrue(np.isnan(self.measure(5, ("rc", 1e4))[0]))     # never above 20 dB
+
+    def test_gain_that_never_falls_to_20_db_is_missing(self):
+        self.assertTrue(np.isnan(self.measure(1000, ("rc", 1e12))[0]))
+
+    def test_a_missing_value_changes_no_status(self):
+        self.assertTrue(np.isnan(ns.gain_freq("fgf = 1e6", np.nan)))
+        op = {d: {p: np.nan for p in ns.OP_PARAMS} for d in ns.DEVICES}
+        r = {"power_uW": 100.0, "vout_dc_V": 0.9, "gain_dB": 15.0, "gbw_MHz": 30.0, "pm_deg": 70.0,
+             "gain_freq_MHz": np.nan, "op": op}
+        self.assertEqual(ns.diagnose(r, "", ("ac",), 1.8)[0], "ok")
+
+
+class TestReportColumnsOnRealDesigns(unittest.TestCase):
+    def test_rz_stretches_the_unity_gain_frequency_only(self):
+        for rz, ugf, settle in ((0.0, 9.66, 57.3), (10.5, 33.2, 98.1)):
+            k = {**EASY7, "Rz": rz}
+            r = ns.run_one(k, analyses=("ac",))
+            self.assertTrue(ratio_ok(r["gbw_MHz"], ugf, 0.02))
+            self.assertTrue(ratio_ok(r["gain_freq_MHz"], 9.84, 0.02))
+            self.assertTrue(ratio_ok(r["gain_freq_MHz"], r["op"]["m1"]["gm"] / (2 * np.pi * k["Cc"] * 1e-12) / 1e6, 0.05))
+            self.assertAlmostEqual(ns.measure_settling(k, [ns.NOMINAL])[0], settle, delta=1.0)
+
+    def test_paid_medium_seed_1(self):
+        g = [r["gain_freq_MHz"] for r in ns.simulate(MEDIUM1, ns.pvt_grid(), analyses=("ac",))]
+        self.assertAlmostEqual(min(g), 18.2, delta=0.1)
+        self.assertEqual(sum(x > 20 for x in g), 30)
+
+
 class TestPhase0Regression(unittest.TestCase):
     def test_known_point_matches_cloud_run(self):
         from ngspice_sim import simulate           # the old interface still works

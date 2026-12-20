@@ -183,5 +183,17 @@ Details in `PLAN_PHASE4.md` 5.2.
 **Caveat on GBW:** the recorded GBW is the unity-gain frequency, which a large Rz can stretch without
 making the amplifier faster. 9 of the 10 Sonnet easy PASSes meet the 20 MHz limit only this way: their
 gain x frequency (at 20 dB gain) is 7–16 MHz. On medium, 6 of 7 PASS designs stay above 20 MHz at all 45
-conditions, and one falls to 18.2 MHz. Every Phase 5 result will also report gain x frequency and
+conditions, and one falls to 18.2 MHz. Every Phase 5 result also reports gain x frequency and
 settling time, and the hard sheet will use the true gain-bandwidth as its limit.
+
+### Two extra columns in every run's report
+
+Worst case over the sheet's conditions, in `report_columns` of `summary.json`. They are measured after
+the verdict, no method sees them, and they can't change it.
+
+- **Gain x frequency** (`gain_freq_MHz`): 10 x the frequency where the gain falls to 20 dB.
+- **Settling time** (`settling_ns`): to within 2% of the final level, unity-gain buffer, 2 pF load.
+  **This is small-signal settling: the output steps by only 10 mV.** It says nothing about large steps;
+  large-signal speed is covered by the slew rate (0.6 V step).
+  It can jump by several ns when a small overshoot just crosses the 2% line, so small differences
+  between designs mean little.

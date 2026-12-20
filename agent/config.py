@@ -21,3 +21,4 @@ DEFAULT_BUDGET = {"sims": 900, "rounds": 10, "full_checks": 8}
 N_CANDIDATES = 5000                  # screened per round at the hard conditions
 N_SECOND = 300                       # the best of them, screened at all the sheet's conditions
 MAX_SUGGEST = 8
+MAX_SETTLED = 8                      # designs whose settling is measured after the verdict

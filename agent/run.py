@@ -11,6 +11,7 @@ Out: results/phase4/agent/<sheet>_seed<N>_<paid|fake>_<time>/{summary.json, log.
 """
 import argparse
 import json
+import math
 import os
 import sys
 import time
@@ -19,6 +20,7 @@ from agent import config as cfg
 from agent.llm import ClaudeLLM, CostCap, CostMeter, LLMError, ask, check_paid_allowed
 from agent.suggest import BOX, GRID, KNOBS, Suggester
 from agent.tools import Session, ToolError, schemas
+from sim import ngspice_sim as ns
 from spec.check_spec import cond_str
 from spec.screening import screening_limits
 
@@ -174,6 +176,39 @@ def finish(session, why, log=lambda e: None):
     return out
 
 
+def worst_of(values, pick):
+    """Worst case of {condition number: value}. Any missing condition leaves the worst unknown."""
+    good = {c: v for c, v in values.items() if v is not None and math.isfinite(v)}
+    out = {"worst": None, "at": None, "measured": f"{len(good)} of {len(values)}"}
+    if values and len(good) == len(values):
+        at = pick(good, key=good.get)
+        out.update(worst=float(f"{good[at]:.4g}"), at=at)
+    return out
+
+
+def report_columns(session, best, settle=ns.measure_settling):
+    """Two numbers for the Phase 5 table, measured after the verdict (PLAN_PHASE4.md 7.1): true gain x
+    frequency and small-signal settling time, for the reported design and every design with a PASS
+    (at most MAX_SETTLED, lowest power first). No method sees them and they can't change the verdict."""
+    s = session
+    power = lambda i: s.report(i)["specs"]["power_uW"]["worst"]["value"]
+    passing = sorted((i for i in s.designs if s.designs[i]["results"] and s.report(i)["verdict"] == "PASS"), key=power)
+    order = ([best] if best is not None else []) + [i for i in passing if i != best]
+    out = {"pass_designs": len(passing), "report_sims": 0, "designs": []}
+    for i in order[:cfg.MAX_SETTLED]:
+        d = s.designs[i]
+        row = {"design_id": i, "reported": i == best, "verdict": s.report(i)["verdict"], "knobs": d["sizes"],
+               "gain_freq_MHz": worst_of({c: d["results"].get(c, {}).get("gain_freq_MHz") for c in s.every}, min)}
+        out["report_sims"] += len(s.every)                       # counted even if ngspice fails
+        try:
+            t = settle(d["sizes"], [GRID[c] for c in s.every])
+        except Exception as e:                                   # a report column must never cost the run its result
+            t, row["settling_error"] = [None] * len(s.every), type(e).__name__
+        row["settling_ns"] = worst_of(dict(zip(s.every, t)), max)
+        out["designs"].append(row)
+    return out
+
+
 def parse(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--sheet", default="medium")
@@ -212,8 +247,13 @@ def main():
         session = Session(a.sheet, Suggester(a.sheet, seed=a.seed), lambda: deadline - time.time())
         why, replies, no_reason = run(llm, session, meter, log=log, deadline=deadline)
         out = finish(session, why, log)
+        wall = time.time() - start
+        columns = report_columns(session, out["best_design"])    # the verdict above is final
+        columns["wall_s"] = round(time.time() - start - wall, 1)
+        log({"event": "report_columns", **columns})
     out.update(sheet=a.sheet, seed=a.seed, paid=a.paid, model=a.model if a.paid else "scripted", replies=replies,
-               replies_without_reason=no_reason, usd=meter.spent if a.paid else 0.0, calls=meter.calls, wall_s=time.time() - start)
+               replies_without_reason=no_reason, usd=meter.spent if a.paid else 0.0, calls=meter.calls, wall_s=wall,
+               report_columns=columns)
     if not a.paid:
         out["note"] = "scripted stand-in: token counts are estimates from text length, nothing was paid"
         out["estimated_usd_of_these_tokens"] = meter.spent

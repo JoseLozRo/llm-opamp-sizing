@@ -629,11 +629,32 @@ above 20 MHz at all 45 conditions; paid seed 1 falls to 18.2 MHz (30 of 45 above
 - The medium limit stays as it is for Phase 5.
 - Two columns are **required in every Phase 5 result**, as worst case over the sheet's conditions:
   true gain x frequency, taken where the gain is 20 dB, and settling time (to 2%, 10 mV step, unity
-  gain buffer, 2 pF). Not built into the simulator yet.
+  gain buffer, 2 pF). Built 2026-12-20, see 7.1.
 - The hard sheet will use the true gain-bandwidth as its limit.
 
 Runs without a PASS are reported as such, never dropped. The surrogate's one-time offline cost
 (14,860 simulations, plus 1,350 for checks) is shown next to the per-run cost.
+
+### 7.1 The two report columns (approved by Jose, 2026-12-20)
+**Gain x frequency** (`gain_freq_MHz`): 10 x the frequency where the gain falls to 20 dB, from the AC sweep
+every simulation already runs. No extra simulation. Worst case = lowest.
+- If the gain crosses 20 dB more than once (peaking), the first fall counts: the lowest value.
+- Missing if the gain is not above 20 dB at 1 Hz, or never falls to 20 dB. This changes no status.
+
+**Settling time** (`settling_ns`): unity-gain buffer, 2 pF, 10 mV step up and down. From the middle of the
+input edge until the output last leaves +-2% of the step around its real final level. Slower edge, worst
+case = highest. Small-signal only; large-signal speed is covered by slew.
+- Missing if an edge is too small, cut short or never settles. If any condition is missing, no worst case
+  is given, only how many conditions were measured.
+- One extra ngspice run per condition, about 12 s for 45 (the sheet's own 45-condition check takes 15 s).
+  It is a run of its own because it needs tighter solver settings (0.5 ns step, reltol 1e-5) and because a
+  4th op-amp in the main netlist would change slew slightly (up to 0.0003%).
+
+**In the report.** After the verdict is decided and logged, the program measures the reported design and
+every other design with a PASS, at most 8, lowest power first. These "report simulations" (45 per
+design on medium) follow the same rule for every method, don't count against the 900, and are shown
+separately, like their time. No method sees
+either number. Sheets, `check_spec`, data and model are unchanged.
 
 ## Order
 1. v2 netlist, lookup tables, v1 regression. **Stop.**
