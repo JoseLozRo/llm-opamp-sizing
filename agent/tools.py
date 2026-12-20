@@ -67,7 +67,7 @@ def schemas():
 class Session:
     """Everything one run knows: simulated designs, counters, limits."""
 
-    def __init__(self, sheet, suggester, time_left, simulate=ns.simulate, budget=None, uses_surrogate=True):
+    def __init__(self, sheet, suggester, time_left, simulate=ns.simulate, budget=None, uses_surrogate=True, keep_going=False):
         self.sheet, self.spec = sheet, load_spec(sheet)
         self.every, self.hard = sheet_conditions(sheet)
         self.screened = len(self.hard) < len(self.every)       # the easy sheet has one condition: no screen
@@ -81,6 +81,11 @@ class Session:
         self.sims = self.rounds = self.full_checks = 0
         self.passed = None                                       # first design with a real PASS
         self.sims_at_pass = None
+        self.keep_going = keep_going                             # True: after a PASS, go on to lower the power
+        self.passes = []                                         # every PASS in order: design, power, counters
+        self.refused = {"cannot_beat_the_best_pass": 0, "pre_check_power_too_high": 0, "no_full_checks_left": 0}
+        self.precheck = [c for c in self.every if tuple(GRID[c][x] for x in ("corner", "temp", "vdd")) in cfg.PRECHECK]
+        self.precheck_sims = 0
         self.different = []                                      # positions of the designs that count as evidence
         self.counted_rounds = 0
         self._at_last_round = 0                                  # len(self.different) at the previous round
@@ -130,9 +135,37 @@ class Session:
         for c, r in zip(todo, self._simulate(d["sizes"], [GRID[c] for c in todo], analyses=self.analyses)):
             d["results"][c] = r
             self._new.append(r)
-        if self.passed is None and self.report(i)["verdict"] == "PASS":
-            self.passed, self.sims_at_pass = i, self.sims
+        if all(p["design_id"] != i for p in self.passes) and self.report(i)["verdict"] == "PASS":
+            if self.passed is None:
+                self.passed, self.sims_at_pass = i, self.sims
+            self.passes.append({"design_id": i, "power_uW": self.power(i), "sims": self.sims, "rounds": self.rounds,
+                                "full_checks": self.full_checks + (self.screened and not d["full"])})
         return len(todo)
+
+    def power(self, i):
+        """Highest simulated power of design i, uW."""
+        return max(r["power_uW"] for r in self.designs[i]["results"].values())
+
+    def best_pass(self):
+        """The PASS to report: the lowest worst-case power in a run that goes on, else the only one."""
+        return min(self.passes, key=lambda p: p["power_uW"]) if self.passes else None
+
+    def _pre_check(self, i, rest):
+        """Before a full check in a run that already has a PASS: the conditions with the highest power first.
+        They count as simulations. None if there is nothing to check or no room for the full check anyway."""
+        todo = [c for c in self.precheck if c not in self.designs[i]["results"]]
+        if not (self.keep_going and self.passes and todo) or self.designs[i]["full"] or len(set(rest) | set(todo)) > self.sims_left():
+            return None
+        ran = self._run(i, todo)
+        self.precheck_sims += ran
+        return {"ran": ran, "too_high": self.power(i) >= self.best_pass()["power_uW"]}
+
+    def _goal(self):
+        """What the tool replies add once a run that goes on has a PASS."""
+        if not self.keep_going or not self.passes:
+            return {}
+        b = self.best_pass()
+        return {"best_pass": {"design_id": b["design_id"], "worst_power_uW": round(b["power_uW"], 2)}}
 
     # ---- judging, always on stored real results
     def report(self, i):
@@ -208,10 +241,21 @@ class Session:
         rest = [c for c in conds if c not in d["results"]]
         if rest and not ok:
             note = "other conditions not run: the design does not pass the screen"
+        elif rest and self.keep_going and self.passes and self.power(i) >= self.best_pass()["power_uW"]:
+            self.refused["cannot_beat_the_best_pass"] += 1       # power at 45 conditions is never below that at 5
+            note = "other conditions not run: the power at the screening conditions is not below the best PASS (no full check used)"
         elif rest:
             if not d["full"] and self.full_checks >= self.budget["full_checks"]:
+                self.refused["no_full_checks_left"] += 1
                 note = "other conditions not run: no full checks left"
+            elif (pre := self._pre_check(i, rest)) and pre["too_high"]:
+                ran += pre["ran"]
+                self.refused["pre_check_power_too_high"] += 1
+                note = ("other conditions not run: a pre-check at the 2 conditions with the highest power shows this design "
+                        "can't beat the best PASS (no full check used)")
             else:
+                ran += pre["ran"] if pre else 0
+                rest = [c for c in rest if c not in d["results"]]
                 try:
                     ran += self._run(i, rest)
                     self.full_checks += not d["full"]
@@ -226,7 +270,7 @@ class Session:
         out.update({k: v for k, v in (("note", note), ("broken", trouble[:2]), ("not_saturated", unsat)) if v})
         if not d["counted"]:
             out["not_counted_as_evidence"] = "too close to a design already counted, or a condition could not be measured"
-        out.update(left=self.left(), cannot_meet_evidence=self.evidence())
+        out.update(left=self.left(), **(self._goal() or {"cannot_meet_evidence": self.evidence()}))
         return out
 
     def check(self, args):
@@ -261,20 +305,27 @@ class Session:
             raise ToolError("too little time left for a surrogate round")
         self.rounds += 1
         learned, self._new = self.suggester.update(self._new), []
+        beat = self.best_pass()["power_uW"] if self._goal() else None
+        near = [p["design_id"] for p in sorted(self.passes, key=lambda p: p["power_uW"])] if beat else \
+            [i for i in self.ranked()[:3] if self.score(i) > -math.inf]
         picks = self.suggester.suggest(n, [d["sizes"] for d in self.designs.values()],
-                                       [self.designs[i]["sizes"] for i in self.ranked()[:3] if self.score(i) > -math.inf],
-                                       bounds["low"], bounds["high"])
+                                       [self.designs[i]["sizes"] for i in near[:3]],
+                                       bounds["low"], bounds["high"], **({"beat": beat} if beat else {}))
         if not picks:
             raise ToolError("no buildable design found inside these bounds (the round is used)")
         if not self.counted_rounds or len(self.different) - self._at_last_round >= cfg.NEW_PER_ROUND:
             self.counted_rounds += 1
         self._at_last_round = len(self.different)
         lim = {l["key"]: l["limit"] for l in screening_limits(self.sheet, predicted=True)}
+        if beat:
+            lim["power_uW"] = beat
+        extra = lambda p: {"pessimistic_power_uW": round(p["pessimistic_power"], 1),
+                           "predicted_to_beat_best_pass": p["beats_best_pass"]} if beat else {}
         return {"kind": "PREDICTION, not a result", "rows_learned": learned,
                 "limits_used": {k: round(v, 2) for k, v in lim.items()},
                 "candidates": [{"knobs": p["sizes"], "predicted_margin_pct": round(100 * p["score"], 1),
-                                "predicted_worst": {k: {"value": float(f"{v:.4g}"), "at": c} for k, (v, _, c) in p["worst"].items()}}
-                               for p in picks], "left": self.left(), "cannot_meet_evidence": self.evidence()}
+                                "predicted_worst": {k: {"value": float(f"{v:.4g}"), "at": c} for k, (v, _, c) in p["worst"].items()}, **extra(p)}
+                               for p in picks], "left": self.left(), **(self._goal() or {"cannot_meet_evidence": self.evidence()})}
 
     def history(self, args):
         _only(args, ["n"])
@@ -286,13 +337,13 @@ class Session:
                         "passes_screen": self.screen_ok(i), "verdict": self.report(i)["verdict"],
                         "tightest": {k: w[k] for k in tight}})
         return {"designs_tried": len(self.designs), "best": out, "left": self.left(),
-                "cannot_meet_evidence": self.evidence()}
+                **(self._goal() or {"cannot_meet_evidence": self.evidence()})}
 
     # ---- end of the run
     def closing(self):
         """The best design with all the sheet's conditions simulated, using the reserved simulations."""
         if self.passed is not None:
-            return self.passed
+            return self.best_pass()["design_id"] if self.keep_going else self.passed
         ranked = self.ranked()
         if not ranked:
             return None

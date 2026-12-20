@@ -10,6 +10,7 @@ EFFORT = "medium"
 COUNT_SLACK = 1.05                   # the token count before a call is an estimate
 
 MAX_COST_USD = 1.00
+MAX_COST_CONTINUE_USD = 2.00         # paid runs with --continue only (Jose, 2026-12-20)
 MAX_TIME_S = 3600
 LAST_ROUND_S = 600                   # no new surrogate round when less than this is left
 CLOSING_S = 180                      # kept free for the closing report
@@ -22,6 +23,13 @@ N_CANDIDATES = 5000                  # screened per round at the hard conditions
 N_SECOND = 300                       # the best of them, screened at all the sheet's conditions
 N_OPTIMISTIC = 2000                  # designs per step of the final test's search
 MAX_SUGGEST = 8
+
+# runs that continue after the first PASS (--continue; PLAN_PHASE4.md 7.3)
+PESSIMIST_SD = 1.0                   # suggestions are ranked by predicted power + 1 sd, as in Phase 3
+PRECHECK = (("fs", 125.0, 1.89), ("sf", -40.0, 1.89))   # highest power outside the 5 screening conditions
+SCRIPT_PER_ROUND = 8                 # designs per round of the scripted baseline, fixed before any benchmark
+CHECKPOINTS = {"easy": (15, 30, 45, 54)}        # simulations at which the best power so far is reported
+DEFAULT_CHECKPOINTS = (200, 400, 600, 830)
 
 # evidence for CANNOT MEET (PLAN_PHASE4.md 7, approved by Jose 2026-12-19, details 2026-12-20)
 EVIDENCE_DESIGNS = 20                # different designs simulated at the screening conditions

@@ -191,7 +191,8 @@ settling time, and the hard sheet will use the true gain-bandwidth as its limit.
 ### Two extra columns in every run's report
 
 Worst case over the sheet's conditions, in `report_columns` of `summary.json`. They are measured after
-the verdict, no method sees them, and they can't change it. The summary is saved first, with
+the verdict, no method sees them, and they can't change it. The design's margins are listed next to them:
+low-power designs sit close to the limits. The summary is saved first, with
 `report_columns` set to `"pending"`; if the program is stopped during the measurement, it stays so.
 
 - **Gain x frequency** (`gain_freq_MHz`): 10 x the frequency where the gain falls to 20 dB.

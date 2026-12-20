@@ -16,7 +16,7 @@ from agent import config as cfg
 from agent import llm, suggest
 from agent.fake import ScriptedLLM
 from agent import run as run_module
-from agent.run import SYSTEM, finish, first_message, nudge, parse, report_columns, run
+from agent.run import SYSTEM, finish, first_message, nudge, parse, report_columns, result_text, run, system_prompt
 from agent.tools import KNOBS, Session, ToolError, schemas
 from spec.check_spec import load_spec
 
@@ -51,12 +51,15 @@ class FakeSuggester:
         self.learned += len(results)
         return len(results)
 
-    def suggest(self, n, tried, best, low, high):
+    def suggest(self, n, tried, best, low, high, beat=None):
+        self.beat, self.centres = beat, best
         out = []
         for _ in range(n):
             self.n += 1
             out.append({"sizes": {**KNOB, "Rz": round(0.1 * self.n, 4)}, "score": 0.1,
                         "worst": {k: (v, 0.1, 0) for k, v in GOOD.items()}})
+            if beat:
+                out[-1].update(pessimistic_power=beat - 5, beats_best_pass=True)
         return out
 
     def optimistic(self, n, tried, best):
@@ -529,6 +532,253 @@ class TestCannotMeet(unittest.TestCase):
             self.assertEqual(finish(s, "the agent stopped")["verdict"], "NOT FOUND")
 
 
+def by_rz(extra=0.0):
+    """Power = 100 uW + 10 x Rz at the screening conditions, and `extra` more elsewhere. Every other spec passes."""
+    return lambda d, c: {"power_uW": 100.0 + 10 * d["Rz"] + (0 if c in HARD else extra)}
+
+
+class TestContinue(unittest.TestCase):
+    """PLAN_PHASE4.md 7.3: the run goes on after its first PASS, to lower the worst-case power."""
+
+    def going(self, change=None, sheet="medium", **kw):
+        s, sim = session(change or by_rz(), sheet=sheet, **kw)
+        s.keep_going = True
+        return s, sim
+
+    def go(self, s, *steps, **kw):
+        meter = llm.CostMeter(cfg.MODEL)
+        script = Script(*steps, **kw)
+        why, _, _ = run(script, s, meter)
+        return finish(s, why), why, script
+
+    full = staticmethod(lambda **k: [("simulate", call(conditions=EVERY, **k))])
+
+    def test_without_the_option_the_first_pass_ends_the_run(self):
+        s, sim = session(by_rz())
+        out, why, script = self.go(s, self.full(Rz=8.0), self.full(Rz=1.0))
+        self.assertEqual((why, script.n, s.sims, out["knobs"]["Rz"]), ("pass", 1, 45, 8.0))
+        for k in ("goal", "passes", "best_power_after_sims"):
+            self.assertNotIn(k, out)
+        self.assertEqual(system_prompt(s), SYSTEM)
+        self.assertFalse(parse(["--fake"]).keep_going)
+
+    def test_the_lowest_power_pass_is_reported_not_the_first_or_last(self):
+        s, _ = self.going(by_rz(extra=8.0))
+        out, why, _ = self.go(s, self.full(Rz=8.0), self.full(Rz=2.0), self.full(Rz=2.5))      # 2.5: 125 < 128, but 133 in the end
+        self.assertEqual((len(out["passes"]), out["full_check_use"]["refused"]["pre_check_power_too_high"]), (2, 1))
+        with mock.patch.object(cfg, "PRECHECK", ()):                      # a worse PASS can still slip through elsewhere
+            s, _ = self.going(by_rz(extra=8.0))
+            out, why, _ = self.go(s, self.full(Rz=8.0), self.full(Rz=2.0), self.full(Rz=2.5))
+        self.assertEqual((out["verdict"], why, out["knobs"]["Rz"]), ("PASS", "the agent stopped", 2.0))
+        self.assertEqual([(p["power_uW"], p["sims"], p["best_so_far"]) for p in out["passes"]],
+                         [(188.0, 45, True), (128.0, 90, True), (133.0, 135, False)])
+        self.assertEqual((out["first_pass"]["sims"], out["sims_at_pass"]), (45, 45))
+        self.assertEqual(out["best_power_after_sims"], {"200": 128.0, "400": 128.0, "600": 128.0, "830": 128.0})
+        self.assertTrue(all(p["usd"] > 0 and p["minutes"] >= 0 for p in out["passes"]))
+        self.assertLess(out["passes"][0]["usd"], out["passes"][1]["usd"])
+        json.dumps(out, allow_nan=False)
+
+    def test_progress_marks_show_only_what_was_known_then(self):
+        s, _ = self.going()
+        steps = [self.full(Rz=8.0)] + [[("simulate", call(Rz=9.0 + 0.01 * j))] for j in range(40)] + [self.full(Rz=1.0)]
+        out, _, _ = self.go(s, *steps, tokens=10, output=1)
+        self.assertEqual(out["best_power_after_sims"], {"200": 180.0, "400": 110.0, "600": 110.0, "830": 110.0})
+        s, _ = self.going(lambda d, c: {"gain_dB": 50.0})
+        out, _, _ = self.go(s, [("simulate", call())])
+        self.assertEqual((out["verdict"], out["passes"], out["first_pass"], out["best_power_after_sims"]["830"]), ("NOT FOUND", [], None, None))
+
+    def test_a_hopeless_full_check_is_refused_and_free(self):
+        s, sim = self.going()
+        s.simulate(call(Rz=2.0, conditions=EVERY))
+        for rz in (2.1, 3.0):
+            out = s.simulate(call(Rz=rz, conditions=EVERY))
+            self.assertIn("not below the best PASS", out["note"])
+        self.assertEqual((s.full_checks, s.sims, out["ran"]), (1, 45 + 10, 5))
+        self.assertEqual(s.refused["cannot_beat_the_best_pass"], 2)
+        self.assertEqual(out["best_pass"], {"design_id": 1, "worst_power_uW": 120.0})
+        s.simulate(call(Rz=1.9, conditions=EVERY))
+        self.assertEqual((s.full_checks, s.best_pass()["design_id"]), (2, 4))
+        s, _ = session(by_rz())                                           # without the option nothing is refused
+        for rz in (2.0, 3.0):
+            s.simulate(call(Rz=rz, conditions=EVERY))
+        self.assertEqual((s.full_checks, s.refused["cannot_beat_the_best_pass"]), (2, 0))
+
+    def test_the_pre_check_refuses_before_a_full_check_is_used(self):
+        PRE = [suggest.GRID.index(dict(corner=c, temp=t, vdd=v)) for c, t, v in cfg.PRECHECK]
+        self.assertEqual(PRE, [35, 38])
+        high = lambda d, c: {"power_uW": 100.0 + 10 * d["Rz"] + (8 if c == 38 else 0)}       # highest at one pre-check condition
+        s, sim = self.going(high)
+        first = s.simulate(call(Rz=2.0, conditions=EVERY))
+        self.assertEqual((first["ran"], s.precheck_sims), (45, 0))        # no PASS to beat yet: no pre-check
+        n = len(sim.ran)
+        out = s.simulate(call(Rz=2.0 + 0.5 - 0.6, conditions=EVERY))      # 119 + 8 = 127 < 128: goes on
+        self.assertEqual((out["verdict"], out["ran"], sim.ran[n + 5:n + 7], s.full_checks), ("PASS", 45, PRE, 2))
+        s, sim = self.going(high)
+        s.simulate(call(Rz=2.0, conditions=EVERY))
+        s.simulate(call(Rz=1.5, conditions=EVERY))                        # best PASS 123
+        out = s.simulate(call(Rz=1.7, conditions=EVERY))                  # screening 117 < 123, pre-check 125 >= 123
+        self.assertIn("pre-check", out["note"])
+        self.assertEqual((out["ran"], s.sims, s.full_checks, s.refused["pre_check_power_too_high"], s.precheck_sims), (7, 97, 2, 1, 4))
+        again = s.simulate(call(Rz=1.7, conditions=EVERY))                # asked again: free, still refused
+        self.assertEqual((again["ran"], s.sims, s.full_checks), (0, 97, 2))
+
+    def test_the_pre_check_is_not_run_when_the_full_check_is_impossible(self):
+        s, sim = self.going()
+        for j in range(8):
+            s.simulate(call(Rz=round(12 - j, 1), conditions=EVERY))
+        n = s.sims
+        s.simulate(call(Rz=1.0, conditions=EVERY))                        # no full checks left
+        self.assertEqual(s.sims, n + 5)
+        s, sim = self.going()
+        s.simulate(call(Rz=8.0, conditions=EVERY))
+        s.budget = {**s.budget, "sims": s.sims + s.reserve + 5 + 39}      # one simulation too few for the 40
+        out = s.simulate(call(Rz=1.0, conditions=EVERY))
+        self.assertEqual((out["ran"], s.full_checks), (5, 1))
+        s, sim = session(by_rz(extra=8.0))                                # without --continue there is no pre-check
+        for rz in (2.0, 1.5):
+            s.simulate(call(Rz=rz, conditions=EVERY))
+        self.assertEqual((s.full_checks, s.precheck_sims), (2, 0))
+
+    def test_caps_hold_after_a_pass(self):
+        s, sim = self.going()
+        for j in range(10):
+            out = s.simulate(call(Rz=round(12 - j, 1), conditions=EVERY))
+        self.assertEqual((s.full_checks, len(s.passes), s.refused["no_full_checks_left"]), (8, 8, 2))
+        self.assertIn("no full checks left", out["note"])
+        with self.assertRaises(ToolError):
+            for j in range(400):
+                s.simulate(call(Rz=round(13 + 0.005 * j, 3)))
+        self.assertEqual((s.sims, len(sim.ran)), (830, 830))              # the 70 reserved ones stay reserved
+        out = finish(s, "simulation cap")
+        self.assertEqual((out["verdict"], s.sims, out["full_check_use"]["used"]), ("PASS", 830, 8))
+        s, _ = self.going()
+        s.simulate(call(conditions=EVERY))
+        for _ in range(10):
+            s.suggest({"n": 1})
+        with self.assertRaises(ToolError):
+            s.suggest({"n": 1})
+        s, _ = self.going()
+        why, _, _ = run(Script(self.full()), s, llm.CostMeter(cfg.MODEL), clock=lambda: 9e3 if s.passes else 0.0, deadline=3600.0)
+        self.assertEqual((why, finish(s, why)["verdict"]), ("time cap", "PASS"))
+        s, _ = self.going()
+        out, why, _ = self.go(s, self.full(), self.full(Rz=1.0), tokens=200_000)
+        self.assertEqual((why, out["verdict"]), ("cost cap", "PASS"))
+
+    def test_a_failed_full_check_is_counted(self):
+        s, _ = self.going(lambda d, c: {**by_rz()(d, c), **({"gain_dB": 60.0} if d["Rz"] == 1.0 and c == 44 else {})})
+        out, _, _ = self.go(s, self.full(Rz=2.0), self.full(Rz=1.0))
+        self.assertEqual((out["full_check_use"]["used"], out["full_check_use"]["failed"], out["knobs"]["Rz"]), (2, 1, 2.0))
+
+    def test_a_crash_after_a_pass_keeps_the_pass(self):
+        for e, want in ((RuntimeError("secret detail"), "error: RuntimeError"), (KeyboardInterrupt(), "stopped by the user")):
+            s, _ = self.going()
+            s.suggester.suggest = mock.Mock(side_effect=e)
+            out, why, _ = self.go(s, self.full(), [("surrogate_suggest", {"n": 1})])
+            self.assertEqual((why, out["verdict"], out["stopped_by"]), (want, "PASS", want))
+            for broken in (self.going(BAD_GAIN)[0], session()[0]):        # no PASS to save: as before
+                broken.suggester.suggest = mock.Mock(side_effect=e)
+                with self.assertRaises(type(e)):
+                    self.go(broken, [("surrogate_suggest", {"n": 1})])
+        s, _ = self.going()                                               # the API fails after the PASS
+        out, why, _ = self.go(s, self.full(), fail_at=2)
+        self.assertTrue(why.startswith("error"))
+        self.assertEqual(out["verdict"], "PASS")
+
+    def test_the_agent_is_told_the_goal(self):
+        s, _ = self.going()
+        text = system_prompt(s)
+        self.assertIn("A PASS does not end the run", text)
+        self.assertNotIn("The run ends by itself", text)
+        self.assertIn("$2.00 for your own tokens", first_message(s))
+        self.assertIn("$1.00 for your own tokens", first_message(session()[0]))
+        _, _, script = self.go(s, self.full(Rz=3.0), "I stop.")
+        self.assertIn("Best PASS so far: design 1, worst-case power 130.0 uW", json.loads(script.sent[2])[-1]["content"])
+        self.assertNotIn("NOT FOUND", script.sent[2].split("Best PASS so far")[1])
+
+    def test_suggestions_get_the_power_to_beat_and_the_cheapest_passes(self):
+        s, _ = self.going()
+        s.suggest({"n": 1})
+        self.assertIsNone(s.suggester.beat)
+        for rz in (5.0, 4.0, 3.0, 2.0):
+            s.simulate(call(Rz=rz, conditions=EVERY))
+        out = s.suggest({"n": 2})
+        self.assertEqual((s.suggester.beat, [d["Rz"] for d in s.suggester.centres]), (120.0, [2.0, 3.0, 4.0]))
+        self.assertEqual(out["limits_used"]["power_uW"], 120.0)
+        self.assertEqual((out["candidates"][0]["pessimistic_power_uW"], out["candidates"][0]["predicted_to_beat_best_pass"]), (115.0, True))
+
+    def test_the_script_uses_8_per_round_and_checks_the_cheapest_first(self):
+        s, _ = self.going()
+        why, _, _ = run(ScriptedLLM(per_round=cfg.SCRIPT_PER_ROUND, cheap_first=True), s, llm.CostMeter(cfg.MODEL, cap=float("inf")))
+        self.assertEqual(why, "the agent stopped")
+        self.assertEqual((cfg.SCRIPT_PER_ROUND, s.rounds, len(s.designs)), (8, 10, 80))
+        self.assertEqual((len(s.passes), s.full_checks), (1, 1))          # the cheapest first: the others can't beat it
+        self.assertEqual(ScriptedLLM().per_round, 4)                      # the Phase 4 setting, still the default
+
+    def test_the_free_script_is_not_stopped_by_money(self):
+        for args, capped in ((["--fake", "--continue"], None), (["--fake"], 1.0), (["--paid"], 1.0),
+                             (["--paid", "--continue"], 2.0)):
+            s, caps = session(by_rz())[0], []
+            def fake_run(llm_, session_, meter, **k):
+                caps.append(meter.cap)
+                session_.simulate(call(conditions=EVERY))
+                return "the agent stopped", 1, 0
+            with tempfile.TemporaryDirectory() as d, mock.patch.object(run_module, "OUT", d), \
+                    mock.patch.object(run_module, "check_paid_allowed"), mock.patch.object(run_module, "ClaudeLLM"), \
+                    mock.patch.object(run_module, "Suggester"), mock.patch.object(run_module, "Session", lambda *a: s), \
+                    mock.patch.object(run_module, "run", fake_run), mock.patch("builtins.print"), \
+                    mock.patch.object(run_module, "report_columns", lambda s, b: report_columns(s, b, settle=lambda k, c: [30.0] * 45)), \
+                    mock.patch("sys.argv", ["run", *args]):
+                run_module.main()
+                (folder,) = os.listdir(d)
+                self.assertEqual("_continue_" in folder, "--continue" in args)
+                with open(os.path.join(d, folder, "summary.json")) as f:
+                    got = json.load(f)
+            self.assertEqual(caps, [capped or float("inf")])
+            self.assertEqual("passes" in got, "--continue" in args)
+            if args == ["--fake", "--continue"]:
+                self.assertEqual((got["usd"], got["passes"][0]["usd"], got["first_pass"]["usd"]), (0.0, 0.0, 0.0))
+
+    def test_a_paid_run_stops_at_1_dollar_or_2_with_continue(self):
+        """The whole program with --paid, with and without --continue, and an LLM that never stops calling tools."""
+        self.assertEqual((cfg.MAX_COST_USD, cfg.MAX_COST_CONTINUE_USD), (1.00, 2.00))
+        for args in (["--paid", "--continue"], ["--paid"], ["--paid", "--model", "claude-haiku-5-5"],
+                     ["--paid", "--continue", "--model", "claude-haiku-5-5"]):
+            cap = 2.00 if "--continue" in args else 1.00
+            s, sent = session(by_rz() if "--continue" in args else BAD_GAIN)[0], []
+            class Endless(Script):
+                def send(self, *a):
+                    sent.append(1)
+                    self.steps = [[("simulate", call(conditions=EVERY))]]
+                    return super().send(*a)
+            paid = Endless(tokens=90_000 if "claude-haiku-5-5" in args else 20_000, output=3000)
+            with tempfile.TemporaryDirectory() as d, mock.patch.object(run_module, "OUT", d), \
+                    mock.patch.object(run_module, "check_paid_allowed"), mock.patch.object(run_module, "ClaudeLLM", lambda m: paid), \
+                    mock.patch.object(run_module, "Suggester"), mock.patch.object(run_module, "Session", lambda *a: s), \
+                    mock.patch.object(run_module, "report_columns", lambda s, b: {"designs": []}), mock.patch("builtins.print"), \
+                    mock.patch("sys.argv", ["run", *args]):
+                run_module.main()
+                with open(os.path.join(d, os.listdir(d)[0], "summary.json")) as f:
+                    got = json.load(f)
+            self.assertEqual(got["stopped_by"], "cost cap", args)
+            self.assertLessEqual(got["usd"], cap)
+            self.assertGreater(got["usd"], cap - 0.25)                          # it was the money that stopped it
+            self.assertEqual(len(sent), len(got["calls"]))
+            self.assertEqual(got["verdict"], "PASS" if "--continue" in args else "NOT FOUND")
+
+    def test_the_report_shows_margins_next_to_the_columns(self):
+        s, _ = self.going(lambda d, c: {**by_rz()(d, c), "swing_V": 1.206, "gain_freq_MHz": 19.0})
+        out, _, _ = self.go(s, self.full(Rz=2.0), self.full(Rz=1.0))
+        rep = report_columns(s, out["best_design"], settle=lambda k, conds: [31.5] * 45)
+        self.assertEqual([d["knobs"]["Rz"] for d in rep["designs"]], [1.0, 2.0])
+        d = rep["designs"][0]
+        self.assertEqual(list(d["margins"])[0], "swing_V")                # tightest first
+        self.assertEqual((d["margins"]["swing_V"]["margin_pct"], d["settling_ns"]["worst"], d["gain_freq_MHz"]["worst"]), (0.5, 31.5, 19.0))
+        text = result_text(s, rep)
+        for part in ("swing_V", "+0.5%", "31.5", "19.0", "power_uW"):
+            self.assertIn(part, text)
+        self.assertIn("no design", result_text(s, {"designs": []}))
+
+
 class StubModel:
     """GPs that always predict GOOD; CMRR is set by the test."""
 
@@ -572,6 +822,31 @@ class TestSuggester(unittest.TestCase):
         self.assertGreaterEqual(d.min(), 0.05)
         for p in out:
             self.assertIsNone(suggest.dv.reject_reason(p["sizes"]))
+
+    def test_after_a_pass_the_lowest_pessimistic_power_comes_first(self):
+        class Power:
+            """Mean power falls with Itail; the sd is large for small Cc, so the order by mean is different."""
+            def predict(self, X, return_std=False):
+                d = s.rows
+                mu = np.log10(60 + 3 * d["Itail"])
+                return (mu, np.where(d["Cc"] < 1.0, 0.3, 0.01)) if return_std else mu
+        s = suggest.Suggester("medium", StubModel(), n=300, n_second=100)
+        s.model.gps["power_uW"] = Power()
+        real = suggest.rows_of
+        def rows_of(designs, conds):
+            s.rows = {k: np.repeat([x[k] for x in designs], len(conds)) for k in KNOBS}
+            return real(designs, conds)
+        with mock.patch.object(suggest, "rows_of", rows_of):
+            out = s.suggest(8, tried=[KNOB], best=[KNOB], beat=150.0)
+            p = [x["pessimistic_power"] for x in out]
+            self.assertEqual(p, sorted(p))
+            for x in out:
+                d = x["sizes"]
+                self.assertTrue(x["beats_best_pass"] and x["score"] >= 0)
+                self.assertAlmostEqual(x["pessimistic_power"], (60 + 3 * d["Itail"]) * 10 ** (0.3 if d["Cc"] < 1 else 0.01), places=3)
+            self.assertFalse(any(x["beats_best_pass"] for x in s.suggest(3, best=[KNOB], beat=40.0)))      # nothing can
+            s.model.gps["cmrr_dB"] = StubModel(62.0).gps["cmrr_dB"]       # above the sheet, below the limit with margin
+            self.assertFalse(any(x["beats_best_pass"] for x in s.suggest(3, best=[KNOB], beat=150.0)))
 
     def test_candidates_are_buildable_distinct_and_inside_the_bounds(self):
         s = suggest.Suggester("medium", StubModel(), n=300, n_second=100)

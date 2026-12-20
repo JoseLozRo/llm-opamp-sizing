@@ -7,6 +7,7 @@ Paid run, ONLY from a separate terminal that has the key (never from Claude Code
   python3 -m agent.run --sheet easy --seed 1 --paid --model claude-haiku-5-5     (debugging)
 Free rehearsal with a scripted stand-in for Claude and real simulations (no key, no package):
   python3 -m agent.run --sheet medium --seed 1 --fake
+Phase 5 runs add --continue: the run goes on after the first PASS, to lower the worst-case power.
 Out: results/phase4/agent/<sheet>_seed<N>_<paid|fake>_<time>/{summary.json, log.jsonl}
 """
 import argparse
@@ -52,6 +53,21 @@ If you think the sheet can't be met:
     "@D", str(cfg.EVIDENCE_DESIGNS)).replace("@R", str(cfg.EVIDENCE_ROUNDS)).replace("@N", str(cfg.NEW_PER_ROUND))
 
 
+STOP_LINE = "- The run ends by itself when a design passes every condition."
+GOAL_LINES = """- A PASS does not end the run. Once a design passes every condition, the goal is the lowest worst-case power (the highest of all conditions) among the designs that pass. Only a design with a PASS counts. Keep improving until the budget ends; unused budget has no value.
+- After the first PASS, surrogate_suggest lists designs by pessimistic predicted power, and a full check is refused, at no cost, if the design's power at the screening conditions, or at 2 more conditions with high power that are simulated first, is not below the best PASS. So spend the full checks on designs that save clearly more power."""
+
+
+def system_prompt(session):
+    assert SYSTEM.count(STOP_LINE) == 1
+    return SYSTEM.replace(STOP_LINE, GOAL_LINES) if session.keep_going else SYSTEM
+
+
+def cost_cap(keep_going):
+    """The money limit of a paid run, in USD."""
+    return cfg.MAX_COST_CONTINUE_USD if keep_going else cfg.MAX_COST_USD
+
+
 def first_message(session):
     s = session
     other = [c for c in s.every if c not in s.hard]
@@ -63,15 +79,20 @@ def first_message(session):
                  if l["limit"] != m["limit"]]
         L += [f"Screening conditions: {', '.join(map(str, s.hard))}. The screen uses the sheet's limits, except {', '.join(extra)}.",
               f"Full check = also {len(other)} other conditions."]
-    L += [f"Budget: {json.dumps(s.left())}, and ${cfg.MAX_COST_USD:.2f} for your own tokens. "
+    L += [f"Budget: {json.dumps(s.left())}, and ${cost_cap(s.keep_going):.2f} for your own tokens. "
           f"{s.reserve} more simulations are kept for the program: {len(s.every)} for the closing report, {s.final_reserve} for its final test.",
           f"Evidence needed before CANNOT MEET is possible: {cfg.EVIDENCE_DESIGNS} different designs and {cfg.EVIDENCE_ROUNDS} surrogate rounds that count."]
     return "\n".join(L)
 
 
 def nudge(session):
-    """Sent when the agent stops without a PASS. States the rule and how much is used."""
+    """Sent when the agent stops calling tools. Without a PASS: states the rule and how much is used."""
     used, s = session.evidence(), session
+    if s.passes:
+        b = s.best_pass()
+        return (f"Best PASS so far: design {b['design_id']}, worst-case power {b['power_uW']:.1f} uW. Left: {json.dumps(s.left())}. "
+                "Unused budget has no value: continue if any test could still find a PASS with lower power; "
+                "otherwise reply again without a tool call to end the run.")
     head = (f"No design has passed yet. So far: {used['different_designs']} different designs, {used['counted_rounds']} surrogate "
             f"rounds that count (CANNOT MEET needs both). Left: {json.dumps(s.left())}. ")
     if used["enough"]:
@@ -82,6 +103,19 @@ def nudge(session):
 
 def run(llm, session, meter, clock=time.time, log=lambda e: None, deadline=None):
     """The loop. Returns (why it stopped, number of replies, tool calls without a reason)."""
+    count = {"replies": 0, "no_reason": 0}
+    try:
+        return _loop(llm, session, meter, clock, log, deadline, count)
+    except (Exception, KeyboardInterrupt) as e:
+        if not (session.keep_going and session.passes):
+            raise
+        why = "stopped by the user" if isinstance(e, KeyboardInterrupt) else f"error: {type(e).__name__}"
+        log({"event": "crash", "detail": why})               # a PASS found before it is never lost
+        return why, count["replies"], count["no_reason"]
+
+
+def _loop(llm, session, meter, clock, log, deadline, count):
+    start, system = clock(), system_prompt(session)
     tools, messages = schemas(), [{"role": "user", "content": first_message(session)}]
     nudges = replies = no_reason = 0
     refused = False                                      # the last reply's calls were refused for lack of a reason
@@ -93,7 +127,7 @@ def run(llm, session, meter, clock=time.time, log=lambda e: None, deadline=None)
             return "simulation cap", replies, no_reason
         t = clock()
         try:
-            r = ask(llm, meter, SYSTEM, tools, messages, timeout=max(10.0, left - cfg.CLOSING_S))
+            r = ask(llm, meter, system, tools, messages, timeout=max(10.0, left - cfg.CLOSING_S))
         except CostCap as e:
             log({"event": "cost cap", "detail": str(e)})
             return "cost cap", replies, no_reason
@@ -104,6 +138,7 @@ def run(llm, session, meter, clock=time.time, log=lambda e: None, deadline=None)
         calls = [b for b in r.content if b["type"] == "tool_use"]
         said = " ".join(b.get("text") or b.get("thinking") or "" for b in r.content if b["type"] in ("text", "thinking")).strip()
         no_reason += bool(calls and not said)
+        count.update(replies=replies, no_reason=no_reason)
         # refused once; a second reply in a row without a reason is run and logged, so a run can't get stuck here
         refused = bool(calls and not said and not refused and r.stop_reason != "max_tokens")
         log({"event": "reply", "n": replies, "stop_reason": r.stop_reason, "reason": said or "no reason given",
@@ -137,7 +172,10 @@ def run(llm, session, meter, clock=time.time, log=lambda e: None, deadline=None)
                  "sims": session.sims})
             blocks.append({"type": "tool_result", "tool_use_id": b["id"], "is_error": bad,
                            "content": json.dumps(out, separators=(",", ":"))})
-            if session.passed is not None:
+            for p in session.passes:
+                if "usd" not in p:
+                    p.update(usd=round(meter.spent, 5), minutes=round((clock() - start) / 60, 2))
+            if session.passed is not None and not session.keep_going:
                 return "pass", replies, no_reason
         if r.stop_reason != "max_tokens":
             nudges = 0
@@ -165,6 +203,8 @@ def finish(session, why, log=lambda e: None):
     out = {"verdict": verdict, "stopped_by": why, "best_design": best, "cannot_meet_evidence": evidence, "final_test": test,
            "sims": s.sims, "sims_at_pass": s.sims_at_pass, "rounds": s.rounds, "full_checks": s.full_checks,
            "designs": len(s.designs)}
+    if s.keep_going:
+        out.update(goal="lowest worst-case power after the first PASS", **progress(s))
     if rep:
         out.update(knobs=s.designs[best]["sizes"], conditions=rep["n_simulated"], specs=s._worst(best))
         fails = {k: v for k, v in out["specs"].items() if v["margin_pct"] is None or rep["specs"][k]["n_fail"]}
@@ -175,6 +215,43 @@ def finish(session, why, log=lambda e: None):
         out["meaning"] = "not with this topology, these ranges and this budget; not a proof"
     log({"event": "end", **out})
     return out
+
+
+def margins_of(session, i):
+    """Every spec of design i with its worst value and margin, tightest first."""
+    w = session._worst(i)
+    key = lambda k: -math.inf if w[k]["margin_pct"] is None else w[k]["margin_pct"]
+    return {k: w[k] for k in sorted(w, key=key)}
+
+
+def progress(session):
+    """How a run that goes on after its first PASS used its budget."""
+    s, marks = session, cfg.CHECKPOINTS.get(session.sheet, cfg.DEFAULT_CHECKPOINTS)
+    best = lambda n: min((p["power_uW"] for p in s.passes if p["sims"] <= n), default=None)
+    rows = []
+    for p in s.passes:
+        k, w = next(iter(margins_of(s, p["design_id"]).items()))
+        rows.append({**p, "best_so_far": p["power_uW"] <= best(p["sims"]), "tightest": k, "tightest_margin_pct": w["margin_pct"]})
+    full = [i for i in s.designs if s.designs[i]["full"]]
+    return {"passes": rows, "first_pass": rows[0] if rows else None,
+            "best_power_after_sims": {str(n): best(n) for n in marks},    # later marks repeat the final value
+            "full_check_use": {"used": s.full_checks, "failed": sum(s.report(i)["verdict"] != "PASS" for i in full), "refused": dict(s.refused),
+                               "pre_check_sims": s.precheck_sims}}
+
+
+def result_text(session, columns):
+    """The reported design, with its margins next to the two report columns."""
+    if not columns["designs"] or not columns["designs"][0]["reported"]:
+        return "no design to report"
+    d = columns["designs"][0]
+    L = [f"Design {d['design_id']}: {d['verdict']}. Margins at the worst condition, tightest first:"]
+    for k, w in d["margins"].items():
+        margin = "not measured" if w["margin_pct"] is None else f"{w['margin_pct']:+.1f}%"
+        L.append(f"  {k:15s} {str(w['worst']):>8s}  limit {w['limit']:>6s}  {margin:>8s}  {cond_str(GRID[w['at']])}")
+    for k, name in (("gain_freq_MHz", "gain x frequency, MHz"), ("settling_ns", "settling (10 mV), ns")):
+        w = d[k]
+        L.append(f"  {name:24s} " + (f"{w['worst']}  {cond_str(GRID[w['at']])}" if w["worst"] is not None else f"measured at {w['measured']}"))
+    return "\n".join(L)
 
 
 def worst_of(values, pick):
@@ -199,6 +276,7 @@ def report_columns(session, best, settle=ns.measure_settling):
     for i in order[:cfg.MAX_SETTLED]:
         d = s.designs[i]
         row = {"design_id": i, "reported": i == best, "verdict": s.report(i)["verdict"], "knobs": d["sizes"],
+               "margins": margins_of(s, i),
                "gain_freq_MHz": worst_of({c: d["results"].get(c, {}).get("gain_freq_MHz") for c in s.every}, min)}
         out["report_sims"] += len(s.every)                       # counted even if ngspice fails
         try:
@@ -227,6 +305,8 @@ def parse(argv=None):
     g.add_argument("--fake", action="store_true", help="scripted stand-in, free")
     p.add_argument("--model", choices=sorted(cfg.PRICES), default=cfg.MODEL,
                    help="default %(default)s; with --fake it only sets the prices of the estimate")
+    p.add_argument("--continue", dest="keep_going", action="store_true",
+                   help="Phase 5: after the first PASS go on to lower the worst-case power")
     return p.parse_args(argv)
 
 
@@ -237,9 +317,9 @@ def main():
         llm = ClaudeLLM(a.model)
     else:
         from agent.fake import ScriptedLLM
-        llm = ScriptedLLM()
+        llm = ScriptedLLM(per_round=cfg.SCRIPT_PER_ROUND, cheap_first=True) if a.keep_going else ScriptedLLM()
     start = time.time()
-    folder = os.path.join(OUT, f"{a.sheet}_seed{a.seed}_{'paid' if a.paid else 'fake'}_{time.strftime('%Y%m%d_%H%M%S')}")
+    folder = os.path.join(OUT, f"{a.sheet}_seed{a.seed}_{'paid' if a.paid else 'fake'}{'_continue' if a.keep_going else ''}_{time.strftime('%Y%m%d_%H%M%S')}")
     os.makedirs(folder)
     with open(os.path.join(folder, "log.jsonl"), "w") as f:
         def log(e):
@@ -250,10 +330,13 @@ def main():
                       f"{e['result'].get('error') or e['result'].get('verdict') or 'ok'}, {e['sims']} sims", flush=True)
             elif e["event"] == "reply":
                 print(f"{time.time() - start:6.0f} s  reply {e['n']}, ${e['spent_usd']:.4f}: {e['reason'][:150]}", flush=True)
-        log({"event": "start", "sheet": a.sheet, "seed": a.seed, "paid": a.paid, "model": a.model if a.paid else "scripted"})
-        meter = CostMeter(a.model)
+        log({"event": "start", "sheet": a.sheet, "seed": a.seed, "paid": a.paid, "model": a.model if a.paid else "scripted",
+             "continue": a.keep_going})
+        # the script pays nothing: its estimated cost must not end a benchmark run
+        meter = CostMeter(a.model, cap=math.inf if a.keep_going and not a.paid else cost_cap(a.keep_going))
         deadline = start + cfg.MAX_TIME_S
         session = Session(a.sheet, Suggester(a.sheet, seed=a.seed), lambda: deadline - time.time())
+        session.keep_going = a.keep_going
         why, replies, no_reason = run(llm, session, meter, log=log, deadline=deadline)
         out = finish(session, why, log)
         wall = time.time() - start
@@ -263,6 +346,8 @@ def main():
             out["note"] = "scripted stand-in: token counts are estimates from text length, nothing was paid"
             out["estimated_usd_of_these_tokens"] = meter.spent
             out["estimated_at_prices_of"] = a.model
+            for p in out.get("passes", []):
+                p["estimated_usd"], p["usd"] = p.pop("usd", None), 0.0
         # the verdict is final: save it before the report columns, so stopping the program loses nothing
         write_summary(folder, {**out, "report_columns": "pending"})
         print(f"\n{out['verdict']} ({out['stopped_by']}): {out['sims']} sims, {out['rounds']} rounds, {out['full_checks']} full checks, "
@@ -272,6 +357,7 @@ def main():
         columns["wall_s"] = round(time.time() - start - wall, 1)
         log({"event": "report_columns", **columns})
         write_summary(folder, {**out, "report_columns": columns})
+        print(result_text(session, columns), flush=True)
 
 
 if __name__ == "__main__":

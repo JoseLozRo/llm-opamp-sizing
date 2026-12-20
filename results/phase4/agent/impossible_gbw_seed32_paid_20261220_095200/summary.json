@@ -1,0 +1,31 @@
+{
+ "verdict": "ERROR",
+ "stopped_by": "error: token count failed: BadRequestError",
+ "best_design": null,
+ "cannot_meet_evidence": {
+  "different_designs": "0 of 20",
+  "counted_rounds": "0 of 5",
+  "enough": false
+ },
+ "final_test": null,
+ "sims": 0,
+ "sims_at_pass": null,
+ "rounds": 0,
+ "full_checks": 0,
+ "designs": 0,
+ "sheet": "impossible_gbw",
+ "seed": 32,
+ "paid": true,
+ "model": "claude-sonnet-5-5",
+ "replies": 0,
+ "replies_without_reason": 0,
+ "usd": 0.0,
+ "calls": [],
+ "wall_s": 16.011786222457886,
+ "report_columns": {
+  "pass_designs": 0,
+  "report_sims": 0,
+  "designs": [],
+  "wall_s": 0.0
+ }
+}

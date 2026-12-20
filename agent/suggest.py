@@ -126,7 +126,19 @@ class Suggester:
         return np.min([x[0] for x in m.values()], 0)
 
     # ---- the round
-    def suggest(self, n, tried=(), best=(), low=None, high=None):
+    def _cheap_first(self, designs, conds, beat):
+        """Order for runs that already have a PASS with worst-case power `beat` (uW): designs predicted to
+        meet every limit (with the margins) and to beat it, lowest pessimistic power first; then the rest,
+        closest to that first. Pessimistic = mean + 1 sd. Returns (order, margins, score, power, good)."""
+        limits = [{**l, "limit": beat} if l["key"] == "power_uW" else l for l in self.limits]
+        power = self.margins(designs, conds, [l for l in limits if l["key"] == "power_uW"], k_sd=-cfg.PESSIMIST_SD)["power_uW"][1]
+        m = self.margins(designs, conds, limits)
+        s = self.score(m)
+        good = (s >= 0) & (power < beat)
+        return np.lexsort((np.where(good, power, -s), ~good)), m, s, power, good
+
+    def suggest(self, n, tried=(), best=(), low=None, high=None, beat=None):
+        """n new candidates, ranked by predicted margin, or, once there is a PASS to beat, by power."""
         lo, hi = self._box(low, high)
         inside = [d for d in best if (dv.coords([d])[0] >= lo - 1e-9).all() and (dv.coords([d])[0] <= hi + 1e-9).all()]
         cands = self._near(self.n // 2, inside, lo, hi) if inside else []
@@ -135,20 +147,31 @@ class Suggester:
             cands += self._random(self.n - len(cands), lo, hi, headroom=False)
         if not cands:
             return []
-        first = self.score(self.margins(cands, self.hard, self.limits))
         sat = self.model.saturated(rows_of(cands, self.hard)).reshape(len(cands), -1).min(1)
-        order = np.lexsort((-first, -sat))[:self.n_second]             # M5 predicted saturated goes first
+        if beat is None:
+            first = self.score(self.margins(cands, self.hard, self.limits))
+            order = np.lexsort((-first, -sat))[:self.n_second]         # M5 predicted saturated goes first
+        else:
+            first = self._cheap_first(cands, self.hard, beat)[0]
+            order = first[np.argsort(-sat[first], kind="stable")][:self.n_second]
         short = [cands[i] for i in order]
-        m = self.margins(short, self.every, self.limits)
-        s, U = self.score(m), dv.coords(short)
+        if beat is None:
+            m = self.margins(short, self.every, self.limits)
+            s = self.score(m)
+            order = np.argsort(-s, kind="stable")
+        else:
+            order, m, s, power, good = self._cheap_first(short, self.every, beat)
+        U = dv.coords(short)
         taken = dv.coords(list(tried)) if len(tried) else np.zeros((0, 12))
         out = []
-        for i in np.argsort(-s, kind="stable"):
+        for i in order:
             if not far_from(U[i], taken):
                 continue
             taken = np.vstack([taken, U[i]])
             out.append({"sizes": short[i], "score": float(s[i]),
                         "worst": {k: (float(x[1][i]), float(x[0][i]), int(x[2][i])) for k, x in m.items()}})
+            if beat is not None:
+                out[-1].update(pessimistic_power=float(power[i]), beats_best_pass=bool(good[i]))
             if len(out) == n:
                 break
         return out

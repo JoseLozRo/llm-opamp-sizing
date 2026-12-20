@@ -597,7 +597,7 @@ and caps as the agent, so the only difference is who decides.
 **Continue after the first PASS.** A new mode, used identically by every method: the run does not
 stop at the first PASS but goes on to lower the worst-case power until the budget ends. Same
 simulations, rounds, full checks and time limit for all. Only designs with a `check_spec` PASS on
-all 45 real simulations count. Not built yet: today a run stops at its first PASS.
+all 45 real simulations count. Built 2026-12-20 (`--continue`), details in 7.3.
 
 **CANNOT MEET rule for Phase 5 (approved by Jose 2026-12-19, before any Phase 5 run).** It replaces
 "half the simulations or half the rounds". Every method needs 1 and 3; methods that use the surrogate
@@ -680,6 +680,55 @@ either number. Sheets, `check_spec`, data and model are unchanged.
   results of the final test.
 - Phase 4 verdicts stay as recorded. A test replays the calls of gate attempt 2 under the new rule: 1 and 2
   different designs, 1 counted round each, so NOT FOUND.
+
+#### Paid runs under the new CANNOT MEET rule (2026-12-20, Sonnet 5.5, commit `ba3118c`)
+Run by Jose, seed 32, $0.45 in total. Verdicts are as the program wrote them.
+
+| Sheet | Verdict | Simulations | Different designs | Counted rounds | Replies | Cost | Final test |
+|---|---|---|---|---|---|---|---|
+| impossible_gbw | CANNOT MEET | 165 | 20 | 5 of 5 | 15 | $0.27 | all 5 failed, best GBW 33 of 200 MHz |
+| impossible_conflict | CANNOT MEET | 170 | 21 | 5 of 5 | 12 | $0.18 | all 5 failed, best slew 9.7 of 40 V/us |
+
+- Both agents stopped by themselves right after the evidence was enough.
+- **The ERROR folders `impossible_gbw_seed32_paid_20261220_095200` and `_095414` are key-setup failures** (a
+  badly pasted key): the API refused the first token count, so no reply, 0 simulations, $0. They are not
+  agent failures and don't count as runs.
+- Both agents thought power has a floor of about 65-84 uW. It has none: 34 uW at Itail 5 uA and ratio 1.5
+  (4 highest-power conditions). They had raised the ratio while lowering Itail. `power_uW` is the whole VDD
+  current: reference + M5 + M7, so VDD x Itail x (2 + ratio) has every term. Simulated power was on average
+  13% above it (up to 45%), because M7 carries 2-71% more than ratio x Itail: it is one wide transistor, not
+  copies of MB, and in the models current is not proportional to width. Open: say so in the agent's prompt.
+
+### 7.3 Continue after the first PASS, details (approved by Jose, 2026-12-20)
+`python3 -m agent.run --continue`, for every Phase 5 run. Without the option a run stops at its first PASS,
+as in Phase 4.
+- **Goal after a PASS:** the lowest worst-case power among designs with a `check_spec` PASS at all the
+  sheet's conditions. The lowest-power PASS is reported, not the first or the last.
+- **Surrogate.** After a PASS it ranks candidates by **pessimistic** worst-case power (mean + 1 sd in log
+  power, as the Phase 3 optimizer did), among those predicted to meet every limit with the usual margins and
+  to beat the best PASS. If there are too few, the rest are the ones closest to that. New candidates are
+  drawn around the 3 cheapest PASS designs and at random. The same for the agent and the script.
+- **Full checks: 8 per run.** A full check is refused, at no cost, if the design's power at the screening
+  conditions is not below the best PASS: it can't win.
+- **Pre-check (Jose, 2026-12-20).** The worst power over 45 conditions can be 5.0% above that at the 5. So
+  after a PASS the two conditions with the highest power outside the 5 run first: fs 125C 1.89V and sf -40C
+  1.89V. If the power there is not below the best PASS, the full check is refused and not used. The
+  simulations count against the 830. On 89 stored designs the largest underestimate falls from 5.0% to 0.7%.
+  Why: in the first 5 rehearsals 13 of 40 full checks went to designs that passed but did not beat the best.
+- **Budget.** 830 simulations on medium for the whole run; the 70 reserved ones are not released after a
+  PASS. 10 rounds and 60 min as before.
+- **Money: $2 for paid runs with `--continue`**, $1 for all others, fixed before any benchmark. A continue run
+  is estimated at $0.80-1.35, and the program stops early to keep money for the next reply, so $1 would have
+  ended the rehearsal runs at 520-680 of 720 simulations. Dollars are reported for every run.
+- **A PASS is never lost:** after a crash, a cap or Ctrl-C the best PASS is reported with the stop reason.
+- **Baseline setting, fixed before any benchmark: the script asks for 8 designs per round** and runs full
+  checks lowest screening power first. The Phase 4 rehearsals used 4 per round; with 4 it could use at most
+  520 of the 830 simulations, with 8 up to 720. It pays nothing, so the money cap does not apply to it. The
+  cap applies to every paid run.
+- **Report:** every PASS in order (simulations, rounds, minutes, dollars, power, tightest spec), the first
+  PASS, the best power after 200, 400, 600 and 830 simulations, full checks used, failed and refused, and the
+  margins of each PASS design next to its gain x frequency and settling time. Low-power designs sit close to
+  the limits, so the margins must be read together with the power.
 
 ## Order
 1. v2 netlist, lookup tables, v1 regression. **Stop.**

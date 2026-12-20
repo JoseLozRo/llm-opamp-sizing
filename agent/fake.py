@@ -19,8 +19,9 @@ def tokens(*things, per=MESSAGE_CHARS):
 
 
 class ScriptedLLM:
-    def __init__(self, per_round=4, every=range(45), thinking_tokens=0):
+    def __init__(self, per_round=4, every=range(45), thinking_tokens=0, cheap_first=False):
         self.per_round, self.every, self.thinking = per_round, list(every), thinking_tokens
+        self.cheap_first = cheap_first                    # full checks of one reply: lowest screening power first
         self.cached = self.n = 0
         self.knobs = {}                                   # tool call id -> knobs it simulated
 
@@ -47,6 +48,8 @@ class ScriptedLLM:
         if isinstance(last, str):                         # the first message, or a nudge
             return suggest if len(messages) == 1 else []
         results = [(b["tool_use_id"], json.loads(b["content"])) for b in last]
+        if self.cheap_first:
+            results.sort(key=lambda x: x[1].get("specs", {}).get("power_uW", {}).get("worst") or 0)
         full = [("simulate", {**self.knobs[i], "conditions": self.every}) for i, r in results
                 if r.get("passes_screen") and r["verdict"] == "INCOMPLETE" and "note" not in r]
         if full:
