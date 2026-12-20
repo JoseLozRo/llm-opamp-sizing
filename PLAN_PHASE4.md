@@ -838,13 +838,15 @@ is; no designs are added to reach 20.
   only tests the program and is not a benchmark method.
 - Runs: a paid trial on seed 61 first, then seeds 51-55, both by Jose. Expected $0.30-1.50 a run.
 
-### 7.8 Pre-benchmark paid trials with --continue (seed 61, 2026-12-20, commit `907e3df`)
-Run by Jose to test the final prompt. Not benchmark runs: seed 61 is not a benchmark seed.
+### 7.8 Pre-benchmark paid trials with --continue (seed 61, 2026-12-20)
+Run by Jose to test the final prompt. Not benchmark runs: seed 61 is not a benchmark seed. The agent runs used
+commit `907e3df`; the run without the surrogate tool used `8bf1e16`, whose agent prompt is byte-identical.
 
-| Sheet | Verdict | Best power | Simulations used | Rounds | Full checks | Replies (no reason) | Cost | Minutes |
-|---|---|---|---|---|---|---|---|---|
-| easy | PASS | 54.2 uW | 23 of 54 | 3 | none needed | 25 (3) | $0.23 | 3.7 |
-| medium | PASS | 79.8 uW | 325 of 830 | 2 | 6 used, 0 failed | 26 (3) | $0.29 | 6.1 |
+| Method | Sheet | Verdict | Best power | Simulations used | Rounds | Full checks | Replies (no reason) | Cost | Minutes |
+|---|---|---|---|---|---|---|---|---|---|
+| agent | easy | PASS | 54.2 uW | 23 of 54 | 3 | none needed | 25 (3) | $0.23 | 3.7 |
+| agent | medium | PASS | 79.8 uW | 325 of 830 | 2 | 6 used, 0 failed | 26 (3) | $0.29 | 6.1 |
+| agent without surrogate tool | medium | PASS | 78.9 uW | 320 of 830 | none | 6 used, 0 failed | 30 (1) | $0.26 | 5.1 |
 
 - No crashes. 3 tool errors, each refused without a simulation: Itail 4.8 below its range, and two designs too
   wide to build.
@@ -855,7 +857,12 @@ Run by Jose to test the final prompt. Not benchmark runs: seed 61 is not a bench
 - Cost was below the estimate of $0.80-1.35: about 25 replies, not 40, and at most 34k tokens of context, not
   92k. About $0.011 a reply.
 - Tightest margins of the best designs: PM 0.4% (easy); slew 0.6%, GBW 3.7% (medium).
-- In both runs the best design was an unchanged surrogate suggestion, from a round made after the agent's own
+- Without the surrogate tool: no crashes, only `simulate` was used. 5 tool errors, none simulated: Rz written as
+  3000 (ohms, not kOhm; the agent corrected it in the next reply) and 4 designs too wide to build. First PASS at
+  75 simulations (201 uW), best at 320 (78.9 uW); tightest margins swing 2.2%, GBW 3.3%. It stopped three times
+  like the agent and left 510 simulations and 4 full checks unused. Its best power is within 1.2% of the agent's
+  on this one seed: no conclusion from one run.
+- In both agent runs the best design was an unchanged surrogate suggestion, from a round made after the agent's own
   edits (3-8 knobs changed) had found lower power. The attribution analysis (classes a/b/c, origins labelled
   "inferred") is built after the freeze.
 
