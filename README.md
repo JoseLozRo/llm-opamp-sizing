@@ -179,3 +179,9 @@ simulated design, before the evidence the CANNOT MEET verdict requires. Details 
 **Caveat for attempt 2:** both CANNOT MEET verdicts came from using 5 surrogate rounds, with only 1 and 2
 simulated designs. They rest mainly on the offline surrogate, not on simulations made in the run.
 Details in `PLAN_PHASE4.md` 5.2.
+
+**Caveat on GBW:** the recorded GBW is the unity-gain frequency, which a large Rz can stretch without
+making the amplifier faster. 9 of the 10 Sonnet easy PASSes meet the 20 MHz limit only this way: their
+gain x frequency (at 20 dB gain) is 7–16 MHz. On medium, 6 of 7 PASS designs stay above 20 MHz at all 45
+conditions, and one falls to 18.2 MHz. Every Phase 5 result will also report gain x frequency and
+settling time, and the hard sheet will use the true gain-bandwidth as its limit.

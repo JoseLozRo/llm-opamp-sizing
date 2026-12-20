@@ -566,6 +566,18 @@ all 45 real simulations count. Not built yet: today a run stops at its first PAS
 2. Simulations to the first PASS.
 3. Dollars (API cost; 0 for methods without an LLM).
 
+**GBW (Jose, 2026-12-19).** The sheets' `gbw_MHz` is the unity-gain frequency. A large Rz stretches it
+without making the amplifier faster: easy seed 7 goes from 9.7 to 47 MHz between Rz = 0 and
+12.9 kOhm, while gm1/(2 pi Cc) stays at 10 MHz and settling slows from 58 to 109 ns.
+**9 of the 10 Sonnet easy PASSes (seeds 1-10) meet the GBW limit only this way**: their gain x
+frequency is 7-16 MHz; only seed 4 is above 20 (24.1 MHz). On medium, 6 of the 7 PASS designs stay
+above 20 MHz at all 45 conditions; paid seed 1 falls to 18.2 MHz (30 of 45 above 20).
+- The medium limit stays as it is for Phase 5.
+- Two columns are **required in every Phase 5 result**, as worst case over the sheet's conditions:
+  true gain x frequency, taken where the gain is 20 dB, and settling time (to 2%, 10 mV step, unity
+  gain buffer, 2 pF). Not built into the simulator yet.
+- The hard sheet will use the true gain-bandwidth as its limit.
+
 Runs without a PASS are reported as such, never dropped. The surrogate's one-time offline cost
 (14,860 simulations, plus 1,350 for checks) is shown next to the per-run cost.
 
