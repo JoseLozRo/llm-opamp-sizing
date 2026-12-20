@@ -5,8 +5,11 @@ Token counts are estimated from text length, so cost figures from it are only ro
 """
 import json
 
+import numpy as np
+
 from agent.llm import Reply
 from agent.suggest import KNOBS
+from surrogate import dataset_v2 as dv
 
 # Characters per token, measured on the first paid run (Haiku 5.5, easy sheet, 2026-12-19): the
 # prompt and tools came to 2,218 tokens, the first candidates and the reply before them to 1,178.
@@ -19,11 +22,14 @@ def tokens(*things, per=MESSAGE_CHARS):
 
 
 class ScriptedLLM:
-    def __init__(self, per_round=4, every=range(45), thinking_tokens=0, cheap_first=False):
+    def __init__(self, per_round=4, every=range(45), thinking_tokens=0, cheap_first=False, own=False, rounds=10):
         self.per_round, self.every, self.thinking = per_round, list(every), thinking_tokens
         self.cheap_first = cheap_first                    # full checks of one reply: lowest screening power first
         self.cached = self.n = 0
         self.knobs = {}                                   # tool call id -> knobs it simulated
+        # own=True: a test stand-in for --no-surrogate, not a benchmark method. Instead of asking the
+        # surrogate it simulates random buildable designs, `rounds` batches of per_round, from a fixed seed.
+        self.own, self.rounds, self.rng = own, rounds, np.random.default_rng(0)
 
     def count(self, system, tools, messages):
         return tokens(system, tools, per=PROMPT_CHARS) + tokens(messages)
@@ -44,7 +50,7 @@ class ScriptedLLM:
 
     def _next(self, messages):
         last = messages[-1]["content"]
-        suggest = [("surrogate_suggest", {"n": self.per_round})]
+        suggest = self._own() if self.own else [("surrogate_suggest", {"n": self.per_round})]
         if isinstance(last, str):                         # the first message, or a nudge
             return suggest if len(messages) == 1 else []
         results = [(b["tool_use_id"], json.loads(b["content"])) for b in last]
@@ -60,3 +66,14 @@ class ScriptedLLM:
         if any("error" in r for _, r in results):
             return []
         return suggest
+
+    def _own(self):
+        if self.rounds <= 0:
+            return []
+        self.rounds -= 1
+        out = []
+        while len(out) < self.per_round:
+            d = dv.from_unit(self.rng.random(12))
+            if dv.reject_reason(d) is None:
+                out.append(("simulate", {**{k: round(d[k], 4) for k in KNOBS}, "conditions": []}))
+        return out

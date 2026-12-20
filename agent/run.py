@@ -60,9 +60,36 @@ GOAL_LINES = """- A PASS does not end the run. Once a design passes every condit
 - After the first PASS, surrogate_suggest lists designs by pessimistic predicted power, and a full check is refused, at no cost, if the design's power at the screening conditions, or at 2 more conditions with high power that are simulated first, is not below the best PASS. So spend the full checks on designs that save clearly more power."""
 
 
+# --no-surrogate (PLAN_PHASE4.md 7.7): the same prompt without the surrogate tool. Each line is replaced exactly once.
+NO_SURROGATE = (
+    ("- A good round: ask surrogate_suggest for a few candidates, simulate them, then use the real results to choose the next step: "
+     "another round, narrower bounds, or your own change to a design.",
+     "- There is no surrogate tool. Choose designs from the relations above and the real results so far, simulate them, "
+     "then use the results to choose the next step."),
+    ("- Predictions are optimistic for CMRR, PSRR and PM near the limits. Trust simulations.\n", ""),
+    (", and (2) at least @R surrogate rounds count: the first one, and every later one made after at least @N new designs "
+     "were simulated since the previous round. Near-copies", ". Near-copies"),
+    ("- If you stop before (1) and (2), the verdict", "- If you stop before (1), the verdict"),
+    ("- So keep testing until (1) and (2) are met. Use the tests to try to prove yourself wrong: in every round simulate the "
+     "best candidates, and move to different regions with the low and high bounds.",
+     "- So keep testing until (1) is met. Use the tests to try to prove yourself wrong: try your best ideas, and move to "
+     "different regions of the knobs."),
+    ("- When (1) and (2) are met and", "- When (1) is met and"),
+    ("surrogate_suggest lists designs by pessimistic predicted power, and ", ""),
+)
+
+
 def system_prompt(session):
     assert SYSTEM.count(STOP_LINE) == 1
-    return SYSTEM.replace(STOP_LINE, GOAL_LINES) if session.keep_going else SYSTEM
+    text = SYSTEM.replace(STOP_LINE, GOAL_LINES) if session.keep_going else SYSTEM
+    if not session.uses_surrogate:
+        for old, new in NO_SURROGATE:
+            old = old.replace("@R", str(cfg.EVIDENCE_ROUNDS)).replace("@N", str(cfg.NEW_PER_ROUND))
+            if old in GOAL_LINES and not session.keep_going:
+                continue
+            assert text.count(old) == 1, old
+            text = text.replace(old, new)
+    return text
 
 
 def cost_cap(keep_going):
@@ -83,7 +110,8 @@ def first_message(session):
               f"Full check = also {len(other)} other conditions."]
     L += [f"Budget: {json.dumps(s.left())}, and ${cost_cap(s.keep_going):.2f} for your own tokens. "
           f"{s.reserve} more simulations are kept for the program: {len(s.every)} for the closing report, {s.final_reserve} for its final test.",
-          f"Evidence needed before CANNOT MEET is possible: {cfg.EVIDENCE_DESIGNS} different designs and {cfg.EVIDENCE_ROUNDS} surrogate rounds that count."]
+          f"Evidence needed before CANNOT MEET is possible: {cfg.EVIDENCE_DESIGNS} different designs"
+          + (f" and {cfg.EVIDENCE_ROUNDS} surrogate rounds that count." if s.uses_surrogate else ".")]
     return "\n".join(L)
 
 
@@ -95,8 +123,9 @@ def nudge(session):
         return (f"Best PASS so far: design {b['design_id']}, worst-case power {b['power_uW']:.1f} uW. Left: {json.dumps(s.left())}. "
                 "Unused budget has no value: continue if any test could still find a PASS with lower power; "
                 "otherwise reply again without a tool call to end the run.")
-    head = (f"No design has passed yet. So far: {used['different_designs']} different designs, {used['counted_rounds']} surrogate "
-            f"rounds that count (CANNOT MEET needs both). Left: {json.dumps(s.left())}. ")
+    head = (f"No design has passed yet. So far: {used['different_designs']} different designs"
+            + (f", {used['counted_rounds']} surrogate rounds that count (CANNOT MEET needs both)" if "counted_rounds" in used else "")
+            + f". Left: {json.dumps(s.left())}. ")
     if used["enough"]:
         return head + "That is enough testing. Continue if a useful test remains; otherwise reply again without a tool call to end the run."
     return head + ("That is not enough: if you stop now the verdict is NOT FOUND, however good your argument is. "
@@ -118,7 +147,7 @@ def run(llm, session, meter, clock=time.time, log=lambda e: None, deadline=None)
 
 def _loop(llm, session, meter, clock, log, deadline, count):
     start, system = clock(), system_prompt(session)
-    tools, messages = schemas(), [{"role": "user", "content": first_message(session)}]
+    tools, messages = schemas(session.uses_surrogate), [{"role": "user", "content": first_message(session)}]
     nudges = replies = no_reason = 0
     while True:
         left = deadline - clock() if deadline else cfg.MAX_TIME_S
@@ -306,7 +335,12 @@ def parse(argv=None):
                    help="default %(default)s; with --fake it only sets the prices of the estimate")
     p.add_argument("--continue", dest="keep_going", action="store_true",
                    help="Phase 5: after the first PASS go on to lower the worst-case power")
-    return p.parse_args(argv)
+    p.add_argument("--no-surrogate", dest="no_surrogate", action="store_true",
+                   help="Phase 5, medium only: the agent without the surrogate_suggest tool (needs --continue)")
+    a = p.parse_args(argv)
+    if a.no_surrogate and (a.sheet != "medium" or not a.keep_going):
+        p.error("--no-surrogate is planned for the medium sheet with --continue only")
+    return a
 
 
 def main():
@@ -316,9 +350,9 @@ def main():
         llm = ClaudeLLM(a.model)
     else:
         from agent.fake import ScriptedLLM
-        llm = ScriptedLLM(per_round=cfg.SCRIPT_PER_ROUND, cheap_first=True) if a.keep_going else ScriptedLLM()
+        llm = ScriptedLLM(per_round=cfg.SCRIPT_PER_ROUND, cheap_first=True, own=a.no_surrogate) if a.keep_going else ScriptedLLM()
     start = time.time()
-    folder = os.path.join(OUT, f"{a.sheet}_seed{a.seed}_{'paid' if a.paid else 'fake'}{'_continue' if a.keep_going else ''}_{time.strftime('%Y%m%d_%H%M%S')}")
+    folder = os.path.join(OUT, f"{a.sheet}_seed{a.seed}_{'paid' if a.paid else 'fake'}{'_continue' if a.keep_going else ''}{'_nosurrogate' if a.no_surrogate else ''}_{time.strftime('%Y%m%d_%H%M%S')}")
     os.makedirs(folder)
     with open(os.path.join(folder, "log.jsonl"), "w") as f:
         def log(e):
@@ -330,16 +364,19 @@ def main():
             elif e["event"] == "reply":
                 print(f"{time.time() - start:6.0f} s  reply {e['n']}, ${e['spent_usd']:.4f}: {e['reason'][:150]}", flush=True)
         log({"event": "start", "sheet": a.sheet, "seed": a.seed, "paid": a.paid, "model": a.model if a.paid else "scripted",
-             "continue": a.keep_going})
+             "continue": a.keep_going, "surrogate_tool": not a.no_surrogate})
         # the script pays nothing: its estimated cost must not end a benchmark run
         meter = CostMeter(a.model, cap=math.inf if a.keep_going and not a.paid else cost_cap(a.keep_going))
         deadline = start + cfg.MAX_TIME_S
-        session = Session(a.sheet, Suggester(a.sheet, seed=a.seed), lambda: deadline - time.time())
+        # the program's own final test for CANNOT MEET still uses the surrogate, for every method
+        session = Session(a.sheet, Suggester(a.sheet, seed=a.seed), lambda: deadline - time.time(),
+                          uses_surrogate=not a.no_surrogate)
         session.keep_going = a.keep_going
         why, replies, no_reason = run(llm, session, meter, log=log, deadline=deadline)
         out = finish(session, why, log)
         wall = time.time() - start
-        out.update(sheet=a.sheet, seed=a.seed, paid=a.paid, model=a.model if a.paid else "scripted", replies=replies,
+        out.update(method="agent without surrogate tool" if a.no_surrogate else ("agent" if a.paid else "scripted"),
+                   sheet=a.sheet, seed=a.seed, paid=a.paid, model=a.model if a.paid else "scripted", replies=replies,
                    replies_without_reason=no_reason, usd=meter.spent if a.paid else 0.0, calls=meter.calls, wall_s=wall)
         if not a.paid:
             out["note"] = "scripted stand-in: token counts are estimates from text length, nothing was paid"

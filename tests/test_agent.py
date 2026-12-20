@@ -308,7 +308,7 @@ class TestKeyAndTerminal(unittest.TestCase):
                 mock.patch.object(run_module, "OUT", out), \
                 mock.patch.object(run_module, "check_paid_allowed"), \
                 mock.patch.object(run_module, "ClaudeLLM", lambda m: made.append(m) or Script([("simulate", call())])), \
-                mock.patch.object(run_module, "Session", lambda *a: session()[0]), \
+                mock.patch.object(run_module, "Session", lambda *a, **k: session()[0]), \
                 mock.patch.object(run_module, "Suggester"), mock.patch("builtins.print"), \
                 mock.patch("sys.argv", ["run", "--paid", "--model", "claude-haiku-5-5"]):
             run_module.main()
@@ -744,7 +744,7 @@ class TestContinue(unittest.TestCase):
                 return "the agent stopped", 1, 0
             with tempfile.TemporaryDirectory() as d, mock.patch.object(run_module, "OUT", d), \
                     mock.patch.object(run_module, "check_paid_allowed"), mock.patch.object(run_module, "ClaudeLLM"), \
-                    mock.patch.object(run_module, "Suggester"), mock.patch.object(run_module, "Session", lambda *a: s), \
+                    mock.patch.object(run_module, "Suggester"), mock.patch.object(run_module, "Session", lambda *a, **k: s), \
                     mock.patch.object(run_module, "run", fake_run), mock.patch("builtins.print"), \
                     mock.patch.object(run_module, "report_columns", lambda s, b: report_columns(s, b, settle=lambda k, c: [30.0] * 45)), \
                     mock.patch("sys.argv", ["run", *args]):
@@ -773,7 +773,7 @@ class TestContinue(unittest.TestCase):
             paid = Endless(tokens=90_000 if "claude-haiku-5-5" in args else 20_000, output=3000)
             with tempfile.TemporaryDirectory() as d, mock.patch.object(run_module, "OUT", d), \
                     mock.patch.object(run_module, "check_paid_allowed"), mock.patch.object(run_module, "ClaudeLLM", lambda m: paid), \
-                    mock.patch.object(run_module, "Suggester"), mock.patch.object(run_module, "Session", lambda *a: s), \
+                    mock.patch.object(run_module, "Suggester"), mock.patch.object(run_module, "Session", lambda *a, **k: s), \
                     mock.patch.object(run_module, "report_columns", lambda s, b: {"designs": []}), mock.patch("builtins.print"), \
                     mock.patch("sys.argv", ["run", *args]):
                 run_module.main()
@@ -797,6 +797,83 @@ class TestContinue(unittest.TestCase):
         for part in ("swing_V", "+0.5%", "31.5", "19.0", "power_uW"):
             self.assertIn(part, text)
         self.assertIn("no design", result_text(s, {"designs": []}))
+
+
+class TestNoSurrogate(unittest.TestCase):
+    """PLAN_PHASE4.md 7.7: the agent without the surrogate_suggest tool, medium sheet only."""
+
+    def plain(self, change=None):
+        s, sim = session(change or by_rz())
+        s.uses_surrogate, s.keep_going = False, True
+        return s, sim
+
+    def test_the_tool_is_gone_everywhere(self):
+        s, _ = self.plain()
+        self.assertEqual([t["name"] for t in schemas(False)], ["simulate", "check_spec", "get_history"])
+        self.assertEqual(len(schemas()), 4)
+        with self.assertRaises(ToolError):
+            s.call("surrogate_suggest", {"n": 1})
+        self.assertNotIn("surrogate_rounds", s.left())
+        script = Script([("surrogate_suggest", {"n": 1})], [("simulate", call(conditions=EVERY))])
+        why, _, _ = run(script, s, llm.CostMeter(cfg.MODEL))
+        self.assertEqual((why, s.rounds, len(s.passes)), ("the agent stopped", 0, 1))
+        self.assertIn("unknown tool", json.loads(script.sent[1])[-1]["content"][0]["content"])
+        self.assertNotIn("surrogate_suggest", json.dumps(schemas(False)))
+
+    def test_the_prompt_has_no_surrogate_tool_but_keeps_everything_else(self):
+        s, _ = self.plain()
+        with_tool, _ = session()
+        with_tool.keep_going = True
+        for going in (True, False):
+            s.keep_going = with_tool.keep_going = going
+            text, full = system_prompt(s), system_prompt(with_tool)
+            self.assertNotIn("surrogate_suggest", text)
+            self.assertNotIn("surrogate rounds", text)
+            self.assertIn("There is no surrogate tool", text)
+            same = [l for l in full.splitlines() if "surrogate" not in l and "Predictions" not in l and "(1)" not in l]
+            for line in same:                                     # nothing else was changed
+                self.assertIn(line, text)
+        self.assertNotIn("surrogate", first_message(s).split("Evidence needed")[1])
+        self.assertNotIn("surrogate rounds", nudge(s))
+
+    def test_cannot_meet_needs_20_designs_and_the_final_test_only(self):
+        s, _ = TestCannotMeet().evidence(20, 0, uses_surrogate=False)
+        s.keep_going = True
+        self.assertEqual(finish(s, "the agent stopped")["verdict"], "CANNOT MEET")
+
+    def test_the_option_is_medium_and_continue_only(self):
+        self.assertTrue(parse(["--fake", "--continue", "--no-surrogate"]).no_surrogate)
+        self.assertFalse(parse(["--fake", "--continue"]).no_surrogate)
+        for bad in (["--fake", "--no-surrogate"], ["--fake", "--continue", "--no-surrogate", "--sheet", "easy"]):
+            with mock.patch("sys.stderr"), self.assertRaises(SystemExit):
+                parse(bad)
+
+    def test_the_whole_program_with_the_stand_in(self):
+        s, caps, made = self.plain()[0], [], []
+        def build(*a, **k):
+            made.append(k)
+            return s
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(run_module, "OUT", d), \
+                mock.patch.object(run_module, "Suggester"), mock.patch.object(run_module, "Session", build), \
+                mock.patch("builtins.print"), \
+                mock.patch.object(run_module, "report_columns", lambda s, b: report_columns(s, b, settle=lambda k, c: [30.0] * 45)), \
+                mock.patch("sys.argv", ["run", "--fake", "--continue", "--no-surrogate", "--seed", "61"]):
+            run_module.main()
+            (folder,) = os.listdir(d)
+            with open(os.path.join(d, folder, "summary.json")) as f:
+                got = json.load(f)
+        self.assertEqual(made, [{"uses_surrogate": False}])
+        self.assertIn("_continue_nosurrogate_", folder)
+        self.assertEqual((got["method"], got["rounds"], got["verdict"]), ("agent without surrogate tool", 0, "PASS"))
+        self.assertGreater(len(got["passes"]), 0)
+
+    def test_the_stand_in_makes_its_own_designs(self):
+        fake = ScriptedLLM(per_round=8, own=True, rounds=2)
+        first = fake._next([{"role": "user", "content": "start"}])
+        self.assertEqual((len(first), {n for n, _ in first}), (8, {"simulate"}))
+        self.assertTrue(all(suggest.dv.reject_reason({k: a[k] for k in KNOBS}) is None for _, a in first))
+        fake._next([{"role": "user", "content": "start"}])
+        self.assertEqual(fake._next([{"role": "user", "content": "start"}]), [])     # its rounds are used up
 
 
 class StubModel:

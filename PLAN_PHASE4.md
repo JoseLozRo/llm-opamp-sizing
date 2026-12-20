@@ -755,9 +755,11 @@ as in Phase 4.
 
 ### 7.5 Benchmark protocol (approved by Jose, 2026-12-20)
 - **Sheets:** easy, medium, impossible_gbw, impossible_conflict. The hard sheet is a separate later stage.
-- **Methods:** agent (Sonnet 5.5, medium effort), the surrogate script, random search, hand gm/ID (7.6).
+- **Methods:** agent (Sonnet 5.5, medium effort), the surrogate script, random search, hand gm/ID (7.6), and on
+  medium only the agent without the surrogate tool (7.7).
 - **Seeds:** 51-55, the same for every method. Hand gm/ID has no randomness: one run per sheet, labelled so.
-- **Runs:** 20 agent, 20 script, 20 random, 4 hand = 64, all with `--continue` and the frozen caps (7.3).
+- **Runs:** 20 agent, 20 script, 20 random, 4 hand, 5 agent without surrogate = 69, all with `--continue` and the
+  frozen caps (7.3).
 - **Order:** sheet by sheet, then seed by seed, one run at a time, nothing else heavy running. Jose starts the
   paid runs.
 - **Repeats:** only runs with 0 simulations and $0; the failed folder is kept and listed. Every other run
@@ -768,6 +770,10 @@ as in Phase 4.
 - **Reported for every run:** verdict and stop reason; simulations to the first PASS; lowest worst-case power and
   that design's margins; gain x frequency and settling time; full checks, minutes, dollars; and, for methods
   that use the surrogate, its one-time offline cost next to these.
+- **Early stops (Jose, 2026-12-20):** the program still answers at most 2 times when the agent stops calling
+  tools; the third stop ends the run. Every run's table row shows simulations used next to the best power after
+  200, 400, 600 and 830 simulations (15, 30, 45, 54 on easy), so a run that stopped early is compared at the
+  same simulation counts. A mark past the run's last simulation shows its final value, labelled as such.
 - **Summary:** every run is shown, plus PASS count out of 5, median and range. A run without a PASS ranks below
   every PASS; with fewer than 3 PASSes there is no median power.
 - **Wording:** only "lower in n of 5 seeds in this benchmark". 5 seeds support no strong claim: no
@@ -819,6 +825,39 @@ If a change is impossible or repeats an earlier design, take the next failing sp
 
 On the impossible sheets it may run out of changes before 20 designs and end as NOT FOUND. That is reported as it
 is; no designs are added to reach 20.
+
+### 7.7 Agent without the surrogate tool (approved by Jose, 2026-12-20)
+`python3 -m agent.run --sheet medium --continue --no-surrogate`: medium sheet only, with `--continue` only.
+- Same model, caps, screen, pre-check, prompt and verdict rules as the agent. Only `surrogate_suggest` is
+  removed: from the tools, from the prompt (the lines about the tool, its predictions and its rounds) and from
+  the budget shown to the agent. Everything else in the prompt is word for word the same (a test checks this).
+- CANNOT MEET needs 20 different designs and the program's final test; no surrogate rounds (7, rule 2). The final
+  test is the program's, so it still uses the surrogate.
+- Folder names end in `_continue_nosurrogate`; `summary.json` has `"method": "agent without surrogate tool"`.
+- The free stand-in for it (`ScriptedLLM(own=True)`) simulates random buildable designs from a fixed seed. It
+  only tests the program and is not a benchmark method.
+- Runs: a paid trial on seed 61 first, then seeds 51-55, both by Jose. Expected $0.30-1.50 a run.
+
+### 7.8 Pre-benchmark paid trials with --continue (seed 61, 2026-12-20, commit `907e3df`)
+Run by Jose to test the final prompt. Not benchmark runs: seed 61 is not a benchmark seed.
+
+| Sheet | Verdict | Best power | Simulations used | Rounds | Full checks | Replies (no reason) | Cost | Minutes |
+|---|---|---|---|---|---|---|---|---|
+| easy | PASS | 54.2 uW | 23 of 54 | 3 | none needed | 25 (3) | $0.23 | 3.7 |
+| medium | PASS | 79.8 uW | 325 of 830 | 2 | 6 used, 0 failed | 26 (3) | $0.29 | 6.1 |
+
+- No crashes. 3 tool errors, each refused without a simulation: Itail 4.8 below its range, and two designs too
+  wide to build.
+- The 6 replies without a reason ran with the reminder. All came right after a surrogate round.
+- Both runs ended because the agent stopped a third time. After the first two stops the program's answer
+  ("unused budget has no value") made it go on, and both times it found lower power. Medium left 505
+  simulations, 8 rounds and 4 full checks unused.
+- Cost was below the estimate of $0.80-1.35: about 25 replies, not 40, and at most 34k tokens of context, not
+  92k. About $0.011 a reply.
+- Tightest margins of the best designs: PM 0.4% (easy); slew 0.6%, GBW 3.7% (medium).
+- In both runs the best design was an unchanged surrogate suggestion, from a round made after the agent's own
+  edits (3-8 knobs changed) had found lower power. The attribution analysis (classes a/b/c, origins labelled
+  "inferred") is built after the freeze.
 
 ## Order
 1. v2 netlist, lookup tables, v1 regression. **Stop.**

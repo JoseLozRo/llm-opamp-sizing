@@ -41,14 +41,14 @@ def _only(args, allowed):
         raise ToolError("unknown argument(s); allowed: " + ", ".join(allowed))
 
 
-def schemas():
+def schemas(surrogate=True):
     num = lambda k: {"type": "number", "description": f"{BOX[k][0]:g} to {BOX[k][1]:g}" + (f" {UNITS[k]}" if k in UNITS else "")}
     obj = lambda props, req: {"type": "object", "properties": props, "required": req, "additionalProperties": False}
     knobs = {k: num(k) for k in KNOBS}
     bound = lambda w: {"type": "array", "items": {"type": "number"},
                        "description": f"optional: 12 {w} bounds, in the order {', '.join(KNOBS)}"}
     tool = lambda name, desc, schema: {"name": name, "description": desc, "strict": True, "input_schema": schema}
-    return [
+    out = [
         tool("simulate", "Run real ngspice simulations of one design. The screening conditions always run first. The other "
              "conditions you list run only if the design passes the screen. Results already known are free.",
              obj({**knobs, "conditions": {"type": "array", "items": {"type": "integer"}, "description":
@@ -62,6 +62,7 @@ def schemas():
         tool("get_history", "The best designs so far with their tightest specs, and the budget left. Free.",
              obj({"n": {"type": "integer", "description": "1 to 20"}}, ["n"])),
     ]
+    return out if surrogate else [t for t in out if t["name"] != "surrogate_suggest"]
 
 
 class Session:
@@ -96,8 +97,11 @@ class Session:
         return self.budget["sims"] - self.reserve - self.sims
 
     def left(self):
-        return {"simulations": self.sims_left(), "surrogate_rounds": self.budget["rounds"] - self.rounds,
-                "full_checks": self.full_check_limit() - self.full_checks, "minutes": round(self.time_left() / 60, 1)}
+        out = {"simulations": self.sims_left(), "surrogate_rounds": self.budget["rounds"] - self.rounds,
+               "full_checks": self.full_check_limit() - self.full_checks, "minutes": round(self.time_left() / 60, 1)}
+        if not self.uses_surrogate:
+            del out["surrogate_rounds"]
+        return out
 
     def evidence(self):
         """How much there is of what the final test needs before it may run. The agent's texts and
@@ -203,8 +207,8 @@ class Session:
 
     # ---- tools
     def call(self, name, args):
-        f = {"simulate": self.simulate, "check_spec": self.check, "surrogate_suggest": self.suggest,
-             "get_history": self.history}.get(name)
+        f = {"simulate": self.simulate, "check_spec": self.check, "get_history": self.history,
+             **({"surrogate_suggest": self.suggest} if self.uses_surrogate else {})}.get(name)
         if f is None:
             raise ToolError("unknown tool")
         return f(args)
