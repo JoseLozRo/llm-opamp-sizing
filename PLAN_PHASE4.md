@@ -866,6 +866,24 @@ commit `907e3df`; the run without the surrogate tool used `8bf1e16`, whose agent
   edits (3-8 knobs changed) had found lower power. The attribution analysis (classes a/b/c, origins labelled
   "inferred") is built after the freeze.
 
+### 7.9 Random search on the 12 knobs (approved by Jose, 2026-12-20)
+`python3 -m bench.random12 --sheet <sheet> --seed <N>`, out in `results/phase5/random12/`.
+- Designs drawn like the training data (log-uniform over the box, Rz = 0 for a third, else 0-15 kOhm) from
+  numpy's `default_rng(seed)`, **without the M5 headroom filter**: that rule was fitted on simulations. A design
+  that can't be built is drawn again at no cost; the summary counts these (`redrawn_unbuildable`).
+- Each design goes through the agent's `Session`: screen first, full check only if the screen passes, the same
+  refusals, pre-check, caps, closing report, verdict and final test. No surrogate rounds; CANNOT MEET needs 20
+  different designs and the final test. The surrogate is loaded only if the final test runs.
+- It stops at the simulation cap, the time cap, or when no full checks are left (no further design could
+  become a PASS).
+- The end-of-run code (verdict, progress, report columns, summary.json) moved from `agent/run.py` to
+  `bench/record.py`, unchanged, so every method writes the same summary. Checked: the agent's prompts, first
+  messages and tools are byte-identical to `907e3df`, and a scripted easy run gives the same summary.json
+  (same keys and types; same values apart from timings).
+- Free rehearsal, medium, seed 61 (not a benchmark seed): NOT FOUND after 870 simulations (830 plus the closing
+  report), 166 designs, 148 unbuildable draws redrawn. No design passed the screen, so no full check; the final
+  test's optimistic search found a candidate. 12 min.
+
 ## Order
 1. v2 netlist, lookup tables, v1 regression. **Stop.**
 2. Go/no-go probe. **Stop.**
