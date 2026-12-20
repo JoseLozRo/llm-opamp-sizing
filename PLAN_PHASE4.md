@@ -406,6 +406,18 @@ Every result is saved as soon as it is ready. `python3 -m surrogate.dataset_v2 p
 the current chunk (at most 64 simulations, about 20 s). Ctrl-C, a crash or a reboot also loses
 only the simulations in progress. The same command continues and runs only what is missing.
 
+### 4.9 Slew measurement bug (found 2026-12-19, after gate attempt 2)
+When a large offset kept the output from reaching 90% of the ideal step, the rising edge was not
+measured and the result silently kept the falling edge only (Python's `min(5, nan)` is 5).
+
+- Fixed in `sim/ngspice_sim.py`: both edges are required, an edge the ideal step misses is measured
+  between the levels the output really reaches, and repeated time points are dropped.
+- Rows with a missing edge: training 52 of 6,500 (35 were over 10% too high, 8 wrongly above
+  10 V/us), worst-case 48 of 2,700, margin check 33 of 1,350, near-pass 0. Old and new values:
+  `results/phase4/corrected_slew_rows.csv`. The test set was not opened; it may hold such rows too.
+- All 7 medium PASS designs so far have both edges measured at all 45 conditions.
+- The data files and the slew GP are **not changed yet**. Re-checking took 11,510 slew-only runs.
+
 ## 5. Agent
 A plain Python loop on the Claude Messages API (Claude Sonnet 5.5, `claude-sonnet-5-5`), with
 ngspice running locally.

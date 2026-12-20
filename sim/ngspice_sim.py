@@ -51,6 +51,8 @@ NOMINAL = {"corner": "tt", "temp": 27.0, "vdd": 1.8}
 LOAD_PF = 2.0
 SLEW_STEP_V = 0.6         # inverting-amp step: output swings VCM+0.3 V <-> VCM-0.3 V
 SLEW_R = "100k"           # input and feedback resistors of the gain -1 slew test
+SLEW_LEVEL_S = 0.05e-6    # output levels before and after an edge: mean over this long
+SLEW_MIN_TRAVEL = 0.5     # an edge that covers less of the step than this is not measured
 SWING_COARSE_V = 0.3      # coarse sweep +-0.3 V finds where the output crosses VCM
 SWING_POINTS = 4000       # fine sweep resolution
 BAD_OP_V = 0.1            # copy A output this far from VCM at DC = operating point broken
@@ -282,22 +284,43 @@ def slew_from_tran(t, v, vcm, step=SLEW_STEP_V, t_fall=0.1e-6, t_rise=2.1e-6):
 
     Slew rate = the steepest |dV/dt| while the output travels from 10% to 90% of its
     step. Starting at 10% skips the brief kick when the input step first arrives.
-    Returns (fall, rise); NaN for an edge whose output never got from 10% to 90%.
+    The step is the ideal one, vcm +- step/2. An offset can keep the output from reaching 90%
+    of it; that edge is then measured between the levels the output really starts from and
+    settles at. Returns (fall, rise); NaN for an edge that covers less than SLEW_MIN_TRAVEL
+    of the step.
     """
+    new = np.r_[True, np.diff(t) > 0]      # ngspice can write the same time twice at a breakpoint
+    t, v = t[new], v[new]
     slope = np.gradient(v, t)
     top, bot = vcm + step / 2, vcm - step / 2
-    l10, l90 = 0.1, 0.9   # fractions of the step travelled
+
+    def level(t_end):
+        return float(np.mean(np.interp(np.linspace(t_end - SLEW_LEVEL_S, t_end, 101), t, v)))
+
+    def between(m, start, end):
+        frac, sl = (v[m] - start) / (end - start), slope[m]
+        i10 = np.argmax(frac >= 0.1) if np.any(frac >= 0.1) else None
+        if i10 is None or not np.any(frac[i10:] >= 0.9):
+            return np.nan
+        i90 = i10 + int(np.argmax(frac[i10:] >= 0.9))
+        return float(np.max(np.abs(sl[i10:i90 + 1]))) / 1e6
 
     def edge(t0, t1, start, end):
         m = (t >= t0) & (t < t1)
-        tt, frac, sl = t[m], (v[m] - start) / (end - start), slope[m]
-        i10 = np.argmax(frac >= l10) if np.any(frac >= l10) else None
-        if i10 is None or not np.any(frac[i10:] >= l90):
+        sr = between(m, start, end)
+        if np.isfinite(sr):
+            return sr
+        a, b = level(t0), level(min(t1, t[-1]))
+        if (b - a) / (end - start) < SLEW_MIN_TRAVEL:
             return np.nan
-        i90 = i10 + int(np.argmax(frac[i10:] >= l90))
-        return float(np.max(np.abs(sl[i10:i90 + 1]))) / 1e6
+        return between(m, a, b)
 
     return edge(t_fall, t_rise, top, bot), edge(t_rise, t[-1] + 1, bot, top)
+
+
+def worst_slew(fall, rise):
+    """The slower edge; NaN if either edge is missing. (Python's min(5, nan) is 5.)"""
+    return float(np.minimum(fall, rise))
 
 
 def parse_output(out, sz, cond, analyses, datadir):
@@ -325,7 +348,7 @@ def parse_output(out, sz, cond, analyses, datadir):
             if len(d) > 3:
                 fall, rise = slew_from_tran(d[:, 0], d[:, 1], cond["vdd"] / 2)
         r["slew_fall_V_per_us"], r["slew_rise_V_per_us"] = fall, rise
-        r["slew_V_per_us"] = min(fall, rise)
+        r["slew_V_per_us"] = worst_slew(fall, rise)
     if "swing" in analyses:
         path = os.path.join(datadir, "swing.txt")
         sw = (np.nan,) * 4
@@ -391,8 +414,8 @@ def diagnose(r, out, analyses, vdd):
         if key in r and not np.isfinite(r[key]):
             reasons.append(f"{label} not measured")
     if "slew" in analyses and not np.isfinite(r["slew_V_per_us"]):
-        reasons.append("slew not measured: inverting-amp output never travelled 10%->90% "
-                       "of the 0.6 V step (too slow, clipped by the swing, or oscillating)")
+        reasons.append("slew not measured: on at least one edge the inverting-amp output covered less "
+                       "than half of the 0.6 V step (too slow, clipped by the swing, or oscillating)")
     if "swing" in analyses and not np.isfinite(r["swing_V"]):
         if not np.isfinite(r.get("_swing_cross", np.nan)):
             reasons.append(f"swing not measured: output never crossed VDD/2 within the "
