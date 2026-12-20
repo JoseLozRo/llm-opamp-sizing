@@ -26,6 +26,7 @@ MAX_SUGGEST = 8
 
 # runs that continue after the first PASS (--continue; PLAN_PHASE4.md 7.3)
 PESSIMIST_SD = 1.0                   # suggestions are ranked by predicted power + 1 sd, as in Phase 3
+FULL_CHECKS_CONTINUE = 10            # per run, the same for every method. FROZEN (Jose, 2026-12-20)
 PRECHECK = (("fs", 125.0, 1.89), ("sf", -40.0, 1.89))   # highest power outside the 5 screening conditions
 SCRIPT_PER_ROUND = 8                 # designs per round of the scripted baseline, fixed before any benchmark
 CHECKPOINTS = {"easy": (15, 30, 45, 54)}        # simulations at which the best power so far is reported

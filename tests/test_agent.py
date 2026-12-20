@@ -624,7 +624,7 @@ class TestContinue(unittest.TestCase):
 
     def test_the_pre_check_is_not_run_when_the_full_check_is_impossible(self):
         s, sim = self.going()
-        for j in range(8):
+        for j in range(10):
             s.simulate(call(Rz=round(12 - j, 1), conditions=EVERY))
         n = s.sims
         s.simulate(call(Rz=1.0, conditions=EVERY))                        # no full checks left
@@ -641,16 +641,18 @@ class TestContinue(unittest.TestCase):
 
     def test_caps_hold_after_a_pass(self):
         s, sim = self.going()
-        for j in range(10):
+        self.assertEqual((s.left()["full_checks"], session()[0].left()["full_checks"]), (10, 8))      # 10 with --continue only
+        for j in range(12):
             out = s.simulate(call(Rz=round(12 - j, 1), conditions=EVERY))
-        self.assertEqual((s.full_checks, len(s.passes), s.refused["no_full_checks_left"]), (8, 8, 2))
+        self.assertEqual((s.full_checks, len(s.passes), s.refused["no_full_checks_left"]), (10, 10, 2))
+        self.assertEqual(out["left"]["full_checks"], 0)
         self.assertIn("no full checks left", out["note"])
         with self.assertRaises(ToolError):
             for j in range(400):
                 s.simulate(call(Rz=round(13 + 0.005 * j, 3)))
         self.assertEqual((s.sims, len(sim.ran)), (830, 830))              # the 70 reserved ones stay reserved
         out = finish(s, "simulation cap")
-        self.assertEqual((out["verdict"], s.sims, out["full_check_use"]["used"]), ("PASS", 830, 8))
+        self.assertEqual((out["verdict"], s.sims, out["full_check_use"]["used"]), ("PASS", 830, 10))
         s, _ = self.going()
         s.simulate(call(conditions=EVERY))
         for _ in range(10):

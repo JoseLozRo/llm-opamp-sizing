@@ -1,6 +1,6 @@
 """
 The agent's four tools and the run's budget. All rules are enforced here, not in the prompt:
-numbers only, ranges, the 5-condition screen before any other condition, at most 8 full checks,
+numbers only, ranges, the 5-condition screen before any other condition, at most 8 full checks (10 with --continue),
 10 surrogate rounds, and the simulation budget with the parts of the closing report and of the
 final test kept back. The evidence for CANNOT MEET and the final test are here too.
 """
@@ -97,7 +97,7 @@ class Session:
 
     def left(self):
         return {"simulations": self.sims_left(), "surrogate_rounds": self.budget["rounds"] - self.rounds,
-                "full_checks": self.budget["full_checks"] - self.full_checks, "minutes": round(self.time_left() / 60, 1)}
+                "full_checks": self.full_check_limit() - self.full_checks, "minutes": round(self.time_left() / 60, 1)}
 
     def evidence(self):
         """How much there is of what the final test needs before it may run. The agent's texts and
@@ -141,6 +141,9 @@ class Session:
             self.passes.append({"design_id": i, "power_uW": self.power(i), "sims": self.sims, "rounds": self.rounds,
                                 "full_checks": self.full_checks + (self.screened and not d["full"])})
         return len(todo)
+
+    def full_check_limit(self):
+        return cfg.FULL_CHECKS_CONTINUE if self.keep_going else self.budget["full_checks"]
 
     def power(self, i):
         """Highest simulated power of design i, uW."""
@@ -245,7 +248,7 @@ class Session:
             self.refused["cannot_beat_the_best_pass"] += 1       # power at 45 conditions is never below that at 5
             note = "other conditions not run: the power at the screening conditions is not below the best PASS (no full check used)"
         elif rest:
-            if not d["full"] and self.full_checks >= self.budget["full_checks"]:
+            if not d["full"] and self.full_checks >= self.full_check_limit():
                 self.refused["no_full_checks_left"] += 1
                 note = "other conditions not run: no full checks left"
             elif (pre := self._pre_check(i, rest)) and pre["too_high"]:

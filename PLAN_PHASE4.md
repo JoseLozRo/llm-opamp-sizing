@@ -708,13 +708,22 @@ as in Phase 4.
   power, as the Phase 3 optimizer did), among those predicted to meet every limit with the usual margins and
   to beat the best PASS. If there are too few, the rest are the ones closest to that. New candidates are
   drawn around the 3 cheapest PASS designs and at random. The same for the agent and the script.
-- **Full checks: 8 per run.** A full check is refused, at no cost, if the design's power at the screening
-  conditions is not below the best PASS: it can't win.
+- **Full checks: 10 per run, the same for every method** (8 without `--continue`, as in Phase 4). A full
+  check is refused, at no cost, if the design's power at the screening conditions is not below the best
+  PASS: it can't win.
 - **Pre-check (Jose, 2026-12-20).** The worst power over 45 conditions can be 5.0% above that at the 5. So
   after a PASS the two conditions with the highest power outside the 5 run first: fs 125C 1.89V and sf -40C
   1.89V. If the power there is not below the best PASS, the full check is refused and not used. The
   simulations count against the 830. On 89 stored designs the largest underestimate falls from 5.0% to 0.7%.
   Why: in the first 5 rehearsals 13 of 40 full checks went to designs that passed but did not beat the best.
+  With 8 checks and the pre-check, 4 of 5 rehearsals still used all 8 with 154-212 simulations left, so Jose
+  raised the limit to 10 (2026-12-20).
+- **Caps are frozen (Jose, 2026-12-20).** 10 full checks is final. No cap changes before or during the
+  benchmark, whatever the rehearsals show: simulations, surrogate rounds, full checks, time and money stay as
+  written here, for every method.
+  Bug fixes are still allowed (fixing a crash is not a cap change), but each one must be reported to Jose,
+  tested, and recorded in this plan. The rehearsals with 10 checks only check that it works; they are not used
+  to pick settings.
 - **Budget.** 830 simulations on medium for the whole run; the 70 reserved ones are not released after a
   PASS. 10 rounds and 60 min as before.
 - **Money: $2 for paid runs with `--continue`**, $1 for all others, fixed before any benchmark. A continue run
@@ -723,8 +732,8 @@ as in Phase 4.
 - **A PASS is never lost:** after a crash, a cap or Ctrl-C the best PASS is reported with the stop reason.
 - **Baseline setting, fixed before any benchmark: the script asks for 8 designs per round** and runs full
   checks lowest screening power first. The Phase 4 rehearsals used 4 per round; with 4 it could use at most
-  520 of the 830 simulations, with 8 up to 720. It pays nothing, so the money cap does not apply to it. The
-  cap applies to every paid run.
+  600 of the 830 simulations, with 8 up to 800, plus pre-checks that end in a refusal.
+  It pays nothing, so the money cap does not apply to it. The cap applies to every paid run.
 - **Report:** every PASS in order (simulations, rounds, minutes, dollars, power, tightest spec), the first
   PASS, the best power after 200, 400, 600 and 830 simulations, full checks used, failed and refused, and the
   margins of each PASS design next to its gain x frequency and settling time. Low-power designs sit close to
