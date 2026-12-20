@@ -561,6 +561,20 @@ stop at the first PASS but goes on to lower the worst-case power until the budge
 simulations, rounds, full checks and time limit for all. Only designs with a `check_spec` PASS on
 all 45 real simulations count. Not built yet: today a run stops at its first PASS.
 
+**CANNOT MEET rule for Phase 5 (approved by Jose 2026-12-19, before any Phase 5 run).** It replaces
+"half the simulations or half the rounds" and applies to every method. All three are required:
+1. At least **20** different designs simulated at the sheet's screening conditions. The closing report
+   doesn't count.
+2. At least **5** surrogate rounds that count. After the first, a round counts only if at least **2**
+   new designs were simulated since the previous round.
+3. The optimistic (+2 sd) search finds no candidate, and then the program simulates the 5 best designs
+   of that search at the screening conditions and all 5 fail. These simulations (25 on medium) are
+   reserved from the 900, like the 45 of the closing report.
+
+Anything less is NOT FOUND. Phase 4 verdicts stay as they are. Under this rule both attempt 2 verdicts
+would have been NOT FOUND (1 and 2 designs). Not built yet; to be tested on new seeds.
+Open: how rule 2 applies to methods that use no surrogate (random search, hand gm/ID).
+
 **Comparison**, per method and seed, within the same budget:
 1. Lowest worst-case power (highest of the 45 conditions) among the designs that PASS.
 2. Simulations to the first PASS.
