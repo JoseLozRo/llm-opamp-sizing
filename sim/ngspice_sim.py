@@ -53,6 +53,10 @@ SLEW_STEP_V = 0.6         # inverting-amp step: output swings VCM+0.3 V <-> VCM-
 SLEW_R = "100k"           # input and feedback resistors of the gain -1 slew test
 SLEW_LEVEL_S = 0.05e-6    # output levels before and after an edge: mean over this long
 SLEW_MIN_TRAVEL = 0.5     # an edge that covers less of the step than this is not measured
+SLEW_WINDOW = (0.2, 0.8)  # slew = average slope between these fractions of the step
+SLEW_END_S = 4.2e-6       # the transient runs to here; a shorter one means the simulator stopped early
+RIPPLE_WINDOW_S = 0.5e-6  # residual ripple: looked for in the last part of each output state
+RIPPLE_MAX = 0.1          # more ripple than this fraction of the step = the output oscillates
 SWING_COARSE_V = 0.3      # coarse sweep +-0.3 V finds where the output crosses VCM
 SWING_POINTS = 4000       # fine sweep resolution
 BAD_OP_V = 0.1            # copy A output this far from VCM at DC = operating point broken
@@ -231,7 +235,7 @@ def build_netlist(sz, cond, analyses, datadir):
                 "let noise_1m = inoise_spectrum[3]*1e9",
                 "print noise_1k noise_1m"]
     if "slew" in analyses:   # output falls at t = 0.1 us and rises at t = 2.1 us
-        ctl += ["tran 1n 4.2u 0 2n",
+        ctl += [f"tran 1n {SLEW_END_S * 1e6:g}u 0 2n",
                 f"wrdata {os.path.join(datadir, 'slew.txt')} v(outb)"]
     if "swing" in analyses:
         # pass 1: coarse sweep finds the input where the output crosses VCM, and the peak
@@ -279,43 +283,52 @@ def swing_from_sweep(vin, vout, drop_db=6.0):
     return hi - lo, lo, hi, g[k]
 
 
-def slew_from_tran(t, v, vcm, step=SLEW_STEP_V, t_fall=0.1e-6, t_rise=2.1e-6):
+def slew_from_tran(t, v, step=SLEW_STEP_V, t_fall=0.1e-6, t_rise=2.1e-6):
     """Slew rate (V/us) of the falling and rising output edges of the gain -1 test.
 
-    Slew rate = the steepest |dV/dt| while the output travels from 10% to 90% of its
-    step. Starting at 10% skips the brief kick when the input step first arrives.
-    The step is the ideal one, vcm +- step/2. An offset can keep the output from reaching 90%
-    of it; that edge is then measured between the levels the output really starts from and
-    settles at. Returns (fall, rise); NaN for an edge that covers less than SLEW_MIN_TRAVEL
-    of the step.
+    Slew rate = average slope while the output travels from 20% to 80% of its step. The step is
+    taken between the levels the output really has before the edge and settles at after it (mean
+    over SLEW_LEVEL_S), because an offset shifts both. The average is used, not the steepest
+    slope: a large Rz makes the output jump by about Itail x Rz first, and the steepest slope
+    picks up that jump (PLAN_PHASE4.md 4.10; Phase 4 runs used the steepest slope).
+    Returns (fall, rise); NaN for an edge that covers less than SLEW_MIN_TRAVEL of the step.
     """
     new = np.r_[True, np.diff(t) > 0]      # ngspice can write the same time twice at a breakpoint
     t, v = t[new], v[new]
-    slope = np.gradient(v, t)
-    top, bot = vcm + step / 2, vcm - step / 2
+    lo, hi = SLEW_WINDOW
 
     def level(t_end):
         return float(np.mean(np.interp(np.linspace(t_end - SLEW_LEVEL_S, t_end, 101), t, v)))
 
-    def between(m, start, end):
-        frac, sl = (v[m] - start) / (end - start), slope[m]
-        i10 = np.argmax(frac >= 0.1) if np.any(frac >= 0.1) else None
-        if i10 is None or not np.any(frac[i10:] >= 0.9):
+    def edge(t0, t1, sign):
+        start, end = level(t0), level(t1)
+        if not sign * (end - start) >= SLEW_MIN_TRAVEL * step:
             return np.nan
-        i90 = i10 + int(np.argmax(frac[i10:] >= 0.9))
-        return float(np.max(np.abs(sl[i10:i90 + 1]))) / 1e6
+        m = (t > t0) & (t <= t1)
+        tt, frac = np.r_[t0, t[m]], np.r_[0.0, (v[m] - start) / (end - start)]
 
-    def edge(t0, t1, start, end):
-        m = (t >= t0) & (t < t1)
-        sr = between(m, start, end)
-        if np.isfinite(sr):
-            return sr
-        a, b = level(t0), level(min(t1, t[-1]))
-        if (b - a) / (end - start) < SLEW_MIN_TRAVEL:
+        def first(x):                      # time the output first reaches this fraction
+            if not np.any(frac >= x):
+                return np.nan
+            k = int(np.argmax(frac >= x))
+            return tt[k - 1] + (tt[k] - tt[k - 1]) * (x - frac[k - 1]) / (frac[k] - frac[k - 1])
+        return float((hi - lo) * abs(end - start) / (first(hi) - first(lo))) / 1e6
+
+    return edge(t_fall, t_rise, -1), edge(t_rise, t[-1], 1)
+
+
+def residual_ripple(t, v, ends=(2.1e-6, SLEW_END_S)):
+    """Largest back-and-forth movement (V) of the output at the end of its two states.
+
+    In each window: the smaller of the largest rise and the largest drop. A settled output and
+    one still slewing in one direction give about 0; an oscillation gives its peak-to-peak."""
+    out = []
+    for e in ends:
+        w = v[(t >= e - RIPPLE_WINDOW_S) & (t <= e)]
+        if len(w) < 3:
             return np.nan
-        return between(m, a, b)
-
-    return edge(t_fall, t_rise, top, bot), edge(t_rise, t[-1] + 1, bot, top)
+        out.append(min(np.max(w - np.minimum.accumulate(w)), np.max(np.maximum.accumulate(w) - w)))
+    return float(max(out))
 
 
 def worst_slew(fall, rise):
@@ -342,13 +355,15 @@ def parse_output(out, sz, cond, analyses, datadir):
         r["noise_1M_nV"] = _grab(out, "noise_1m")
     if "slew" in analyses:
         path = os.path.join(datadir, "slew.txt")
-        fall = rise = np.nan
+        fall = rise = ripple = np.nan
         if os.path.exists(path):
             d = np.loadtxt(path, ndmin=2)
             if len(d) > 3:
-                fall, rise = slew_from_tran(d[:, 0], d[:, 1], cond["vdd"] / 2)
+                fall, rise = slew_from_tran(d[:, 0], d[:, 1])
+                ripple = residual_ripple(d[:, 0], d[:, 1])
+                r["_tran_done"] = bool(d[-1, 0] >= 0.999 * SLEW_END_S and np.isfinite(d).all())
         r["slew_fall_V_per_us"], r["slew_rise_V_per_us"] = fall, rise
-        r["slew_V_per_us"] = worst_slew(fall, rise)
+        r["slew_V_per_us"], r["slew_ripple_V"] = worst_slew(fall, rise), ripple
     if "swing" in analyses:
         path = os.path.join(datadir, "swing.txt")
         sw = (np.nan,) * 4
@@ -365,10 +380,12 @@ def diagnose(r, out, analyses, vdd):
     """Return (status, reasons, warnings).
 
     ok      every requested measurement was made.
-    bad_op  the simulation ran fine, but the design's DC operating point is broken:
+    bad_op  the simulation ran fine, but the design is broken. Either its DC operating point:
             the open-loop copy's output sits far from VCM (e.g. M6 cannot source M7's
-            current, so the output is stuck near ground). The numbers mean nothing for
-            such a design; it is a design failure, not a simulator failure.
+            current, so the output is stuck near ground), and no number means anything.
+            Or its step response: the transient ran to the end, but the output oscillates or
+            doesn't complete the step, so slew has no meaning. A design failure, not a
+            simulator failure.
     fail    the simulator or testbench could not produce a requested measurement for a
             design whose operating point looks sane; reasons say why.
     warnings: the numbers are valid but something is off, e.g. a transistor is not in
@@ -413,15 +430,23 @@ def diagnose(r, out, analyses, vdd):
     for key, label in (("cmrr_dB", "CMRR"), ("psrr_dB", "PSRR"), ("noise_1k_nV", "noise")):
         if key in r and not np.isfinite(r[key]):
             reasons.append(f"{label} not measured")
-    if "slew" in analyses and not np.isfinite(r["slew_V_per_us"]):
-        reasons.append("slew not measured: on at least one edge the inverting-amp output covered less "
-                       "than half of the 0.6 V step (too slow, clipped by the swing, or oscillating)")
+    broken_step = None
+    if "slew" in analyses:
+        ringing = r.get("slew_ripple_V", np.nan) > RIPPLE_MAX * SLEW_STEP_V
+        if r.get("_tran_done") and (ringing or not np.isfinite(r["slew_V_per_us"])):
+            broken_step = "slew not measured: output oscillates or doesn't complete the step"
+            if ringing:
+                broken_step += f" (ripple {r['slew_ripple_V']:.2f} V after settling time)"
+        elif not np.isfinite(r["slew_V_per_us"]):
+            reasons.append("slew not measured: the transient stopped early or gave no usable data")
     if "swing" in analyses and not np.isfinite(r["swing_V"]):
         if not np.isfinite(r.get("_swing_cross", np.nan)):
             reasons.append(f"swing not measured: output never crossed VDD/2 within the "
                            f"+-{SWING_COARSE_V} V input sweep")
         else:
             reasons.append("swing not measured: gain did not fall 6 dB at both ends of the fine sweep")
+    if broken_step and not reasons:
+        return "bad_op", [broken_step], warnings
     if reasons and conv:
         reasons.append(f"ngspice reported: {', '.join(conv)}")
     return ("fail" if reasons else "ok"), reasons, warnings
@@ -457,6 +482,7 @@ def run_one(sizes, cond=None, analyses=ANALYSES, debug_dir=None):
         else:
             status, reasons, warnings = diagnose(r, out, analyses, cond["vdd"])
         r.pop("_swing_cross", None)
+        r.pop("_tran_done", None)
         if status == "fail" and debug_dir:
             os.makedirs(debug_dir, exist_ok=True)
             tag = f"{cond['corner']}_{cond['temp']:g}C_{cond['vdd']:g}V_{abs(hash(str(sz))) % 10**8}"

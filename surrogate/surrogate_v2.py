@@ -110,7 +110,8 @@ class SurrogateV2:
 
     def __init__(self, saved):
         self.saved = saved
-        self.gps = {k: condition(saved["kernels"][k], saved["X"], saved["y"][k]) for k in KEYS}
+        own = saved.get("X_for", {})                      # an output refitted later can have its own rows
+        self.gps = {k: condition(saved["kernels"][k], own.get(k, saved["X"]), saved["y"][k]) for k in KEYS}
         self.sat = saved["sat"]
 
     def predict(self, X, chunk=5000):

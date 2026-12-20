@@ -66,43 +66,65 @@ class TestHelpers(unittest.TestCase):
         v[f] = np.maximum(1.2 - 10e6 * (t[f] - 0.1e-6), 0.6)
         r = (t > 2.1e-6)
         v[r] = np.minimum(0.6 + 5e6 * (t[r] - 2.1e-6), 1.2)
-        fall, rise = ns.slew_from_tran(t, v, vcm=0.9)
+        fall, rise = ns.slew_from_tran(t, v)
         self.assertAlmostEqual(fall, 10, delta=0.1)
         self.assertAlmostEqual(rise, 5, delta=0.1)
-        # an offset keeps the rising edge from 90% of the ideal step: it was lost, now it is measured
-        low = ns.slew_from_tran(t, v - 0.1, vcm=0.9)
-        self.assertAlmostEqual(low[0], 10, delta=0.1)
-        self.assertAlmostEqual(low[1], 5, delta=0.1)
+        # an offset shifts both levels and changes nothing
+        np.testing.assert_allclose(ns.slew_from_tran(t, v - 0.1), (fall, rise), rtol=1e-9)
         # ngspice can write a time twice: no warning, same result
         twice = np.sort(np.r_[0:len(t), 10000, 21000])
         with warnings.catch_warnings():
             warnings.simplefilter("error")
-            self.assertEqual(ns.slew_from_tran(t[twice], v[twice], vcm=0.9), (fall, rise))
+            self.assertEqual(ns.slew_from_tran(t[twice], v[twice]), (fall, rise))
+
+    def test_slew_is_not_fooled_by_a_first_jump(self):
+        # a large Rz: 15% of the step within 5 ns (18 V/us), then 2 V/us
+        t = np.linspace(0, 4.2e-6, 42001)
+        x = [0, 0.1e-6, 0.105e-6, 0.36e-6, 2.1e-6, 2.105e-6, 2.36e-6, 4.2e-6]
+        v = np.interp(t, x, [1.2, 1.2, 1.11, 0.6, 0.6, 0.69, 1.2, 1.2])
+        for sr in ns.slew_from_tran(t, v):
+            self.assertAlmostEqual(sr, 2, delta=0.01)
 
     def test_edge_that_covers_too_little_is_missing(self):
         t = np.linspace(0, 4.2e-6, 42001)
         v = np.interp(t, [0, 0.1e-6, 0.2e-6, 2.1e-6, 2.2e-6, 4.2e-6], [1.2, 1.2, 0.6, 0.6, 0.8, 0.8])
-        fall, rise = ns.slew_from_tran(t, v, vcm=0.9)                  # rises by 0.2 V only
+        fall, rise = ns.slew_from_tran(t, v)                  # rises by 0.2 V only
         self.assertAlmostEqual(fall, 6, delta=0.1)
         self.assertTrue(np.isnan(rise))
 
     def test_a_missing_edge_fails_in_any_order(self):
         self.assertEqual(ns.worst_slew(20.0, 12.0), 12.0)
         self.assertEqual(ns.worst_slew(12.0, 20.0), 12.0)
-        op = {d: {p: np.nan for p in ns.OP_PARAMS} for d in ns.DEVICES}
         for fall, rise in ((20.0, np.nan), (np.nan, 20.0), (np.nan, np.nan)):
             slew = ns.worst_slew(fall, rise)
             self.assertTrue(np.isnan(slew), (fall, rise))
-            r = {"power_uW": 100.0, "vout_dc_V": 0.9, "gain_dB": 80.0, "gbw_MHz": 30.0, "pm_deg": 70.0,
-                 "slew_V_per_us": slew, "op": op}
-            status, reasons, _ = ns.diagnose(r, "", ("ac", "slew"), 1.8)
-            self.assertEqual(status, "fail")
-            self.assertIn("slew not measured", reasons[0])
-            row = {**r, "sizes": {}, "cond": dict(ns.NOMINAL), "status": status, "reason": reasons[0], "warnings": ""}
-            medium = load_spec("medium")
-            sheet = {**medium, "conditions": [dict(ns.NOMINAL)], "goal": None,
-                     "limits": [l for l in medium["limits"] if l["key"] == "slew_V_per_us"]}
-            self.assertEqual(check_spec([row], sheet)["verdict"], "FAIL")
+            # transient complete: the design is at fault; stopped early: the testbench is
+            for done, want in ((True, "bad_op"), (False, "fail")):
+                self.judged_fail(slew, 0.0, done, want)
+
+    def judged_fail(self, slew, ripple, done, want):
+        op = {d: {p: np.nan for p in ns.OP_PARAMS} for d in ns.DEVICES}
+        r = {"power_uW": 100.0, "vout_dc_V": 0.9, "gain_dB": 80.0, "gbw_MHz": 30.0, "pm_deg": 70.0,
+             "slew_V_per_us": slew, "slew_ripple_V": ripple, "_tran_done": done, "op": op}
+        status, reasons, _ = ns.diagnose(r, "", ("ac", "slew"), 1.8)
+        self.assertEqual(status, want)
+        self.assertIn("slew not measured", reasons[0])
+        row = {**r, "sizes": {}, "cond": dict(ns.NOMINAL), "status": status, "reason": reasons[0], "warnings": ""}
+        medium = load_spec("medium")
+        sheet = {**medium, "conditions": [dict(ns.NOMINAL)], "goal": None,
+                 "limits": [l for l in medium["limits"] if l["key"] == "slew_V_per_us"]}
+        self.assertEqual(check_spec([row], sheet)["verdict"], "FAIL")
+
+    def test_oscillation_is_bad_op_even_with_a_slew_value(self):
+        t = np.linspace(0, 4.2e-6, 42001)
+        step = np.interp(t, [0, 0.1e-6, 0.2e-6, 2.1e-6, 2.2e-6, 4.2e-6], [1.2, 1.2, 0.6, 0.6, 1.2, 1.2])
+        slow = np.interp(t, [0, 0.1e-6, 2.1e-6, 4.1e-6, 4.2e-6], [1.2, 1.2, 0.6, 1.2, 1.2])     # one direction only
+        ring = np.where(t > 0.1e-6, 0.2 * np.sin(2 * np.pi * 15e6 * t), 0)
+        fading = ring * np.exp(-(t - 2.1e-6 * (t > 2.1e-6)) / 0.2e-6)
+        for v, want in ((step, 0), (slow, 0), (step + ring, 0.4)):
+            self.assertAlmostEqual(ns.residual_ripple(t, v), want, delta=0.005)
+        self.assertLess(ns.residual_ripple(t, step + fading), 0.01)
+        self.judged_fail(15.0, 0.4, True, "bad_op")
 
     def test_diagnose_categories(self):
         op = {d: {p: np.nan for p in ns.OP_PARAMS} for d in ns.DEVICES}

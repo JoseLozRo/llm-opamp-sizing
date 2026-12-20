@@ -1,0 +1,37 @@
+Slew: steepest slope (Phase 4) against average 20-80% slope (Phase 5)
+The sealed test set was not opened and keeps the steepest-slope definition; slew has no gate.
+Simulations to re-measure: 11845 (slew only)
+
+1. How the values change (rows ok under both)
+                 rows bad_op now  median new/old  10th pct  above 10: old   new  lost  gained
+   train         6491          8           0.875     0.532           2954  2263   691       0
+   worstcase     2700          0           0.867     0.531           1064   906   158       0
+   nearpass       960          0           0.720     0.391            960   469   491       0
+   margincheck   1341          0           0.847     0.654            448   440     8       0
+
+2. Slew GP, 5-fold cross-validation on training rows (MAE in log10 V/us; 0.01 = 2.3%)
+                  all  filtered  unfiltered  near 10  (rows)   linear  bias near  in 1 sd  in 2 sd             noise
+   before      0.0326    0.0274      0.0534   0.0301     510   0.1077    -0.0035    72.9%    92.5%   5.3e-04-3.6e-03
+   after       0.0201    0.0180      0.0284   0.0190     497   0.0867    -0.0010    78.2%    94.7%   1.8e-03-2.1e-03
+
+3. Final model: slew GP refit on 6491 rows, noise 2.7e-03; the other 7 GPs give identical predictions
+
+4. Predicted minus simulated WORST-CASE slew over 45 conditions, in V/us (above 0 = predicted too good)
+            set           designs    mean  90th pct     max   mean %   pred > 10, real <= 10
+   before   worstcase          60   +0.75     +2.34  +14.94   +14.8%               1
+   before   margincheck        29   +0.35     +1.69   +6.06   +10.2%               1
+   after    worstcase          60   +0.46     +1.85   +9.28    +5.9%               0
+   after    margincheck        29   +0.16     +0.69   +6.15    +6.0%               2
+
+5. The 5 hard conditions stay frozen. Worst slew condition of each design: is it one of them?
+                           n  in set    mean gap   max gap  missed   most common worst conditions (* = in the set)
+   before   worstcase     60      48       0.64%     10.1%       0   fs -40C 1.71V* 21, sf -40C 1.71V* 11, fs 125C 1.71V* 10
+   before   nearpass      24      20       0.09%      1.2%       0   sf 125C 1.71V* 11, sf -40C 1.71V* 8, ff 125C 1.71V 1
+   before   finalists      5       0       0.60%      1.1%       0   fs 125C 1.89V 4, fs 125C 1.8V 1
+   before   margincheck   29      28       0.06%      1.8%       0   fs -40C 1.71V* 14, fs 125C 1.71V* 6, sf -40C 1.71V* 6
+   after    worstcase     60      50       0.38%      8.2%       0   fs 125C 1.71V* 28, fs -40C 1.71V* 9, sf -40C 1.71V* 9
+   after    nearpass      24      20       0.17%      1.5%       0   fs 125C 1.71V* 14, sf -40C 1.71V* 3, sf 125C 1.71V* 3
+   after    finalists      5       5       0.00%      0.0%       0   fs 125C 1.71V* 5
+   after    margincheck   29      27       0.07%      1.2%       0   fs 125C 1.71V* 16, sf -40C 1.71V* 5, fs -40C 1.71V* 4
+   gap = worst slew at the 5 minus worst of all 45, in % of the 10 V/us limit (accepted up to 2% as a mean)
+   missed = designs above 10 V/us at the 5 conditions but not at all 45

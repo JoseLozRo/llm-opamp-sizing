@@ -416,7 +416,45 @@ measured and the result silently kept the falling edge only (Python's `min(5, na
   10 V/us), worst-case 48 of 2,700, margin check 33 of 1,350, near-pass 0. Old and new values:
   `results/phase4/corrected_slew_rows.csv`. The test set was not opened; it may hold such rows too.
 - All 7 medium PASS designs so far have both edges measured at all 45 conditions.
-- The data files and the slew GP are **not changed yet**. Re-checking took 11,510 slew-only runs.
+- Superseded by 4.10 the same day: the data and the slew GP now use the new definition. This re-check
+  took 11,510 slew-only runs.
+
+### 4.10 Slew redefined for Phase 5 (Jose, 2026-12-19)
+**Phase 4 verdicts used the steepest slope between 10% and 90% of the step. Phase 5 uses the average
+slope from 20% to 80%**, between the levels the output really has before and after the edge. Both edges
+are required; a missing edge is NaN and fails. Phase 4 verdicts stay as they are.
+
+Why: with a large Rz the output first jumps by about Itail x Rz and then slews slowly, and the steepest
+slope picks up the jump. Full report: `results/phase4/slew_redefined.txt` (`surrogate/reslew.py`).
+
+- All data outside the test set was re-measured (11,845 slew-only runs). **The sealed test set was not
+  opened and keeps the old definition**; slew has no gate. `test.csv` must not be used to judge slew.
+- Rows above 10 V/us: training 2,954 -> 2,263, near-pass 960 -> 469.
+- Only the slew GP was refit, on 6,491 rows. The other 7 GPs give identical predictions, so their gate
+  results still hold. CV error (MAE, log10): 0.0326 before, 0.0201 after; near the limit 0.0301 -> 0.0190.
+  `results/phase4/cv/` still describes the model before this change.
+- Predicted worst-case slew is still too good by 0.46 V/us on average (worst-case set) and 0.16
+  (margin check). No margin was added.
+- **The 5 hard conditions stay frozen.** The worst slew condition is one of them for 50 of 60 worst-case,
+  20 of 24 near-pass, 27 of 29 margin-check designs and all 5 finalists. Mean gap at most 0.38% of the
+  limit, largest 8.2%; no design passes slew at the 5 and fails at the 45.
+- The 7 medium PASS designs also PASS with the new slew at all 45 conditions (lowest 10.12 V/us, paid
+  seed 1), and none rings: residual ripple is 0.000 mV everywhere.
+- The probe's 5 finalists have a worst slew of 4.8-5.8 V/us by the new definition, about half the limit,
+  so they would not meet the GO rule today. The GO decision stands as made; real PASS designs followed.
+
+**What bad_op and fail mean.** `bad_op`: the simulation ran to the end and the design is broken. Either
+its DC operating point is wrong, or its output oscillates or doesn't complete the slew step. `fail`: the
+simulator or testbench could not measure, for example a crash, a timeout or a transient that stopped early.
+Only `fail` counts as a testbench problem.
+
+**Oscillation check**, from the same slew transient: back-and-forth movement of more than 60 mV (10% of
+the step) in the last 0.5 us of either output state is `bad_op`. All future simulations have it.
+
+**Known limit of the stored data.** Only the 8 training rows whose slew could not be measured are labelled
+bad_op. The check finds 113 oscillating rows among the 1,164 training rows with PM below 35 deg, and none in
+a sample of 300 rows above that. So at least **105 are still marked ok**, and their slew values mean nothing. None can meet a sheet with PM > 60 deg. They stay in
+for now; the other sets were not checked.
 
 ## 5. Agent
 A plain Python loop on the Claude Messages API (Claude Sonnet 5.5, `claude-sonnet-5-5`), with
