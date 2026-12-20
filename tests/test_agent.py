@@ -351,16 +351,34 @@ class TestConversation(unittest.TestCase):
         last = json.loads(script.sent[1])[-1]["content"]
         self.assertEqual([(b["tool_use_id"], b["is_error"]) for b in last], [("t1_0", False), ("t1_1", True)])
 
-    def test_calls_without_a_reason_are_refused_once(self):
+    def test_calls_without_a_reason_run_with_one_reminder(self):
         s, sim = session(BAD_GAIN)
-        script = Script([("simulate", call())], [("simulate", call())], silent=(1,))
-        _, _, missing = run(script, s, llm.CostMeter(cfg.MODEL))
+        log = []
+        script = Script([("simulate", call()), ("simulate", call(Rz=1.0))], [("simulate", call(Rz=2.0))], silent=(1,))
+        _, _, missing = run(script, s, llm.CostMeter(cfg.MODEL), log=log.append)
+        self.assertEqual((missing, len(sim.ran)), (1, 15))       # everything ran, nothing was sent twice
+        first, second = json.loads(script.sent[1])[-1]["content"]
+        self.assertFalse(first["is_error"] or second["is_error"])
+        self.assertNotIn("reminder", json.loads(first["content"]))
+        self.assertIn("Reason:", json.loads(second["content"])["reminder"])
+        self.assertNotIn("reminder", script.sent[2].split('"t2_0"')[-1])           # a reply with a reason gets none
+        self.assertEqual([e["reason"] for e in log if e["event"] == "reply"][:2], ["no reason given", "reason"])
+        s, sim = session(BAD_GAIN)                               # also when the call itself is wrong
+        script = Script([("simulate", call(Cc=99))], silent=(1,))
+        run(script, s, llm.CostMeter(cfg.MODEL))
         block = json.loads(script.sent[1])[-1]["content"][0]
-        self.assertTrue(block["is_error"] and "Reason:" in block["content"])
-        self.assertEqual((missing, len(sim.ran)), (1, 5))        # ran only after the reason was given
-        s, sim = session(BAD_GAIN)
-        _, _, missing = run(Script([("simulate", call())], [("simulate", call())], silent=(1, 2)), s, llm.CostMeter(cfg.MODEL))
-        self.assertEqual((missing, len(sim.ran)), (2, 5))        # never stuck: the second one runs and is logged
+        self.assertTrue(block["is_error"])
+        self.assertEqual(set(json.loads(block["content"])), {"error", "reminder"})
+
+    def test_prompt_facts(self):
+        s, _ = session()
+        for going in (False, True):
+            s.keep_going = going
+            text = system_prompt(s)
+            self.assertIn("Low gmid_in raises VGS1 and can push M5 out of saturation", text)
+            self.assertNotIn("High gmid_in lowers VGS1", text)
+            self.assertIn("usually 3-16% above Itail x (2 + ratio) x VDD", text)
+            self.assertNotIn("calls are not run", text)
 
     def test_prompt_states_the_real_numbers(self):
         s, _ = session()

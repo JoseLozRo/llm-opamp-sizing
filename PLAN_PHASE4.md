@@ -474,7 +474,8 @@ The prompt lists the condition numbers of the 5 hard conditions and of all 45. R
 the resistor off, so there is no `set_topology` tool.
 
 The one-line reason for each decision is not a tool argument. The agent writes it as text before
-the call and the program logs it; a call without one is logged as "no reason given".
+the call and the program logs it; a call without one is logged as "no reason given". (Attempt 2 and the
+paid runs of 2026-12-20 refused such calls once; since 7.4 they run.)
 
 Guardrails, enforced in code:
 - The program writes the verdict, not the LLM. PASS needs `check_spec` PASS on all 45 real
@@ -738,6 +739,86 @@ as in Phase 4.
   PASS, the best power after 200, 400, 600 and 830 simulations, full checks used, failed and refused, and the
   margins of each PASS design next to its gain x frequency and settling time. Low-power designs sit close to
   the limits, so the margins must be read together with the power.
+
+### 7.4 Prompt corrections before the benchmark (approved by Jose, 2026-12-20)
+- **Wrong M5 sentence.** The prompt said "High gmid_in lowers VGS1 and can push M5 out of saturation". The
+  effect is the opposite: the inputs sit at VDD/2, so a lower VGS1 gives M5 more voltage. In the training data
+  M5 is saturated in 78% of the rows with the lowest quarter of gmid_in (10-16) and 100% with the highest
+  (22-24). Now: "Low gmid_in raises VGS1 and can push M5 out of saturation, which hurts CMRR."
+- **All Phase 4 paid runs and the paid runs of 2026-12-20 (seed 32) used the wrong sentence.** Their verdicts stay
+  as recorded; they rest on simulations. The two key failures of that day never reached the agent.
+- **Power sentence added:** simulated power is usually 3-16% above Itail x (2 + ratio) x VDD (middle half of about
+  6,000 training rows, median 7%), and over 25% for one in ten.
+- **Replies without a reason are no longer refused.** The calls run, the last result carries a short reminder, and
+  the log says "no reason given". Refusing made the agent pay twice: 30% of the dollars of the paid
+  impossible_gbw run (seed 32) and 7% of impossible_conflict. The reason never affects a verdict.
+
+### 7.5 Benchmark protocol (approved by Jose, 2026-12-20)
+- **Sheets:** easy, medium, impossible_gbw, impossible_conflict. The hard sheet is a separate later stage.
+- **Methods:** agent (Sonnet 5.5, medium effort), the surrogate script, random search, hand gm/ID (7.6).
+- **Seeds:** 51-55, the same for every method. Hand gm/ID has no randomness: one run per sheet, labelled so.
+- **Runs:** 20 agent, 20 script, 20 random, 4 hand = 64, all with `--continue` and the frozen caps (7.3).
+- **Order:** sheet by sheet, then seed by seed, one run at a time, nothing else heavy running. Jose starts the
+  paid runs.
+- **Repeats:** only runs with 0 simulations and $0; the failed folder is kept and listed. Every other run
+  counts, including crashes and cap stops.
+- **Bug fixes during the benchmark:** reported, tested and recorded here. Earlier runs stay in the table marked
+  "before the fix" and are not repeated.
+- **Frozen before the first run:** code commit, prompt, surrogate file (with its checksum), seeds, caps, hand recipe.
+- **Reported for every run:** verdict and stop reason; simulations to the first PASS; lowest worst-case power and
+  that design's margins; gain x frequency and settling time; full checks, minutes, dollars; and, for methods
+  that use the surrogate, its one-time offline cost next to these.
+- **Summary:** every run is shown, plus PASS count out of 5, median and range. A run without a PASS ranks below
+  every PASS; with fewer than 3 PASSes there is no median power.
+- **Wording:** only "lower in n of 5 seeds in this benchmark". 5 seeds support no strong claim: no
+  significance tests, no general statement that one method is better.
+- **Impossible sheets:** CANNOT MEET and NOT FOUND are reported as they are. A PASS there would mean a bug.
+
+### 7.6 Hand gm/ID recipe: FROZEN 2026-12-20, before any simulation of it
+Name in every table: **"textbook gm/ID recipe, written by Claude Code from textbook rules, approved by Jose before
+any simulation"**. Claude Code had seen many earlier results of this circuit, so it is not a blind design. It uses
+formulas and the gm/ID lookup table, never the surrogate. It is never adjusted after seeing results.
+
+**First design** (CL = 2 pF; a sheet without a limit puts no demand on that step)
+1. Cc = 0.22 CL = 0.44 pF (textbook rule for 60 deg).
+2. gm1 = 2 pi x GBW limit x Cc x 1.33 (gm lost at 125 C; 1.1 on the easy sheet).
+3. gmid_in = 18.
+4. Itail = the larger of 2 gm1 / gmid_in and 1.2 x slew limit x Cc (1.1 on the easy sheet).
+5. gmid_6 = gmid_mir = 14, L_6 = L_mir = 0.5 um: matched, so M6 and M7 stay balanced.
+6. ratio from gm6 = 10 gm1 (second pole at 2.2 x GBW): ratio = 10 gmid_in / (2 gmid_6) = 6.43.
+   Output-stage slew: also ratio x Itail >= 1.2 x slew limit x (CL + Cc) (1.1 on the easy sheet). If not met, raise
+   ratio, up to 8, then Itail. On medium it already holds: 52.5 uA against 29.3 uA needed. On
+   impossible_conflict too: 135.8 uA against 117.1 uA. The other two sheets have no slew limit.
+7. gmid_tail = 15, L_tail = 1 um, L_in = 0.5 um.
+8. Rz = 1/gm6, recalculated after every change.
+9. Clip to the knob ranges. M6 too wide: gmid_6 and gmid_mir -1, down to 6. M7 too wide: gmid_tail -1, down to
+   8. Still too wide: ratio in 10% steps, then Itail in 10% steps.
+
+Medium: Itail 8.17 uA, ratio 6.43, Rz 1.36 kOhm, about 130 uW by hand.
+
+**After a failed simulation:** one change, for the spec that misses its limit by the largest percentage.
+
+| Problem | Change |
+|---|---|
+| Broken bias point, or M5 not saturated (handled first) | gmid_in +2 and gmid_tail +2 |
+| Gain | L_in, L_mir, L_6 x 1.25 |
+| GBW or slew | Itail x 1.15 |
+| Phase margin | ratio x 1.2; if already at 8, Cc and Itail x 1.2 |
+| Swing | gmid_tail, gmid_6, gmid_mir +1.5 |
+| CMRR | L_tail, L_mir x 1.25 |
+| PSRR | L_mir, L_6, L_tail x 1.25 |
+| Power | Itail x 0.9 |
+
+If a change is impossible or repeats an earlier design, take the next failing spec. If none is left, stop.
+
+**After the first PASS**
+1. Lower Itail in 8% steps, at the screening conditions only, until one fails. Go back one step and do the same
+   with ratio.
+2. Full-check the cheapest design that passed the screen. If it fails, full-check the next cheapest.
+3. Repeat with 4% steps, then 2%, then stop.
+
+On the impossible sheets it may run out of changes before 20 designs and end as NOT FOUND. That is reported as it
+is; no designs are added to reach 20.
 
 ## Order
 1. v2 netlist, lookup tables, v1 regression. **Stop.**

@@ -27,6 +27,7 @@ from spec.screening import screening_limits
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results/phase4/agent")
 MAX_NUDGES = 2
+REMINDER = 'This reply had no "Reason: ..." line. The calls were run; start the next reply with one.'
 
 SYSTEM = """You size a two-stage Miller op-amp in the SKY130 process so that it meets a spec sheet at every condition. You work only through the tools. The program keeps the budget and decides the verdict.
 
@@ -34,14 +35,15 @@ Circuit: NMOS input pair M1/M2, PMOS mirror M3/M4, NMOS tail M5, PMOS second sta
 Knobs:
 - gmid_in, L_in: gm/ID and length of M1/M2. gmid_mir, L_mir: M3/M4. gmid_tail, L_tail: M5, MB and M7. gmid_6, L_6: M6.
 - Itail: tail current. ratio: second-stage current / Itail. Cc: Miller capacitor. Rz: resistor in series with Cc, 0 = none.
-Useful relations: GBW ~ gm1/(2 pi Cc), slew ~ Itail/Cc (also limited by M7 into the load), power ~ VDD Itail (2 + ratio), phase margin improves with gm6, gain and CMRR/PSRR improve with longer L and higher gm/ID. High gmid_in lowers VGS1 and can push M5 out of saturation, which hurts CMRR.
+Useful relations: GBW ~ gm1/(2 pi Cc), slew ~ Itail/Cc (also limited by M7 into the load), power ~ VDD Itail (2 + ratio), phase margin improves with gm6, gain and CMRR/PSRR improve with longer L and higher gm/ID. Low gmid_in raises VGS1 and can push M5 out of saturation, which hurts CMRR.
+Simulated power is usually 3-16% above Itail x (2 + ratio) x VDD, and sometimes over 25%, because M7 can carry more than ratio x Itail, especially with a short or narrow tail device.
 
 How to work:
 - A good round: ask surrogate_suggest for a few candidates, simulate them, then use the real results to choose the next step: another round, narrower bounds, or your own change to a design.
 - A design runs first at the screening conditions. List all conditions (a full check) only when it passes the screen. Full checks are limited.
 - Predictions are optimistic for CMRR, PSRR and PM near the limits. Trust simulations.
 - You may send several simulate calls in one reply.
-- Every reply that calls a tool must start with one line of text: "Reason: ...". Without it the calls are not run.
+- Every reply that calls a tool must start with one line of text: "Reason: ...". It is kept in the log.
 - The run ends by itself when a design passes every condition.
 
 If you think the sheet can't be met:
@@ -118,7 +120,6 @@ def _loop(llm, session, meter, clock, log, deadline, count):
     start, system = clock(), system_prompt(session)
     tools, messages = schemas(), [{"role": "user", "content": first_message(session)}]
     nudges = replies = no_reason = 0
-    refused = False                                      # the last reply's calls were refused for lack of a reason
     while True:
         left = deadline - clock() if deadline else cfg.MAX_TIME_S
         if left < cfg.CLOSING_S:
@@ -139,8 +140,6 @@ def _loop(llm, session, meter, clock, log, deadline, count):
         said = " ".join(b.get("text") or b.get("thinking") or "" for b in r.content if b["type"] in ("text", "thinking")).strip()
         no_reason += bool(calls and not said)
         count.update(replies=replies, no_reason=no_reason)
-        # refused once; a second reply in a row without a reason is run and logged, so a run can't get stuck here
-        refused = bool(calls and not said and not refused and r.stop_reason != "max_tokens")
         log({"event": "reply", "n": replies, "stop_reason": r.stop_reason, "reason": said or "no reason given",
              "usage": r.usage, "spent_usd": round(meter.spent, 5), "llm_s": round(clock() - t, 2)})
         if r.stop_reason == "refusal":
@@ -161,13 +160,13 @@ def _loop(llm, session, meter, clock, log, deadline, count):
             try:
                 if r.stop_reason == "max_tokens":
                     raise ToolError("the reply was cut off, so no tool was run; send the calls again, briefly")
-                if refused:
-                    raise ToolError('not run: start the reply with one line "Reason: ...", then send the calls again')
                 if deadline and deadline - clock() < cfg.CLOSING_S:
                     raise ToolError("time is up")
                 out, bad = session.call(b["name"], b["input"]), False
             except ToolError as e:
                 out, bad = {"error": str(e)}, True
+            if b is calls[-1] and not said and r.stop_reason != "max_tokens":
+                out = {**out, "reminder": REMINDER}              # the calls run anyway: a refusal made the agent pay twice
             log({"event": "tool", "tool": b["name"], "input": b["input"], "result": out, "s": round(clock() - t, 2),
                  "sims": session.sims})
             blocks.append({"type": "tool_result", "tool_use_id": b["id"], "is_error": bad,
