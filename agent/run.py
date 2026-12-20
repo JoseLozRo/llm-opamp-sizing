@@ -44,10 +44,12 @@ How to work:
 - The run ends by itself when a design passes every condition.
 
 If you think the sheet can't be met:
-- The program writes the verdict. It can be CANNOT MEET only if (1) at least half of the simulations or half of the surrogate rounds are used, and (2) the surrogate, trained on your real results, then finds no design that could pass even with optimistic predictions.
-- If you stop before (1), the verdict is NOT FOUND, however good your argument is. A hand calculation is a reason to expect failure, not evidence.
-- So keep testing until (1) is met. Use the tests to try to prove yourself wrong: in every round simulate the best candidates, and move to different regions with the low and high bounds. Every result shows how much is used under "cannot_meet_evidence".
-- When (1) is met and you still see no way, end the run by replying without a tool call."""
+- The program writes the verdict. It can be CANNOT MEET only if (1) at least @D different designs were simulated at all screening conditions, and (2) at least @R surrogate rounds count: the first one, and every later one made after at least @N new designs were simulated since the previous round. Near-copies of a design you already simulated don't count as different or new.
+- After the run the program makes its own final test: the surrogate, trained on your real results, searches with optimistic predictions, and the program simulates the best designs of that search. If any of them could work, the verdict is NOT FOUND.
+- If you stop before (1) and (2), the verdict is NOT FOUND, however good your argument is. A hand calculation is a reason to expect failure, not evidence.
+- So keep testing until (1) and (2) are met. Use the tests to try to prove yourself wrong: in every round simulate the best candidates, and move to different regions with the low and high bounds. Every result shows how much you have under "cannot_meet_evidence".
+- When (1) and (2) are met and you still see no way, end the run by replying without a tool call.""".replace(
+    "@D", str(cfg.EVIDENCE_DESIGNS)).replace("@R", str(cfg.EVIDENCE_ROUNDS)).replace("@N", str(cfg.NEW_PER_ROUND))
 
 
 def first_message(session):
@@ -62,16 +64,16 @@ def first_message(session):
         L += [f"Screening conditions: {', '.join(map(str, s.hard))}. The screen uses the sheet's limits, except {', '.join(extra)}.",
               f"Full check = also {len(other)} other conditions."]
     L += [f"Budget: {json.dumps(s.left())}, and ${cfg.MAX_COST_USD:.2f} for your own tokens. "
-          f"{s.reserve} more simulations are kept for the closing report.",
-          f"Evidence needed before CANNOT MEET is possible: {s.budget['sims'] / 2:g} simulations or {s.budget['rounds'] / 2:g} surrogate rounds."]
+          f"{s.reserve} more simulations are kept for the program: {len(s.every)} for the closing report, {s.final_reserve} for its final test.",
+          f"Evidence needed before CANNOT MEET is possible: {cfg.EVIDENCE_DESIGNS} different designs and {cfg.EVIDENCE_ROUNDS} surrogate rounds that count."]
     return "\n".join(L)
 
 
 def nudge(session):
     """Sent when the agent stops without a PASS. States the rule and how much is used."""
     used, s = session.evidence(), session
-    head = (f"No design has passed yet. Used: {used['simulations']} simulations, {used['surrogate_rounds']} surrogate rounds "
-            f"(the second number is what CANNOT MEET needs; one of the two is enough). Left: {json.dumps(s.left())}. ")
+    head = (f"No design has passed yet. So far: {used['different_designs']} different designs, {used['counted_rounds']} surrogate "
+            f"rounds that count (CANNOT MEET needs both). Left: {json.dumps(s.left())}. ")
     if used["enough"]:
         return head + "That is enough testing. Continue if a useful test remains; otherwise reply again without a tool call to end the run."
     return head + ("That is not enough: if you stop now the verdict is NOT FOUND, however good your argument is. "
@@ -146,22 +148,21 @@ def finish(session, why, log=lambda e: None):
     """Closing report and the verdict. Only check_spec on real results can give PASS."""
     best = session.closing()
     rep = session.report(best) if best is not None else None
-    b, s = session.budget, session
-    half = s.sims >= b["sims"] / 2 or s.rounds >= b["rounds"] / 2
-    optimistic = None
+    s = session
+    evidence, test = s.evidence(), None
     if rep and rep["verdict"] == "PASS":
         verdict = "PASS"
     elif why.startswith("error"):
         verdict = "ERROR"
     else:
         verdict = "NOT FOUND"
-        if half:
-            s.suggester.update(s._new)
-            s._new = []
-            optimistic = s.suggester.optimistic_best([s.designs[i]["sizes"] for i in s.ranked()[:3]])
-            if optimistic <= 0:
+        if evidence["enough"]:
+            t = time.time()
+            test = s.final_test()
+            test["wall_s"] = round(time.time() - t, 1)
+            if test["result"] == "all failed":
                 verdict = "CANNOT MEET"
-    out = {"verdict": verdict, "stopped_by": why, "best_design": best, "optimistic_score": optimistic,
+    out = {"verdict": verdict, "stopped_by": why, "best_design": best, "cannot_meet_evidence": evidence, "final_test": test,
            "sims": s.sims, "sims_at_pass": s.sims_at_pass, "rounds": s.rounds, "full_checks": s.full_checks,
            "designs": len(s.designs)}
     if rep:

@@ -18,6 +18,7 @@ from agent.fake import ScriptedLLM
 from agent import run as run_module
 from agent.run import SYSTEM, finish, first_message, nudge, parse, report_columns, run
 from agent.tools import KNOBS, Session, ToolError, schemas
+from spec.check_spec import load_spec
 
 KNOB = dict(gmid_in=17.0, L_in=0.6, gmid_mir=14.0, L_mir=0.3, gmid_tail=17.0, L_tail=1.3, gmid_6=12.0, L_6=0.4,
             Itail=18.0, ratio=3.0, Cc=2.0, Rz=8.0)
@@ -44,7 +45,7 @@ class FakeSim:
 
 class FakeSuggester:
     def __init__(self, optimistic=1.0):
-        self.n, self.learned, self.optimistic = 0, 0, optimistic
+        self.n, self.learned, self.top, self.n_final = 0, 0, optimistic, 5
 
     def update(self, results):
         self.learned += len(results)
@@ -58,8 +59,10 @@ class FakeSuggester:
                         "worst": {k: (v, 0.1, 0) for k, v in GOOD.items()}})
         return out
 
-    def optimistic_best(self, best):
-        return self.optimistic
+    def optimistic(self, n, tried, best):
+        self.tried = list(tried)
+        self.final = [{"sizes": {**KNOB, "Cc": round(0.5 + 0.5 * j, 2), "Itail": 45.0}, "score": self.top} for j in range(self.n_final)]
+        return (self.top, []) if self.top > 0 else (self.top, self.final)
 
 
 def session(change=lambda s, c: {}, sheet="medium", time_left=3600.0, optimistic=1.0, budget=None):
@@ -160,16 +163,16 @@ class TestScreenAndBudget(unittest.TestCase):
         s.call("simulate", call(conditions=[1]))
         self.assertEqual((s.full_checks, s.sims), (1, 7))
 
-    def test_simulation_cap_keeps_45_for_the_closing_report(self):
+    def test_simulation_cap_keeps_70_for_the_program(self):
         s, sim = session(BAD_GAIN)
         n = 0
         with self.assertRaises(ToolError):
             while True:
                 n += 1
                 s.call("simulate", call(Rz=round(n * 0.05, 2)))
-        self.assertEqual((s.sims, len(sim.ran), len(s.designs)), (855, 855, 171))
+        self.assertEqual((s.sims, len(sim.ran), len(s.designs)), (830, 830, 166))
         out = finish(s, "simulation cap")
-        self.assertEqual((out["conditions"], s.sims, len(sim.ran)), (45, 895, 895))
+        self.assertEqual((out["conditions"], s.sims, len(sim.ran)), (45, 870, 870))
         self.assertEqual(out["verdict"], "NOT FOUND")
 
     def test_ten_rounds_and_every_result_is_learned(self):
@@ -211,40 +214,23 @@ class TestVerdict(unittest.TestCase):
             out, _, _ = self.go(Script([("simulate", call(conditions=EVERY))]), s)
             self.assertEqual(out["verdict"], "NOT FOUND", change)
 
-    def test_cannot_meet_needs_half_the_budget_and_no_optimistic_candidate(self):
-        for rounds, optimistic, want in ((5, -0.2, "CANNOT MEET"), (4, -0.2, "NOT FOUND"), (5, 0.1, "NOT FOUND")):
-            s, _ = session(BAD_GAIN, optimistic=optimistic)
-            steps = [[("surrogate_suggest", {"n": 1})]] * rounds + [[("simulate", call())]]
-            out, _, _ = self.go(Script(*steps), s)
-            self.assertEqual(out["verdict"], want, (rounds, optimistic))
-
     def test_stopping_early_is_still_not_found(self):
         """Gate attempt 1: one simulated design, one round, then three replies without a tool."""
         s, _ = session(BAD_GAIN, optimistic=-0.8)
         out, _, why = self.go(Script([("surrogate_suggest", {"n": 1})], [("simulate", call())], *["It can't be met."] * 3), s)
         self.assertEqual((out["verdict"], why), ("NOT FOUND", "the agent stopped"))
 
-    def test_nudge_and_verdict_use_the_same_rule(self):
-        for rounds, sims, enough in ((0, 0, False), (4, 449, False), (5, 5, True), (0, 450, True)):
-            s, _ = session(BAD_GAIN, optimistic=-0.8)
-            s.call("simulate", call())
-            s.closing()                                          # so that finish() adds no simulations
-            s.rounds, s.sims = rounds, sims
-            self.assertEqual(s.evidence()["enough"], enough)
-            self.assertEqual(finish(s, "the agent stopped")["verdict"], "CANNOT MEET" if enough else "NOT FOUND")
-            text = nudge(s)
-            self.assertIn(f"{sims} of 450 simulations, {rounds} of 5 surrogate rounds", text)
-            self.assertEqual("the verdict is NOT FOUND" in text, not enough)
-            self.assertEqual("to end the run" in text, enough)
-
     def test_the_rule_and_the_usage_reach_the_agent(self):
         s, _ = session(BAD_GAIN)
-        self.assertIn("at least half of the simulations or half of the surrogate rounds", SYSTEM)
-        self.assertIn("450 simulations or 5 surrogate rounds", first_message(s))
-        want = {"simulations": "5 of 450", "surrogate_rounds": "0 of 5", "enough": False}
+        for part in ("at least 20 different designs", "at least 5 surrogate rounds count", "at least 2 new designs", "Near-copies"):
+            self.assertIn(part, SYSTEM)
+        self.assertNotIn("@", SYSTEM)
+        self.assertIn("20 different designs and 5 surrogate rounds that count", first_message(s))
+        self.assertIn("70 more simulations are kept for the program: 45 for the closing report, 25 for its final test", first_message(s))
+        want = {"different_designs": "1 of 20", "counted_rounds": "0 of 5", "enough": False}
         self.assertEqual(s.call("simulate", call())["cannot_meet_evidence"], want)
         self.assertEqual(s.call("get_history", {"n": 1})["cannot_meet_evidence"], want)
-        self.assertEqual(s.call("surrogate_suggest", {"n": 1})["cannot_meet_evidence"], {**want, "surrogate_rounds": "1 of 5"})
+        self.assertEqual(s.call("surrogate_suggest", {"n": 1})["cannot_meet_evidence"], {**want, "counted_rounds": "1 of 5"})
         script = Script([("simulate", call())], "It can't be met.")
         run(script, s, llm.CostMeter(cfg.MODEL))
         self.assertIn("if you stop now the verdict is NOT FOUND", json.loads(script.sent[2])[-1]["content"])
@@ -378,12 +364,169 @@ class TestConversation(unittest.TestCase):
         text = first_message(s)
         self.assertIn("Screening conditions: " + ", ".join(map(str, HARD)), text)
         self.assertIn("pm_deg >62.5", text)
-        self.assertIn('"simulations": 855', text)
+        self.assertIn('"simulations": 830', text)
 
     def test_scripted_llm_finishes_a_run(self):
         s, _ = session(lambda d, c: {} if d["Rz"] >= 0.5 else {"gain_dB": 60.0})
         why, _, _ = run(ScriptedLLM(), s, llm.CostMeter(cfg.MODEL))
         self.assertEqual((why, finish(s, why)["verdict"]), ("pass", "PASS"))
+
+
+def spread(n):
+    """n buildable designs, each at least 0.05 from the others."""
+    return [{**KNOB, "Rz": 0.8 * (j % 15), "Itail": 18.0 if j < 15 else 24.0} for j in range(n)]
+
+
+class TestCannotMeet(unittest.TestCase):
+    """PLAN_PHASE4.md 7: 20 different designs, 5 rounds that count, then the program's final test."""
+
+    def evidence(self, designs=20, rounds=5, change=BAD_GAIN, top=-0.2, sheet="medium", budget=None, uses_surrogate=True):
+        """A session after `designs` designs with `rounds` rounds spread evenly between them."""
+        sim = FakeSim(change)
+        s = Session(sheet, FakeSuggester(top), lambda: 3600.0, simulate=sim, budget=budget, uses_surrogate=uses_surrogate)
+        for j, k in enumerate(spread(designs)):
+            if rounds and j % (designs // rounds) == 0 and s.rounds < rounds:
+                s.call("surrogate_suggest", {"n": 1})
+            s.call("simulate", {**k, "conditions": []})
+        return s, sim
+
+    def test_20_designs_and_5_counted_rounds_are_both_needed(self):
+        for designs, rounds, want in ((20, 5, "CANNOT MEET"), (19, 5, "NOT FOUND"), (20, 4, "NOT FOUND")):
+            s, _ = self.evidence(designs, rounds)
+            out = finish(s, "the agent stopped")
+            self.assertEqual((out["verdict"], len(s.different), s.counted_rounds), (want, designs, rounds))
+            self.assertEqual(out["final_test"] is None, want == "NOT FOUND")
+
+    def test_simulations_alone_are_no_evidence(self):
+        s, _ = self.evidence(19, 5)
+        s.sims = 830                                                     # the old rule asked for 450
+        s.budget = {**s.budget, "sims": 2000}
+        self.assertEqual(finish(s, "simulation cap")["verdict"], "NOT FOUND")
+
+    def test_near_copies_do_not_count(self):
+        s, _ = session(BAD_GAIN)
+        self.assertNotIn("not_counted_as_evidence", s.call("simulate", call()))
+        out = s.call("simulate", call(Cc=2.002))                         # 0.1% more Cc
+        self.assertEqual((len(s.designs), len(s.different)), (2, 1))
+        self.assertIn("too close", out["not_counted_as_evidence"])
+        s.call("simulate", call(Rz=8.7))                                 # 0.7/15 = 0.047
+        self.assertEqual(len(s.different), 1)
+        s.call("simulate", call(Rz=8.8))                                 # 0.8/15 = 0.053
+        self.assertEqual(len(s.different), 2)
+        self.assertNotIn("not_counted_as_evidence", s.call("simulate", call()))      # asked again: still counted once
+        self.assertEqual(len(s.different), 2)
+
+    def test_a_design_that_could_not_be_measured_does_not_count_but_a_broken_one_does(self):
+        for status, n in (("bad_op", 1), ("fail", 0)):
+            s, _ = session(lambda d, c: {"status": status, "reason": "x"} if c == HARD[0] else {})
+            s.call("simulate", call())
+            self.assertEqual(len(s.different), n, status)
+
+    def test_a_round_counts_only_after_2_new_designs(self):
+        s, _ = session(BAD_GAIN)
+        seen, designs = [], iter(spread(8))
+        for new in (0, 0, 1, 1, 2, 3):
+            for _ in range(new):
+                s.call("simulate", {**next(designs), "conditions": []})
+            s.call("surrogate_suggest", {"n": 1})
+            seen.append(s.counted_rounds)
+        self.assertEqual(seen, [1, 1, 1, 1, 2, 3])                       # 1 + 1 is not 2 since the previous round
+        s.call("simulate", call(Rz=13.0))
+        s.call("simulate", call(Rz=13.1))                                # a near-copy is not a new design
+        s.call("surrogate_suggest", {"n": 1})
+        self.assertEqual((s.counted_rounds, s.rounds), (3, 7))
+
+    def test_methods_without_a_surrogate_need_no_rounds(self):
+        s, _ = self.evidence(20, 0, uses_surrogate=False)
+        self.assertEqual(s.evidence(), {"different_designs": "20 of 20", "enough": True})
+        out = finish(s, "simulation cap")
+        self.assertEqual((out["verdict"], len(out["final_test"]["designs"])), ("CANNOT MEET", 5))
+        s, _ = self.evidence(20, 0)                                      # the same run by a surrogate method
+        self.assertEqual(finish(s, "simulation cap")["verdict"], "NOT FOUND")
+
+    def test_an_optimistic_candidate_means_not_found(self):
+        s, _ = self.evidence(top=0.1)
+        out = finish(s, "the agent stopped")
+        self.assertEqual((out["verdict"], out["final_test"]["designs"], out["final_test"]["sims"]), ("NOT FOUND", [], 0))
+
+    def test_all_5_must_fail(self):
+        final = lambda d: d["Itail"] == 45.0                             # the designs of the final test
+        one = lambda d: final(d) and d["Cc"] == 1.5
+        cases = {                                                        # change of the one design -> result, verdict
+            "fails": ({"gain_dB": 50.0}, "all failed", "CANNOT MEET"),
+            "bad_op": ({"status": "bad_op", "reason": "M6 cannot"}, "all failed", "CANNOT MEET"),
+            "fail": ({"status": "fail", "reason": "timeout"}, "a design could not be measured", "NOT FOUND"),
+            "meets": ({}, "a design meets the limits", "NOT FOUND"),
+            "pm 61": ({"pm_deg": 61.0}, "a design meets the limits", "NOT FOUND"),      # no extra PM margin here
+            "pm 60": ({"pm_deg": 60.0}, "all failed", "CANNOT MEET"),
+        }
+        for name, (change, result, verdict) in cases.items():
+            s, _ = self.evidence(change=lambda d, c: change if one(d) else BAD_GAIN(d, c))
+            out = finish(s, "the agent stopped")
+            t = out["final_test"]
+            self.assertEqual((t["result"], out["verdict"], t["sims"], len(t["designs"])), (result, verdict, 25, 5), name)
+            json.dumps(out, allow_nan=False)
+        good = [d for d in t["designs"] if d["outcome"] == "meets the limits"]
+        self.assertEqual(good, [])
+
+    def test_a_design_that_meets_the_limits_is_reported_with_the_note_and_is_no_pass(self):
+        ok = lambda d, c: {} if d["Itail"] == 45.0 and d["Cc"] == 1.5 else {"gain_dB": 50.0}
+        for sheet, budget in (("medium", None), ("easy", None)):
+            s, _ = self.evidence(change=ok, sheet=sheet, budget=budget)
+            out = finish(s, "the agent stopped")
+            (good,) = [d for d in out["final_test"]["designs"] if d["outcome"] == "meets the limits"]
+            self.assertEqual((out["verdict"], good["knobs"]["Cc"]), ("NOT FOUND", 1.5))
+            self.assertIn("not a PASS of this run", good["note"])
+            self.assertEqual(good["specs"]["gain_dB"]["worst"], 70.0)
+            self.assertIsNone(s.passed)
+            self.assertNotEqual(out["knobs"], good["knobs"])
+            rep = report_columns(s, out["best_design"], settle=lambda k, conds: [30.0] * len(conds))
+            self.assertEqual((rep["pass_designs"], len(rep["designs"])), (0, 1))
+
+    def test_too_few_new_designs_is_not_found(self):
+        s, _ = self.evidence()
+        s.suggester.n_final = 4
+        out = finish(s, "the agent stopped")
+        self.assertEqual((out["verdict"], out["final_test"]["sims"]), ("NOT FOUND", 0))
+
+    def test_the_final_test_fits_in_the_budget(self):
+        s, sim = self.evidence()
+        for j in range(400):                                             # the method spends all it can
+            if s.sims_left() < 5:
+                break
+            s.call("simulate", call(Cc=round(0.6 + 0.005 * j, 3), Itail=30.0))
+        self.assertEqual(s.sims, 830)
+        out = finish(s, "simulation cap")
+        self.assertEqual((out["verdict"], s.sims, len(sim.ran)), ("CANNOT MEET", 895, 895))
+        self.assertEqual(len(s.suggester.tried), len(s.designs))         # told about every simulated design
+        s, sim = self.evidence(sheet="easy")
+        self.assertEqual((s.sims_left(), s.reserve), (60 - 6 - 20, 6))
+        self.assertEqual((finish(s, "the agent stopped")["verdict"], s.sims), ("CANNOT MEET", 25))
+
+    def test_texts_and_verdict_agree(self):
+        for designs, rounds in ((0, 0), (19, 5), (20, 4), (20, 5)):
+            s, _ = self.evidence(designs, rounds) if designs else session(BAD_GAIN)
+            enough, text = s.evidence()["enough"], nudge(s)
+            self.assertIn(f"{designs} of 20 different designs, {rounds} of 5 surrogate rounds that count", text)
+            self.assertEqual(("the verdict is NOT FOUND" in text, "to end the run" in text), (not enough, enough))
+            s.suggester.top = -0.2
+            self.assertEqual(finish(s, "the agent stopped")["verdict"], "CANNOT MEET" if enough else "NOT FOUND")
+
+    def test_replay_of_gate_attempt_2_under_the_new_rule(self):
+        """The recorded verdicts stay CANNOT MEET; under the new rule the same calls give NOT FOUND."""
+        root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results/phase4/agent")
+        for name, designs, counted in (("impossible_gbw_seed6_paid_20261219_160712", 1, 1),
+                                       ("impossible_conflict_seed6_paid_20261219_161128", 2, 1)):
+            with open(os.path.join(root, name, "summary.json")) as f:
+                self.assertEqual(json.load(f)["verdict"], "CANNOT MEET")
+            sheet = name.split("_seed")[0]
+            s = Session(sheet, FakeSuggester(-0.7), lambda: 3600.0, simulate=FakeSim(lambda d, c: {"power_uW": 400.0}))
+            with open(os.path.join(root, name, "log.jsonl")) as f:
+                for e in map(json.loads, f):
+                    if e["event"] == "tool":
+                        s.call(e["tool"], e["input"])
+            self.assertEqual((s.rounds, len(s.different), s.counted_rounds), (5, designs, counted))
+            self.assertEqual(finish(s, "the agent stopped")["verdict"], "NOT FOUND")
 
 
 class StubModel:
@@ -406,6 +549,29 @@ class TestSuggester(unittest.TestCase):
                          {"pm_deg": 62.5, "cmrr_dB": 64.2, "psrr_dB": 54.3})
         self.assertLess(suggest.Suggester("medium", StubModel(64.0), n=200, n_second=50).suggest(1)[0]["score"], 0)
         self.assertGreater(s.suggest(1)[0]["score"], 0)
+
+    def test_the_optimistic_search_uses_the_plain_sheet_limits(self):
+        s = suggest.Suggester("medium", StubModel(), n=200, n_second=50)
+        seen = []
+        real = s.margins
+        s.margins = lambda d, c, limits, k_sd=0.0: seen.append((limits, k_sd, list(c))) or real(d, c, limits, k_sd)
+        s.optimistic(5, pool_size=50)
+        sheet = load_spec("medium")["limits"]
+        self.assertEqual({l["key"]: l["limit"] for l in sheet}["pm_deg"], 60.0)
+        self.assertTrue(seen and all((l, k, c) == (sheet, 2.0, HARD) for l, k, c in seen))
+
+    def test_the_final_5_are_new_and_apart(self):
+        s = suggest.Suggester("medium", StubModel(40.0), n=200, n_second=50)       # CMRR hopeless
+        tried = [KNOB] + s._random(40, np.zeros(12), np.ones(12))
+        top, out = s.optimistic(5, tried, tried[:3], pool_size=100)
+        self.assertLess(top, 0)
+        self.assertEqual(len(out), 5)
+        U = suggest.dv.coords([p["sizes"] for p in out] + tried)
+        d = np.linalg.norm(U[:5, None] - U[None], axis=2)
+        d[np.arange(5), np.arange(5)] = 9
+        self.assertGreaterEqual(d.min(), 0.05)
+        for p in out:
+            self.assertIsNone(suggest.dv.reject_reason(p["sizes"]))
 
     def test_candidates_are_buildable_distinct_and_inside_the_bounds(self):
         s = suggest.Suggester("medium", StubModel(), n=300, n_second=100)

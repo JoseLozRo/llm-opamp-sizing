@@ -1,12 +1,13 @@
 """
 The agent's four tools and the run's budget. All rules are enforced here, not in the prompt:
 numbers only, ranges, the 5-condition screen before any other condition, at most 8 full checks,
-10 surrogate rounds, and the simulation budget with the closing report's part kept back.
+10 surrogate rounds, and the simulation budget with the parts of the closing report and of the
+final test kept back. The evidence for CANNOT MEET and the final test are here too.
 """
 import math
 
 from agent import config as cfg
-from agent.suggest import BOX, GRID, KNOBS, sheet_conditions, tidy
+from agent.suggest import BOX, GRID, KNOBS, far_from, sheet_conditions, tidy
 from sim import ngspice_sim as ns
 from spec.check_spec import analyses_for, check_spec, load_spec
 from spec.screening import passes_screen, screening_limits
@@ -66,18 +67,23 @@ def schemas():
 class Session:
     """Everything one run knows: simulated designs, counters, limits."""
 
-    def __init__(self, sheet, suggester, time_left, simulate=ns.simulate, budget=None):
+    def __init__(self, sheet, suggester, time_left, simulate=ns.simulate, budget=None, uses_surrogate=True):
         self.sheet, self.spec = sheet, load_spec(sheet)
         self.every, self.hard = sheet_conditions(sheet)
         self.screened = len(self.hard) < len(self.every)       # the easy sheet has one condition: no screen
         self.budget = budget or cfg.BUDGETS.get(sheet, cfg.DEFAULT_BUDGET)
-        self.reserve = len(self.every)
+        self.final_reserve = cfg.FINAL_DESIGNS * len(self.hard)  # for the final test
+        self.reserve = len(self.every) + self.final_reserve      # the closing report too
+        self.uses_surrogate = uses_surrogate                     # False: random search, hand gm/ID
         self.suggester, self.time_left, self._simulate = suggester, time_left, simulate
         self.analyses = analyses_for(sheet)
         self.designs, self.ids = {}, {}                          # id -> {"sizes", "results", "full"}
         self.sims = self.rounds = self.full_checks = 0
         self.passed = None                                       # first design with a real PASS
         self.sims_at_pass = None
+        self.different = []                                      # positions of the designs that count as evidence
+        self.counted_rounds = 0
+        self._at_last_round = 0                                  # len(self.different) at the previous round
         self._new = []                                           # results the surrogate hasn't learned yet
 
     # ---- budget
@@ -89,19 +95,35 @@ class Session:
                 "full_checks": self.budget["full_checks"] - self.full_checks, "minutes": round(self.time_left() / 60, 1)}
 
     def evidence(self):
-        """How much is used of what CANNOT MEET needs (half the simulations or half the rounds).
-        Information for the agent only: the verdict is decided in run.finish."""
-        s, r = self.budget["sims"] / 2, self.budget["rounds"] / 2
-        return {"simulations": f"{self.sims} of {s:g}", "surrogate_rounds": f"{self.rounds} of {r:g}",
-                "enough": self.sims >= s or self.rounds >= r}
+        """How much there is of what the final test needs before it may run. The agent's texts and
+        the verdict both use this."""
+        out = {"different_designs": f"{len(self.different)} of {cfg.EVIDENCE_DESIGNS}"}
+        enough = len(self.different) >= cfg.EVIDENCE_DESIGNS
+        if self.uses_surrogate:
+            out["counted_rounds"] = f"{self.counted_rounds} of {cfg.EVIDENCE_ROUNDS}"
+            enough = enough and self.counted_rounds >= cfg.EVIDENCE_ROUNDS
+        return {**out, "enough": enough}
+
+    def _count_design(self, i):
+        """A design is evidence if it was simulated at all screening conditions, every one could be
+        measured (bad_op counts, fail does not), and it is not a near-copy of one already counted."""
+        res = self.designs[i]["results"]
+        if any(c not in res or res[c]["status"] == "fail" for c in self.hard):
+            return False
+        u = dv.coords([self.designs[i]["sizes"]])[0]
+        if not far_from(u, self.different):
+            return False
+        self.different.append(u)
+        return True
 
     def _run(self, i, conds, closing=False):
-        """Simulate the missing conditions of design i. The only place that runs ngspice."""
+        """Simulate the missing conditions of design i. The only place that runs
+        ngspice for the method; final_test runs its own designs."""
         d = self.designs[i]
         todo = [c for c in conds if c not in d["results"]]
         if not todo:
             return 0
-        room = self.budget["sims"] - self.sims if closing else self.sims_left()
+        room = self.budget["sims"] - self.final_reserve - self.sims if closing else self.sims_left()
         if len(todo) > room:
             raise ToolError(f"needs {len(todo)} simulations, {max(room, 0)} left")
         self.sims += len(todo)                                   # counted even if ngspice fails
@@ -131,8 +153,12 @@ class Session:
         return sorted((i for i in self.designs if self.designs[i]["results"]), key=self.score, reverse=True)
 
     def _worst(self, i):
+        return self._worst_in(self.report(i))
+
+    @staticmethod
+    def _worst_in(report):
         out = {}
-        for k, s in self.report(i)["specs"].items():
+        for k, s in report["specs"].items():
             w = s["worst"]
             c = GRID.index({x: w["cond"][x] for x in ("corner", "temp", "vdd")})
             out[k] = {"limit": s["limit"], "worst": None if w["value"] is None else float(f"{w['value']:.4g}"),
@@ -177,6 +203,8 @@ class Session:
                 del self.ids[key], self.designs[i]
             raise
         ok, d, note = self.screen_ok(i), self.designs[i], None
+        if "counted" not in d:
+            d["counted"] = self._count_design(i)
         rest = [c for c in conds if c not in d["results"]]
         if rest and not ok:
             note = "other conditions not run: the design does not pass the screen"
@@ -196,6 +224,8 @@ class Session:
         unsat = sorted({x.strip() for r in d["results"].values() if r["status"] == "ok" and "not saturated:" in r["warnings"]
                         for x in r["warnings"].split("not saturated:")[1].split(";")[0].split(",")})
         out.update({k: v for k, v in (("note", note), ("broken", trouble[:2]), ("not_saturated", unsat)) if v})
+        if not d["counted"]:
+            out["not_counted_as_evidence"] = "too close to a design already counted, or a condition could not be measured"
         out.update(left=self.left(), cannot_meet_evidence=self.evidence())
         return out
 
@@ -236,6 +266,9 @@ class Session:
                                        bounds["low"], bounds["high"])
         if not picks:
             raise ToolError("no buildable design found inside these bounds (the round is used)")
+        if not self.counted_rounds or len(self.different) - self._at_last_round >= cfg.NEW_PER_ROUND:
+            self.counted_rounds += 1
+        self._at_last_round = len(self.different)
         lim = {l["key"]: l["limit"] for l in screening_limits(self.sheet, predicted=True)}
         return {"kind": "PREDICTION, not a result", "rows_learned": learned,
                 "limits_used": {k: round(v, 2) for k, v in lim.items()},
@@ -265,3 +298,45 @@ class Session:
             return None
         self._run(ranked[0], self.every, closing=True)
         return ranked[0]
+
+    def final_test(self):
+        """The program's own attempt to disprove CANNOT MEET, after the method has finished.
+
+        Returns a dict; result = "all failed" is the only one that allows CANNOT MEET. The designs are
+        kept apart from the method's: they can't become its PASS or its best design."""
+        self.suggester.update(self._new)
+        self._new = []
+        best = [self.designs[i]["sizes"] for i in self.ranked()[:3]]
+        top, picks = self.suggester.optimistic(cfg.FINAL_DESIGNS, [d["sizes"] for d in self.designs.values()], best)
+        out = {"optimistic_score": top, "result": None, "sims": 0, "designs": []}
+        if top > 0:
+            return {**out, "result": "the optimistic search found a candidate"}
+        if len(picks) < cfg.FINAL_DESIGNS:
+            return {**out, "result": "too few new designs to test"}
+        for p in picks:
+            if self.sims + len(self.hard) > self.budget["sims"]:
+                raise RuntimeError("the final test would pass the simulation budget")
+            self.sims += len(self.hard)
+            out["sims"] += len(self.hard)
+            res = self._simulate(p["sizes"], [GRID[c] for c in self.hard], analyses=self.analyses)
+            rep = check_spec(list(res), self.sheet)               # the sheet's own limits, no margins
+            row = {"knobs": p["sizes"], "optimistic_score": round(p["score"], 4)}
+            reasons = sorted({r["reason"][:120] for r in res if r["status"] != "ok"})
+            if reasons:
+                row["broken"] = reasons[:2]
+            if any(r["status"] == "fail" for r in res):           # the simulator failed, not the design
+                row["outcome"] = "could not be measured"
+            elif rep["verdict"] == "FAIL":                        # bad_op included: a broken design fails
+                row["outcome"] = "fails"
+                worst = self._worst_in(rep)
+                row["failing_specs"] = {k: worst[k] for k, s in rep["specs"].items() if s["n_fail"]}
+            else:
+                row["outcome"] = "meets the limits"
+                row["specs"] = self._worst_in(rep)
+                row["note"] = (f"meets every limit at the {len(self.hard)} screening condition(s); found by the program's "
+                               "final test, not by the method, so it is not a PASS of this run")
+            out["designs"].append(row)
+        outcomes = [d["outcome"] for d in out["designs"]]
+        out["result"] = ("a design meets the limits" if "meets the limits" in outcomes else
+                         "a design could not be measured" if "could not be measured" in outcomes else "all failed")
+        return out

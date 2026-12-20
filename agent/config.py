@@ -20,5 +20,13 @@ DEFAULT_BUDGET = {"sims": 900, "rounds": 10, "full_checks": 8}
 
 N_CANDIDATES = 5000                  # screened per round at the hard conditions
 N_SECOND = 300                       # the best of them, screened at all the sheet's conditions
+N_OPTIMISTIC = 2000                  # designs per step of the final test's search
 MAX_SUGGEST = 8
+
+# evidence for CANNOT MEET (PLAN_PHASE4.md 7, approved by Jose 2026-12-19, details 2026-12-20)
+EVIDENCE_DESIGNS = 20                # different designs simulated at the screening conditions
+EVIDENCE_ROUNDS = 5                  # surrogate rounds that count (methods with a surrogate only)
+NEW_PER_ROUND = 2                    # a later round counts after at least this many new designs
+FINAL_DESIGNS = 5                    # simulated by the program's final test; all must fail
+
 MAX_SETTLED = 8                      # designs whose settling is measured after the verdict

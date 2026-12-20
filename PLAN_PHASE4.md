@@ -506,7 +506,7 @@ passed there failed PM at all 45 (95% upper bound about 17%).
 Verdicts:
 - PASS.
 - CANNOT MEET: at least half the budget is used and even the surrogate's optimistic (+2 sd)
-  search finds no candidate.
+  search finds no candidate. (Phase 4 rule; replaced for Phase 5, see 7 and 7.2.)
 - NOT FOUND: a cap was hit without that evidence.
 
 The last two report the best design with a full 45-condition check, its margins, and the blocking
@@ -611,7 +611,7 @@ also need 2:
    reserved from the 900, like the 45 of the closing report.
 
 Anything less is NOT FOUND. Phase 4 verdicts stay as they are. Under this rule both attempt 2 verdicts
-would have been NOT FOUND (1 and 2 designs). Not built yet; to be tested on new seeds.
+would have been NOT FOUND (1 and 2 designs). Built 2026-12-20, details in 7.2.
 Random search and hand gm/ID use no surrogate, so rule 2 does not apply to them (Jose, 2026-12-19). The
 final test in rule 3 is run by the program for them too, with the same surrogate search.
 
@@ -655,6 +655,31 @@ every other design with a PASS, at most 8, lowest power first. These "report sim
 design on medium) follow the same rule for every method, don't count against the 900, and are shown
 separately, like their time. No method sees
 either number. Sheets, `check_spec`, data and model are unchanged.
+
+### 7.2 CANNOT MEET rule, details (approved by Jose, 2026-12-20)
+- **Different designs.** Two designs closer than 0.05 in the 12 scaled knobs (0-1 each, log scale, Rz
+  linear) are the same design. This one spacing is used for the 20 designs, for the 2 new designs per
+  round, and for the 5 designs of the final test, which must also be that far from every design already
+  simulated.
+- **What counts.** A design counts once it was simulated at all screening conditions. `bad_op` (broken
+  design) counts as a failing design. `fail` (could not be measured) is not evidence: such a design
+  doesn't count among the 20, and one among the final 5 gives NOT FOUND.
+- **Rounds.** The first round counts; a later one only after at least 2 new designs since the round
+  before it. A round that returns no candidates does not count.
+- **Final test**, run by the program after the method has finished and only with enough evidence. The
+  surrogate learns the run's last results. The optimistic (+2 sd) search and the 5 designs are both judged
+  at the screening conditions with the sheet's plain limits, without the extra 2.5 deg of PM. A candidate
+  above the limits, fewer than 5 new designs, or one of the 5 that meets the limits gives NOT FOUND.
+- **Limit of the final test.** The 5 designs test the area the surrogate finds most promising, not the whole
+  design space, and they can be similar: on impossible_gbw (free rehearsal, seed 31) the closest two were
+  0.052 apart. CANNOT MEET is strong evidence, not a proof.
+- **No PASS from it.** If one of the 5 meets the limits, `summary.json` shows it with a note. The program
+  found it, not the method, so the run has no PASS, also on the easy sheet.
+- **Budget.** Kept back from the method: 45 + 25 on medium (it can use 830 of the 900), 1 + 5 on easy.
+- The agent's prompt, reminder and tool replies show the same counts the verdict uses. It never sees the
+  results of the final test.
+- Phase 4 verdicts stay as recorded. A test replays the calls of gate attempt 2 under the new rule: 1 and 2
+  different designs, 1 counted round each, so NOT FOUND.
 
 ## Order
 1. v2 netlist, lookup tables, v1 regression. **Stop.**

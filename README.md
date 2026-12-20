@@ -178,6 +178,8 @@ simulated design, before the evidence the CANNOT MEET verdict requires. Details 
 
 **Caveat for attempt 2:** both CANNOT MEET verdicts came from using 5 surrogate rounds, with only 1 and 2
 simulated designs. They rest mainly on the offline surrogate, not on simulations made in the run.
+Phase 5 uses a stricter rule: 20 different designs, 5 surrogate rounds with new designs, and a final test
+in which the program simulates the 5 most promising designs left. The Phase 4 verdicts stay as recorded.
 Details in `PLAN_PHASE4.md` 5.2.
 
 **Caveat on GBW:** the recorded GBW is the unity-gain frequency, which a large Rz can stretch without

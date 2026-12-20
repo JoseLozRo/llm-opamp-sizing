@@ -21,7 +21,8 @@ KNOBS = gmid.KNOBS_V2
 BOX = {**gmid.BOX_V2, "Rz": (0.0, gmid.RZ_MAX_K_V2)}
 GRID = ns.pvt_grid()
 LOCAL_SIGMA = (0.02, 0.10)           # local steps in 0-1 coordinates, drawn per candidate
-MIN_DIST = 0.05                      # suggestions are at least this far from each other and from tried designs
+MIN_DIST = 0.05                      # closer than this = the same design: for suggestions, for the evidence
+                                     # CANNOT MEET needs, and for the final test
 
 
 def sheet_conditions(sheet):
@@ -42,6 +43,11 @@ def at_coords(u):
     d = {k: float(np.exp(np.log(lo) + u[j] * np.log(hi / lo))) for j, (k, (lo, hi)) in enumerate(gmid.BOX_V2.items())}
     d["Rz"] = float(u[11] * gmid.RZ_MAX_K_V2)
     return tidy(d)
+
+
+def far_from(u, others):
+    """True if the position u (0-1 coordinates) is at least MIN_DIST from every other position."""
+    return not len(others) or float(np.linalg.norm(np.asarray(others) - u, axis=1).min()) >= MIN_DIST
 
 
 def rows_of(designs, conds):
@@ -138,7 +144,7 @@ class Suggester:
         taken = dv.coords(list(tried)) if len(tried) else np.zeros((0, 12))
         out = []
         for i in np.argsort(-s, kind="stable"):
-            if len(taken) and np.linalg.norm(taken - U[i], axis=1).min() < MIN_DIST:
+            if not far_from(U[i], taken):
                 continue
             taken = np.vstack([taken, U[i]])
             out.append({"sizes": short[i], "score": float(s[i]),
@@ -147,18 +153,31 @@ class Suggester:
                 break
         return out
 
-    def optimistic_best(self, best=(), steps=4, n=2000):
-        """Highest score found when every prediction is taken 2 sd to the good side, against the
-        sheet's own limits at the hard conditions. Below 0: not even an optimist sees a solution."""
+    def optimistic(self, n, tried=(), best=(), steps=4, pool_size=cfg.N_OPTIMISTIC):
+        """The search of the final test: every prediction is taken 2 sd to the good side, against the
+        sheet's own limits (no margins) at the hard conditions.
+
+        Returns (highest score, the n best designs). A score above 0 means an optimist still sees a
+        solution; the search then stops and returns no designs. The designs are at least MIN_DIST
+        from every tried design and from each other."""
         lo, hi = self._box(None, None)
-        pool, top = self._random(n, lo, hi, headroom=False) + list(best), -np.inf
+        pool, top, seen, scores = self._random(pool_size, lo, hi, headroom=False) + list(best), -np.inf, [], []
         for step in range(steps):
             s = self.score(self.margins(pool, self.hard, self.sheet_limits, k_sd=2.0))
-            top = max(top, float(s.max()))
-            if top > 0 or step == steps - 1:
-                return top
-            pool = self._near(n, [pool[i] for i in np.argsort(-s)[:20]], lo, hi)
-        return top
+            seen, scores, top = seen + pool, scores + list(s), max(top, float(s.max()))
+            if top > 0:
+                return top, []
+            if step < steps - 1:
+                pool = self._near(pool_size, [pool[i] for i in np.argsort(-s)[:20]], lo, hi)
+        taken, out = list(dv.coords(list(tried))) if len(tried) else [], []
+        for i in np.argsort(-np.array(scores), kind="stable"):
+            u = dv.coords([seen[i]])[0]
+            if far_from(u, taken):
+                taken.append(u)
+                out.append({"sizes": seen[i], "score": float(scores[i])})
+                if len(out) == n:
+                    break
+        return top, out
 
     def update(self, results):
         """Add the new simulated rows with status ok to the GPs of every spec the sheet measures
