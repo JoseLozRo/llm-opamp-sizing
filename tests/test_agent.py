@@ -472,6 +472,56 @@ class TestReportColumns(unittest.TestCase):
         s, _ = session()                                                # nothing simulated
         self.assertEqual(report_columns(s, None, settle=None)["designs"], [])
 
+    def run_main(self, d, columns):
+        """A whole run of the program with fake simulations; columns replaces report_columns. -> summary"""
+        s, _ = session(self.GF)
+        with mock.patch.object(run_module, "OUT", d), mock.patch.object(run_module, "Suggester", lambda *a, **k: None), \
+             mock.patch.object(run_module, "Session", lambda *a, **k: s), mock.patch("builtins.print"), \
+             mock.patch.object(run_module, "report_columns", columns), mock.patch("sys.argv", ["run", "--fake", "--seed", "3"]):
+            run_module.main()
+
+    def test_ctrl_c_while_settling_keeps_the_summary(self):
+        real = report_columns
+        for stop in (KeyboardInterrupt, RuntimeError):
+            with tempfile.TemporaryDirectory() as d:
+                def stopped(s, best):
+                    def settle(k, conds):
+                        raise KeyboardInterrupt
+                    if stop is KeyboardInterrupt:
+                        return real(s, best, settle=settle)              # Ctrl-C inside the measurement
+                    raise stop("unexpected")
+                with self.assertRaises(stop):
+                    self.run_main(d, stopped)
+                (folder,) = os.listdir(d)
+                self.assertEqual(sorted(os.listdir(os.path.join(d, folder))), ["log.jsonl", "summary.json"])
+                with open(os.path.join(d, folder, "summary.json")) as f:
+                    got = json.load(f)
+                self.assertEqual((got["verdict"], got["conditions"], got["seed"], got["report_columns"]), ("PASS", 45, 3, "pending"))
+
+    def test_the_summary_is_completed_and_nothing_else_changes(self):
+        seen = {}
+        with tempfile.TemporaryDirectory() as d:
+            def columns(s, best):
+                (folder,) = os.listdir(d)
+                with open(os.path.join(d, folder, "summary.json")) as f:
+                    seen.update(json.load(f))                            # what is on disk while settling runs
+                return report_columns(s, best, settle=lambda k, conds: [30.0] * len(conds))
+            self.run_main(d, columns)
+            (folder,) = os.listdir(d)
+            with open(os.path.join(d, folder, "summary.json")) as f:
+                got = json.load(f)
+        self.assertEqual(seen.pop("report_columns"), "pending")
+        self.assertEqual(got.pop("report_columns")["designs"][0]["settling_ns"]["worst"], 30.0)
+        self.assertEqual(seen, got)
+
+    def test_ctrl_c_while_writing_leaves_the_old_summary(self):
+        with tempfile.TemporaryDirectory() as d:
+            run_module.write_summary(d, {"report_columns": "pending"})
+            with mock.patch.object(run_module.json, "dump", side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+                run_module.write_summary(d, {"report_columns": {}})
+            with open(os.path.join(d, "summary.json")) as f:
+                self.assertEqual(json.load(f), {"report_columns": "pending"})
+
     def test_no_method_sees_them(self):
         s, _ = session(lambda k, c: {**self.GF(k, c), "gain_dB": 50.0})
         s.simulate(call(conditions=EVERY))

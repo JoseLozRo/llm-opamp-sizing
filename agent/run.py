@@ -209,6 +209,14 @@ def report_columns(session, best, settle=ns.measure_settling):
     return out
 
 
+def write_summary(folder, out):
+    """Replace summary.json in one step: stopping the program leaves the old file or the new one, never half."""
+    path = os.path.join(folder, "summary.json")
+    with open(path + ".tmp", "w") as f:
+        json.dump(out, f, indent=1)
+    os.replace(path + ".tmp", path)
+
+
 def parse(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--sheet", default="medium")
@@ -248,20 +256,21 @@ def main():
         why, replies, no_reason = run(llm, session, meter, log=log, deadline=deadline)
         out = finish(session, why, log)
         wall = time.time() - start
-        columns = report_columns(session, out["best_design"])    # the verdict above is final
+        out.update(sheet=a.sheet, seed=a.seed, paid=a.paid, model=a.model if a.paid else "scripted", replies=replies,
+                   replies_without_reason=no_reason, usd=meter.spent if a.paid else 0.0, calls=meter.calls, wall_s=wall)
+        if not a.paid:
+            out["note"] = "scripted stand-in: token counts are estimates from text length, nothing was paid"
+            out["estimated_usd_of_these_tokens"] = meter.spent
+            out["estimated_at_prices_of"] = a.model
+        # the verdict is final: save it before the report columns, so stopping the program loses nothing
+        write_summary(folder, {**out, "report_columns": "pending"})
+        print(f"\n{out['verdict']} ({out['stopped_by']}): {out['sims']} sims, {out['rounds']} rounds, {out['full_checks']} full checks, "
+              f"{replies} replies, ${out['usd']:.4f}, {out['wall_s'] / 60:.1f} min\n{folder}", flush=True)
+        print("Saved. Measuring settling time for the report...", flush=True)
+        columns = report_columns(session, out["best_design"])
         columns["wall_s"] = round(time.time() - start - wall, 1)
         log({"event": "report_columns", **columns})
-    out.update(sheet=a.sheet, seed=a.seed, paid=a.paid, model=a.model if a.paid else "scripted", replies=replies,
-               replies_without_reason=no_reason, usd=meter.spent if a.paid else 0.0, calls=meter.calls, wall_s=wall,
-               report_columns=columns)
-    if not a.paid:
-        out["note"] = "scripted stand-in: token counts are estimates from text length, nothing was paid"
-        out["estimated_usd_of_these_tokens"] = meter.spent
-        out["estimated_at_prices_of"] = a.model
-    with open(os.path.join(folder, "summary.json"), "w") as f:
-        json.dump(out, f, indent=1)
-    print(f"\n{out['verdict']} ({out['stopped_by']}): {out['sims']} sims, {out['rounds']} rounds, {out['full_checks']} full checks, "
-          f"{replies} replies, ${out['usd']:.4f}, {out['wall_s'] / 60:.1f} min\n{folder}")
+        write_summary(folder, {**out, "report_columns": columns})
 
 
 if __name__ == "__main__":
