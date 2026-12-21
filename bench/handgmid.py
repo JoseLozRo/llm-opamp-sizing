@@ -68,7 +68,8 @@ def too_wide(d):
         return None
     except gmid.SizeError as e:
         msg = str(e)
-        if " needs W = " in msg and float(msg.split("needs W = ")[1].split()[0]) > gmid.W_LIMITS["n"][1]:
+        lo, hi = gmid.W_LIMITS["n"]               # the message rounds W to 3 digits: 100.2 um reads "100"
+        if " needs W = " in msg and float(msg.split("needs W = ")[1].split()[0]) > (lo + hi) / 2:
             return msg.split()[0]
         raise
 

@@ -844,6 +844,17 @@ these settle details it left open, found while coding it in `bench/handgmid.py`)
   (6.43 x 1.2 x 0.44 > 1.2 x 2.44), so its "raise ratio, then Itail" branch never runs; it is coded and tested.
   If the cheapest designs keep failing their full checks, the rule as written can use all 10.
 - The recipe has no randomness; `--seed` only sets the surrogate seed of the program's final test for CANNOT MEET.
+- Bug fix, 2026-12-20, found in the first free rehearsal (medium, seed 61, commit `64928df`): the code read a too-wide
+  width from the error text, which rounds to 3 digits, so M7 at about 100.2 um ("100 um") was not seen as too wide
+  and step 9 did not run; the swing change after design 7 was dropped and the run ended NOT FOUND after 7 designs.
+  Fixed in the code only (the recipe text is unchanged), with a test; the rehearsal was run again.
+- Free rehearsals, medium, seed 61 (not a benchmark seed), recipe frozen throughout:
+  1. Before the fix: NOT FOUND, stopped after 7 designs because of the bug above (75 simulations).
+  2. After the fix: NOT FOUND after 9 designs and 85 simulations (45 by the recipe, 40 for the closing report), no
+     full check, 0.7 min. Design 1 had M5 out of saturation (gmid_in, gmid_tail +2); designs 2-7 fixed PM and swing
+     in turn; from design 7 only swing failed, and the swing change (+1.5) made M7 too wide, so step 9 took
+     gmid_tail back down: designs 8 and 9 alternate, the next would repeat design 8, and no other spec failed, so
+     the recipe stopped as written. Reported design: design 6 (GBW -2.0%, swing -1.6%). The recipe is not changed.
 
 ### 7.7 Agent without the surrogate tool (approved by Jose, 2026-12-20)
 `python3 -m agent.run --sheet medium --continue --no-surrogate`: medium sheet only, with `--continue` only.

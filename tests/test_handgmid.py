@@ -105,6 +105,16 @@ class TestClipping(unittest.TestCase):
         self.assertEqual(d["ratio"], 1.5)                     # ratio stops at its range ...
         self.assertAlmostEqual(d["Itail"], 10.0 * 0.9 ** 3)   # ... then Itail in 10% steps
 
+    def test_a_width_just_over_100_um_is_too_wide(self):
+        # bug found in the first rehearsal (seed 61): "m7 needs W = 100 um" (100.2 rounded) was not seen as too wide
+        with mock.patch.object(gmid, "device_sizes_v2",
+                               mock.Mock(side_effect=gmid.SizeError("m7 needs W = 100 um, outside the models' 0.42-100 um"))):
+            self.assertEqual(h.too_wide(base()), "m7")
+        with mock.patch.object(gmid, "device_sizes_v2",
+                               mock.Mock(side_effect=gmid.SizeError("m1 needs W = 0.42 um, outside the models' 0.42-100 um"))):
+            with self.assertRaises(gmid.SizeError):
+                h.too_wide(base())                            # too narrow: no rule
+
     def test_clip_to_the_box_and_rz_follows(self):
         d = h.clip(base(Itail=80.0, ratio=9.0, Cc=0.1))
         self.assertEqual((d["Itail"], d["ratio"], d["Cc"]), (50.0, 8.0, 0.3))
