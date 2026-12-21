@@ -11,6 +11,7 @@ Phase 5 runs add --continue: the run goes on after the first PASS, to lower the 
 Out: results/phase4/agent/<sheet>_seed<N>_<paid|fake>_<time>/{summary.json, log.jsonl}
 """
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -21,6 +22,7 @@ from agent import config as cfg
 from agent.llm import ClaudeLLM, CostCap, CostMeter, LLMError, ask, check_paid_allowed
 from agent.suggest import BOX, GRID, KNOBS, Suggester
 from agent.tools import Session, ToolError, schemas
+from bench import phase5
 from bench.record import finish, margins_of, progress, report_columns, result_text, worst_of, write_summary  # noqa: F401
 from spec.check_spec import cond_str
 from spec.screening import screening_limits
@@ -223,14 +225,26 @@ def parse(argv=None):
                    help="Phase 5: after the first PASS go on to lower the worst-case power")
     p.add_argument("--no-surrogate", dest="no_surrogate", action="store_true",
                    help="Phase 5, medium only: the agent without the surrogate_suggest tool (needs --continue)")
+    p.add_argument("--benchmark", action="store_true",
+                   help="a Phase 5 benchmark run: results/phase5/, the lock and the run stamp (needs --continue, seeds 51-55)")
     a = p.parse_args(argv)
     if a.no_surrogate and (a.sheet != "medium" or not a.keep_going):
         p.error("--no-surrogate is planned for the medium sheet with --continue only")
+    if a.benchmark and (not a.keep_going or a.seed not in phase5.SEEDS or a.model != cfg.MODEL or a.sheet not in phase5.SHEETS):
+        p.error(f"--benchmark needs --continue, a seed in {phase5.SEEDS}, a sheet in {phase5.SHEETS} and the model {cfg.MODEL}")
     return a
 
 
-def main():
-    a = parse()
+def main(argv=None):
+    a = parse(argv)
+    if not a.benchmark:
+        return _main(a, OUT)
+    key = "nosurrogate" if a.no_surrogate else ("agent" if a.paid else "script")
+    with phase5.lock(f"{a.sheet} seed {a.seed} {phase5.METHODS[key][1]}"):
+        return _main(a, os.path.join(phase5.OUT, phase5.METHODS[key][0]))
+
+
+def _main(a, out_dir):
     if a.paid:
         check_paid_allowed()
         llm = ClaudeLLM(a.model)
@@ -238,7 +252,7 @@ def main():
         from agent.fake import ScriptedLLM
         llm = ScriptedLLM(per_round=cfg.SCRIPT_PER_ROUND, cheap_first=True, own=a.no_surrogate) if a.keep_going else ScriptedLLM()
     start = time.time()
-    folder = os.path.join(OUT, f"{a.sheet}_seed{a.seed}_{'paid' if a.paid else 'fake'}{'_continue' if a.keep_going else ''}{'_nosurrogate' if a.no_surrogate else ''}_{time.strftime('%Y%m%d_%H%M%S')}")
+    folder = os.path.join(out_dir, f"{a.sheet}_seed{a.seed}_{'paid' if a.paid else 'fake'}{'_continue' if a.keep_going else ''}{'_nosurrogate' if a.no_surrogate else ''}_{time.strftime('%Y%m%d_%H%M%S')}")
     os.makedirs(folder)
     with open(os.path.join(folder, "log.jsonl"), "w") as f:
         def log(e):
@@ -264,6 +278,9 @@ def main():
         out.update(method="agent without surrogate tool" if a.no_surrogate else ("agent" if a.paid else "scripted"),
                    sheet=a.sheet, seed=a.seed, paid=a.paid, model=a.model if a.paid else "scripted", replies=replies,
                    replies_without_reason=no_reason, usd=meter.spent if a.paid else 0.0, calls=meter.calls, wall_s=wall)
+        if a.benchmark:
+            text = system_prompt(session) + json.dumps(schemas(session.uses_surrogate))
+            out["stamp"] = phase5.stamp(prompt_sha=hashlib.sha256(text.encode()).hexdigest())
         if not a.paid:
             out["note"] = "scripted stand-in: token counts are estimates from text length, nothing was paid"
             out["estimated_usd_of_these_tokens"] = meter.spent

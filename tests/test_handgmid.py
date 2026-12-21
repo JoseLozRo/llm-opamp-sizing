@@ -291,19 +291,20 @@ class TestMain(unittest.TestCase):
         import json, os, tempfile
         from bench.record import report_columns
         s = plain(lambda d, c: {"power_uW": 1.8 * d["Itail"] * (2 + d["ratio"])})
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(h, "OUT", d), \
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(h, "OUT", os.path.join(d, "handgmid")), \
                 mock.patch.object(h, "Session", lambda *a, **k: s), mock.patch("builtins.print"), \
                 mock.patch.object(h, "report_columns", lambda s, b: report_columns(s, b, settle=lambda k, c: [30.0] * 45)):
             h.main(["--sheet", "medium", "--seed", "61"])
-            (folder,) = os.listdir(d)
-            with open(os.path.join(d, folder, "summary.json")) as f:
+            (folder,) = os.listdir(os.path.join(d, "handgmid"))
+            self.assertFalse(os.path.exists(os.path.join(d, ".running")))     # the lock is released
+            with open(os.path.join(d, "handgmid", folder, "summary.json")) as f:
                 got = json.load(f)
-            with open(os.path.join(d, folder, "log.jsonl")) as f:
+            with open(os.path.join(d, "handgmid", folder, "log.jsonl")) as f:
                 events = [json.loads(x)["event"] for x in f]
         self.assertEqual((got["method"], got["verdict"], got["usd"], got["rounds"], got["seed"]), (h.METHOD, "PASS", 0.0, 0, 61))
         self.assertTrue(h.METHOD.startswith("textbook gm/ID recipe, written by Claude Code"))
         for k in ("passes", "first_pass", "best_power_after_sims", "full_check_use", "report_columns", "specs", "knobs",
-                  "stopped_by", "sims", "wall_s", "replies", "calls"):
+                  "stopped_by", "sims", "wall_s", "replies", "calls", "stamp"):
             self.assertIn(k, got)
         self.assertEqual(events[:2], ["start", "first_design"])
         self.assertTrue(folder.startswith("medium_seed61_"))

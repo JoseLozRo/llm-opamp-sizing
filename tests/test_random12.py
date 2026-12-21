@@ -130,20 +130,21 @@ class TestLazySuggester(unittest.TestCase):
 class TestMain(unittest.TestCase):
     def test_summary_has_the_agents_structure(self):
         s, _ = plain(by_itail)
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(rs, "OUT", d), \
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(rs, "OUT", os.path.join(d, "random12")), \
                 mock.patch.object(rs, "Session", lambda *a, **k: s), mock.patch("builtins.print"), \
                 mock.patch.object(rs, "report_columns", lambda s, b: report_columns(s, b, settle=lambda k, c: [30.0] * 45)):
             rs.main(["--sheet", "medium", "--seed", "51"])
-            (folder,) = os.listdir(d)
-            with open(os.path.join(d, folder, "summary.json")) as f:
+            (folder,) = os.listdir(os.path.join(d, "random12"))
+            self.assertFalse(os.path.exists(os.path.join(d, ".running")))     # the lock is released
+            with open(os.path.join(d, "random12", folder, "summary.json")) as f:
                 got = json.load(f)
-            with open(os.path.join(d, folder, "log.jsonl")) as f:
+            with open(os.path.join(d, "random12", folder, "log.jsonl")) as f:
                 first = json.loads(f.readline())
         self.assertTrue(folder.startswith("medium_seed51_"))
         self.assertEqual((first["method"], got["method"], got["verdict"], got["usd"], got["rounds"]),
                          (rs.METHOD, rs.METHOD, "PASS", 0.0, 0))
         for k in ("passes", "first_pass", "best_power_after_sims", "full_check_use", "report_columns", "specs", "knobs",
-                  "stopped_by", "sims", "wall_s", "replies", "calls"):
+                  "stopped_by", "sims", "wall_s", "replies", "calls", "stamp"):
             self.assertIn(k, got)
         self.assertEqual(got["report_columns"]["designs"][0]["settling_ns"]["worst"], 30.0)
 

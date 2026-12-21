@@ -762,6 +762,11 @@ as in Phase 4.
   frozen caps (7.3).
 - **Order:** sheet by sheet, then seed by seed, one run at a time, nothing else heavy running. Jose starts the
   paid runs.
+  - Changed by Jose on 2026-12-20, before the first benchmark run: the free runs (script, random, hand) go in
+    protocol order on their own, overnight if need be (`python3 -m bench.phase5 run-free`), skipping the paid ones;
+    Jose does the paid runs in their own protocol order in separate sessions. Reason: runs are independent (a fresh
+    model each run, nothing carried over, and the lock in 7.10 stops two runs overlapping), so the order between
+    methods can't change any result.
 - **Repeats:** only runs with 0 simulations and $0; the failed folder is kept and listed. Every other run
   counts, including crashes and cap stops.
 - **Bug fixes during the benchmark:** reported, tested and recorded here. Earlier runs stay in the table marked
@@ -913,6 +918,29 @@ commit `907e3df`; the run without the surrogate tool used `8bf1e16`, whose agent
 - Free rehearsal, medium, seed 61 (not a benchmark seed): NOT FOUND after 870 simulations (830 plus the closing
   report), 166 designs, 148 unbuildable draws redrawn. No design passed the screen, so no full check; the final
   test's optimistic search found a candidate. 12 min.
+
+### 7.10 Runner and results table (approved by Jose, 2026-12-20)
+`bench/phase5.py`, out in `results/phase5/<method>/` (agent, agent_nosurrogate, script, random12, handgmid).
+- `list`: the 69 runs in protocol order (per sheet: the hand recipe once with seed 51, then seed by seed: agent,
+  agent without surrogate on medium, script, random), each done / missing / repeat allowed, and the next commands.
+  Paid runs are only printed; nothing in the runner can start one.
+- `run-free`: every free run still to do, in protocol order, one at a time (7.5). It waits while another run holds
+  the lock, and tries a run that ended with 0 simulations and $0 once more; any other run counts.
+- Lock: every method takes `results/phase5/.running` (its pid) and refuses to start (exit 75) while a live run
+  holds it, from either terminal; a dead run's lock is cleared.
+- `agent.run --benchmark`: needs `--continue`, seeds 51-55, one of the 4 sheets and the default model; writes to
+  `results/phase5/`, takes the lock and adds the stamp. Without it nothing changes (checked: prompts, first messages
+  and tools byte-identical to `907e3df`, SHA-256 `ce9fac9f...`; a scripted easy run gives the same summary.json).
+- Stamp in every benchmark summary.json: git commit and whether the tree was clean, the surrogate file's SHA-256,
+  the prompt's SHA-256 (agent runs) and the caps. `FROZEN_COMMITS` in `bench/phase5.py` lists the freeze and each
+  later bug fix; the table marks "before the fix: ...", "not a frozen commit" and "uncommitted changes".
+- `table`: `results/phase5/table.md` and `table.csv`. Per run: verdict, stop reason, simulations used (before the
+  closing report), simulations to the first PASS, best power after 200/400/600/830 (15/30/45/54 on easy), with
+  marks past the last simulation shown as "(final)", lowest worst-case power and its two tightest margins, gain x
+  frequency, settling, full checks, minutes, dollars, the offline surrogate cost for methods that use it ("final
+  test used it" for the others when it ran), and notes (repeated folders, crashes, fixes). Per sheet and method:
+  PASS count, median (none below 3 PASSes) and range. Comparisons only as "agent lower in n of 5 seeds in this
+  benchmark", paired by seed; the hand recipe's one run is compared with each seed.
 
 ## Order
 1. v2 netlist, lookup tables, v1 regression. **Stop.**

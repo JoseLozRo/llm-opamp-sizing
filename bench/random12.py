@@ -21,6 +21,7 @@ import numpy as np
 from agent import config as cfg
 from agent.suggest import KNOBS, Suggester
 from agent.tools import Session, ToolError
+from bench import phase5
 from bench.record import finish, report_columns, result_text, write_summary
 from surrogate import dataset_v2 as dv
 
@@ -84,6 +85,11 @@ def main(argv=None):
     p.add_argument("--sheet", default="medium")
     p.add_argument("--seed", type=int, required=True)
     a = p.parse_args(argv)
+    with phase5.lock(f"{a.sheet} seed {a.seed} {METHOD}", folder=os.path.dirname(OUT)):
+        return _main(a)
+
+
+def _main(a):
     start = time.time()
     folder = os.path.join(OUT, f"{a.sheet}_seed{a.seed}_{time.strftime('%Y%m%d_%H%M%S')}")
     os.makedirs(folder)
@@ -102,6 +108,7 @@ def main(argv=None):
         wall = time.time() - start
         out.update(method=METHOD, sheet=a.sheet, seed=a.seed, paid=False, model=None, replies=0,
                    replies_without_reason=0, usd=0.0, calls=[], wall_s=wall, redrawn_unbuildable=redrawn)
+        out["stamp"] = phase5.stamp()
         write_summary(folder, {**out, "report_columns": "pending"})
         print(f"\n{out['verdict']} ({out['stopped_by']}): {out['sims']} sims, {out['designs']} designs, "
               f"{out['full_checks']} full checks, {wall / 60:.1f} min\n{folder}", flush=True)
