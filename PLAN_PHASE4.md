@@ -942,6 +942,16 @@ commit `907e3df`; the run without the surrogate tool used `8bf1e16`, whose agent
   PASS count, median (none below 3 PASSes) and range. Comparisons only as "agent lower in n of 5 seeds in this
   benchmark", paired by seed; the hand recipe's one run is compared with each seed.
 
+### 7.11 Free rehearsal of the runner (approved by Jose, 2026-12-20)
+`bench/rehearse_phase5.py`: script, random and hand on the 4 sheets with seed 71 (12 runs), one at a time. It checks
+that everything works, not settings: nothing frozen changes after it except bug fixes.
+- It runs the real `run_free` with the output folder (`results/phase5_rehearsal/`) and the seeds replaced; the
+  script goes through `--benchmark`. Nothing may be written to `results/phase5/`.
+- Each run is its own process, so the surrogate's memory (4.3 GB at the peak of an easy script run) is freed before the next one starts; earlier
+  parallel rehearsals ran out of memory. Each run's peak memory is logged.
+- At the end: every run's verdict and stamp, the table, the lock, and the real `list` (must show 0 done) and
+  `run-free --dry-run` (must show 44).
+
 ## Order
 1. v2 netlist, lookup tables, v1 regression. **Stop.**
 2. Go/no-go probe. **Stop.**
