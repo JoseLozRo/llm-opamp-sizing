@@ -826,6 +826,25 @@ If a change is impossible or repeats an earlier design, take the next failing sp
 On the impossible sheets it may run out of changes before 20 designs and end as NOT FOUND. That is reported as it
 is; no designs are added to reach 20.
 
+**Clarifications, decided by Jose on 2026-12-20 before any simulation of the recipe** (the text above is unchanged;
+these settle details it left open, found while coding it in `bench/handgmid.py`):
+- **B. Step 9 after a change.** After a fix-table change, step 9 is applied to make the design buildable (M6 too
+  wide: gmid_6 and gmid_mir -1; M7 too wide: gmid_tail -1; then ratio, then Itail). "Impossible" means a change that
+  can't move any knob (all at the end of their range). The next failing spec is taken if the change is impossible,
+  if step 9 can't make it buildable (a transistor too narrow or a gm/ID out of the table), or if the result repeats
+  an earlier design. Reason: without this the baseline stalls on width bookkeeping, not circuit physics (on medium a
+  second gain change, L x 1.25 twice, already makes M6 wider than 100 um at gmid_6 = 14).
+- 1. At the 5 screening conditions a miss is measured against the screening limits (PM 62.5 deg); elsewhere
+  against the sheet's limits.
+- 2. A spec that could not be measured counts as the largest miss.
+- 3. "Broken bias point" means `bad_op` only; a simulator `fail` is not one (its unmeasured specs fall under 2).
+- 4. A full check that the program refuses (pre-check, or not below the best PASS) is treated like a failed one:
+  the recipe goes on to the next cheapest design.
+- Noted, no change: with Cc = 0.22 CL and ratio 6.43 the output-stage slew condition of step 6 always holds
+  (6.43 x 1.2 x 0.44 > 1.2 x 2.44), so its "raise ratio, then Itail" branch never runs; it is coded and tested.
+  If the cheapest designs keep failing their full checks, the rule as written can use all 10.
+- The recipe has no randomness; `--seed` only sets the surrogate seed of the program's final test for CANNOT MEET.
+
 ### 7.7 Agent without the surrogate tool (approved by Jose, 2026-12-20)
 `python3 -m agent.run --sheet medium --continue --no-surrogate`: medium sheet only, with `--continue` only.
 - Same model, caps, screen, pre-check, prompt and verdict rules as the agent. Only `surrogate_suggest` is
