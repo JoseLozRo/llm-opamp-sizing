@@ -22,6 +22,8 @@ def tokens(*things, per=MESSAGE_CHARS):
 
 
 class ScriptedLLM:
+    who = "the script"                   # the stop reason reads "the script stopped", not "the agent stopped"
+
     def __init__(self, per_round=4, every=range(45), thinking_tokens=0, cheap_first=False, own=False, rounds=10):
         self.per_round, self.every, self.thinking = per_round, list(every), thinking_tokens
         self.cheap_first = cheap_first                    # full checks of one reply: lowest screening power first

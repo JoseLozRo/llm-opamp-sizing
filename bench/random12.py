@@ -58,7 +58,19 @@ def search(session, rng, clock=time.time, deadline=None, log=lambda e: None):
     """Draw and simulate until a cap. Returns (why it stopped, designs redrawn because they can't be built)."""
     s, redrawn, errors = session, 0, 0
     deadline = clock() + cfg.MAX_TIME_S if deadline is None else deadline
+    try:
+        return _search(s, rng, clock, deadline, log, redrawn, errors)
+    except (Exception, KeyboardInterrupt) as e:
+        if not s.passes:
+            raise
+        why = "stopped by the user" if isinstance(e, KeyboardInterrupt) else f"error: {type(e).__name__}"
+        log({"event": "crash", "detail": why})                 # a PASS found before it is never lost (7.3)
+        return why, s.redrawn
+
+
+def _search(s, rng, clock, deadline, log, redrawn, errors):
     while True:
+        s.redrawn = redrawn
         if deadline - clock() < cfg.CLOSING_S:
             return "time cap", redrawn
         if s.sims_left() < len(s.hard):
@@ -67,6 +79,7 @@ def search(session, rng, clock=time.time, deadline=None, log=lambda e: None):
             return "no full checks left", redrawn          # no further design could become a PASS
         d, r = draw(rng)
         redrawn += r
+        s.redrawn = redrawn
         try:
             out = s.simulate({**d, "conditions": list(s.every)})
             errors = 0
@@ -90,6 +103,7 @@ def main(argv=None):
 
 
 def _main(a):
+    run_stamp = phase5.stamp()                                   # the code the run starts with, before any simulation
     start = time.time()
     folder = os.path.join(OUT, f"{a.sheet}_seed{a.seed}_{time.strftime('%Y%m%d_%H%M%S')}")
     os.makedirs(folder)
@@ -108,7 +122,7 @@ def _main(a):
         wall = time.time() - start
         out.update(method=METHOD, sheet=a.sheet, seed=a.seed, paid=False, model=None, replies=0,
                    replies_without_reason=0, usd=0.0, calls=[], wall_s=wall, redrawn_unbuildable=redrawn)
-        out["stamp"] = phase5.stamp()
+        out["stamp"] = run_stamp
         write_summary(folder, {**out, "report_columns": "pending"})
         print(f"\n{out['verdict']} ({out['stopped_by']}): {out['sims']} sims, {out['designs']} designs, "
               f"{out['full_checks']} full checks, {wall / 60:.1f} min\n{folder}", flush=True)

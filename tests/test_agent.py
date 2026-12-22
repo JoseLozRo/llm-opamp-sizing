@@ -223,6 +223,15 @@ class TestVerdict(unittest.TestCase):
         out, _, why = self.go(Script([("surrogate_suggest", {"n": 1})], [("simulate", call())], *["It can't be met."] * 3), s)
         self.assertEqual((out["verdict"], why), ("NOT FOUND", "the agent stopped"))
 
+    def test_the_scripted_stand_in_is_called_the_script_when_it_stops(self):
+        s, _ = session(BAD_GAIN, optimistic=0.5)
+        script = Script(*["done"] * 3)
+        script.who = "the script"
+        _, _, why = self.go(script, s)
+        self.assertEqual(why, "the script stopped")
+        self.assertEqual(ScriptedLLM.who, "the script")
+        self.assertFalse(hasattr(llm.ClaudeLLM, "who"))                      # the real agent keeps "the agent stopped"
+
     def test_the_rule_and_the_usage_reach_the_agent(self):
         s, _ = session(BAD_GAIN)
         for part in ("at least 20 different designs", "at least 5 surrogate rounds count", "at least 2 new designs", "Near-copies"):
@@ -729,7 +738,7 @@ class TestContinue(unittest.TestCase):
     def test_the_script_uses_8_per_round_and_checks_the_cheapest_first(self):
         s, _ = self.going()
         why, _, _ = run(ScriptedLLM(per_round=cfg.SCRIPT_PER_ROUND, cheap_first=True), s, llm.CostMeter(cfg.MODEL, cap=float("inf")))
-        self.assertEqual(why, "the agent stopped")
+        self.assertEqual(why, "the script stopped")
         self.assertEqual((cfg.SCRIPT_PER_ROUND, s.rounds, len(s.designs)), (8, 10, 80))
         self.assertEqual((len(s.passes), s.full_checks), (1, 1))          # the cheapest first: the others can't beat it
         self.assertEqual(ScriptedLLM().per_round, 4)                      # the Phase 4 setting, still the default

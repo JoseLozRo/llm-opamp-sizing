@@ -310,5 +310,43 @@ class TestMain(unittest.TestCase):
         self.assertTrue(folder.startswith("medium_seed61_"))
 
 
+
+class TestPreFreeze(unittest.TestCase):
+    """Added before the freeze (PLAN_PHASE4.md 7.12)."""
+
+    def test_a_pass_found_before_a_crash_or_ctrl_c_is_kept(self):
+        for exc, why in ((RuntimeError("x"), "error: RuntimeError"), (KeyboardInterrupt(), "stopped by the user")):
+            sim, calls = FakeSim(lambda d, c: {"power_uW": 1.8 * d["Itail"] * (2 + d["ratio"])}), []
+            def run(sizes, conds, analyses=None):
+                calls.append(1)
+                if len(calls) == 3:                         # after the first design's PASS
+                    raise exc
+                return sim(sizes, conds, analyses)
+            s = Session("medium", FakeSuggester(), lambda: 3600.0, simulate=run, uses_surrogate=False, keep_going=True)
+            log = []
+            self.assertEqual(h.recipe(s, log=log.append), why)
+            self.assertEqual(len(s.passes), 1)
+            self.assertEqual(log[-1], {"event": "crash", "detail": why})
+
+    def test_without_a_pass_a_crash_still_raises(self):
+        def run(sizes, conds, analyses=None):
+            raise RuntimeError("x")
+        s = Session("medium", FakeSuggester(), lambda: 3600.0, simulate=run, uses_surrogate=False, keep_going=True)
+        with self.assertRaises(RuntimeError):
+            h.recipe(s)
+
+    def test_the_stamp_is_taken_before_the_first_simulation(self):
+        import os, tempfile
+        from bench.record import report_columns
+        s = plain(lambda d, c: {"power_uW": 1.8 * d["Itail"] * (2 + d["ratio"])})
+        seen = []
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(h, "OUT", os.path.join(d, "handgmid")), \
+                mock.patch.object(h, "Session", lambda *a, **k: s), mock.patch("builtins.print"), \
+                mock.patch.object(h.phase5, "stamp", lambda: seen.append(s.sims) or {"code_sha256": "x"}), \
+                mock.patch.object(h, "report_columns", lambda s, b: report_columns(s, b, settle=lambda k, c: [30.0] * 45)):
+            h.main(["--sheet", "medium", "--seed", "61"])
+        self.assertEqual(seen, [0])
+
+
 if __name__ == "__main__":
     unittest.main()

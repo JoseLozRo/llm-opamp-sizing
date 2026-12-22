@@ -947,10 +947,59 @@ commit `907e3df`; the run without the surrogate tool used `8bf1e16`, whose agent
 that everything works, not settings: nothing frozen changes after it except bug fixes.
 - It runs the real `run_free` with the output folder (`results/phase5_rehearsal/`) and the seeds replaced; the
   script goes through `--benchmark`. Nothing may be written to `results/phase5/`.
-- Each run is its own process, so the surrogate's memory (4.3 GB at the peak of an easy script run) is freed before the next one starts; earlier
+- Each run is its own process, so the surrogate's memory is freed before the next one starts (peak 6.82 GB, on the medium script run of the rehearsal); earlier
   parallel rehearsals ran out of memory. Each run's peak memory is logged.
 - At the end: every run's verdict and stamp, the table, the lock, and the real `list` (must show 0 done) and
   `run-free --dry-run` (must show 44).
+
+### 7.12 Before the freeze: rehearsal result, changes and known limits (Jose, 2026-12-21)
+**Rehearsal (7.11), run by Jose on 2026-12-21:** 12 runs in 85 min, all stamped, lock released, `results/phase5/`
+untouched, real `list` 0 done and 44 free commands. Peak memory 6.82 GB (medium script).
+- Hand recipe on both impossible sheets: NOT FOUND after 166 designs and 830 simulations, while random gets
+  CANNOT MEET. It is the rule as written, not a bug, and stays unchanged: from about design 3 nearly every change
+  is Itail x 0.9 (power) or Itail x 1.15 (GBW or slew), and 0.9 x 1.15 = 1.035, so Itail wanders without an exact
+  repeat and the recipe never runs out of changes. Most of those designs are within 0.05 of one already counted:
+  only 14 (impossible_gbw) and 9 (impossible_conflict) different designs against the 20 required, so there is no
+  final test and the verdict is NOT FOUND. Reported as it is.
+
+**Changes before the freeze** (no change to methods, caps, seeds, prompt, recipe or evaluator). Two prompt references,
+both checked on non-empty output (Claude Code's comparison script, 2026-12-21):
+- the agent: system prompts and first messages for the 4 sheets with and without `--continue`, plus the tool list,
+  identical to `907e3df`, SHA-256 `ce9fac9f933f107e24fac132bb1173a17fee62e57c0dc31c965ea43ae2ba35d8` (38,131 bytes);
+- the agent without the surrogate tool (medium, `--continue`): system prompt, first message and tool list identical
+  to `8bf1e16`, where that method was committed, SHA-256
+  `6978e5e4df3aa21f5e6253cbbc2c8a5ecc13c2c6b3419f0e817f2e730c387504` (6,608 bytes). Its hash differs from the
+  agent's because it is a different text (no `surrogate_suggest`, a different budget line), not because it changed.
+- Stop reason of the scripted stand-in: "the script stopped" (it said "the agent stopped"). The paid agent is unchanged.
+- Code fingerprint in the stamp: SHA-256 over every tracked file in agent/, bench/, sim/, spec/ and surrogate/ as
+  it is in the working tree, data files included (spec YAML, gm/ID table); untracked files there that git doesn't
+  ignore are listed and marked; files git ignores (the surrogate's data, the test set) are not read, and the
+  surrogate file has its own SHA-256. `bench/frozen.json` (freeze, fixes, "reporting only" entries) is outside it,
+  and so is `analysis/`, where analysis code written after the freeze goes. A later "fix" marks earlier runs
+  "before the fix"; a "reporting only" entry (a table fix) does not.
+- The stamp also holds a SHA-256 over the 25 SKY130 files ngspice reads (the 5 mini corner files and every file they
+  include, followed down; a missing include is an error) and the versions of ngspice, Python, numpy and
+  scikit-learn. It is taken at the start of a run, before any simulation.
+- Table: verdict counts per method, the stop reason next to every verdict, and a note that the program's final
+  test uses the surrogate for every method.
+- Offline knowledge shared by every method, shown in the table: the 5 screening conditions were chosen on 3,780
+  stored simulations (60 worst-case designs x 45 and 24 near-pass designs x 45; 4.5), inside the 14,860. The 2
+  pre-check conditions were chosen on 4,005: the 89 stored designs valid at all 45 conditions, the same 60
+  worst-case designs (2,700, inside the 14,860) and 29 of the 30 margin-check designs (1,305 of the 1,350; one had
+  bad_op). Rule: the lowest largest power underestimate (0.69%, tied with ff -40C 1.89V + fs 125C 1.89V), then the
+  lowest mean (0.046% against 0.050%). Together 5,085 different simulations, all inside the 14,860 + 1,350.
+- Fixes, each with a test: the free runner reads the lock once per pass (it read it twice and could crash if it
+  was released in between); a lock file is written in full before it appears, and an unreadable one is treated as
+  held while it is under 30 s old, so a lock being created is never removed; random search and the hand recipe keep
+  a PASS found before a crash or Ctrl-C, as the agent does (7.3). A PASS first found in the closing report was
+  tested through finish, summary.json and the table: no crash, nothing changed.
+
+**Known and unchanged:**
+- The pre-check tests power only: a design can pass it and then fail another spec in the full check.
+- The hand recipe's step-down after a PASS stops (the run ends with an error stop, keeping its PASS) if a step
+  makes a transistor too narrow to build.
+- In the agent, thinking text counts as a reason: a reply whose only text is thinking is not counted as a reply
+  without a reason.
 
 ## Order
 1. v2 netlist, lookup tables, v1 regression. **Stop.**

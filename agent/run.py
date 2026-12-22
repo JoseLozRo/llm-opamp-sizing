@@ -180,7 +180,7 @@ def _loop(llm, session, meter, clock, log, deadline, count):
             if r.stop_reason != "max_tokens":
                 nudges += 1
                 if nudges > MAX_NUDGES:
-                    return "the agent stopped", replies, no_reason
+                    return f"{getattr(llm, 'who', 'the agent')} stopped", replies, no_reason
             messages.append({"role": "user", "content": "Your reply was cut off. Be brief and call a tool."
                              if r.stop_reason == "max_tokens" else
                              nudge(session)})
@@ -272,6 +272,9 @@ def _main(a, out_dir):
         session = Session(a.sheet, Suggester(a.sheet, seed=a.seed), lambda: deadline - time.time(),
                           uses_surrogate=not a.no_surrogate)
         session.keep_going = a.keep_going
+        if a.benchmark:                                          # the code the run starts with, before any simulation
+            text = system_prompt(session) + json.dumps(schemas(session.uses_surrogate))
+            run_stamp = phase5.stamp(prompt_sha=hashlib.sha256(text.encode()).hexdigest())
         why, replies, no_reason = run(llm, session, meter, log=log, deadline=deadline)
         out = finish(session, why, log)
         wall = time.time() - start
@@ -279,8 +282,7 @@ def _main(a, out_dir):
                    sheet=a.sheet, seed=a.seed, paid=a.paid, model=a.model if a.paid else "scripted", replies=replies,
                    replies_without_reason=no_reason, usd=meter.spent if a.paid else 0.0, calls=meter.calls, wall_s=wall)
         if a.benchmark:
-            text = system_prompt(session) + json.dumps(schemas(session.uses_surrogate))
-            out["stamp"] = phase5.stamp(prompt_sha=hashlib.sha256(text.encode()).hexdigest())
+            out["stamp"] = run_stamp
         if not a.paid:
             out["note"] = "scripted stand-in: token counts are estimates from text length, nothing was paid"
             out["estimated_usd_of_these_tokens"] = meter.spent

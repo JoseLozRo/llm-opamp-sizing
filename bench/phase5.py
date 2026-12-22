@@ -10,6 +10,7 @@ Paid runs are only printed, for Jose to start in his own terminal; nothing here 
 the lock results/phase5/.running while it runs, so two runs never overlap, whichever terminal starts them.
 """
 import argparse
+import collections
 import csv
 import hashlib
 import json
@@ -28,11 +29,15 @@ SEEDS = (51, 52, 53, 54, 55)
 HAND_SEED = 51                    # the recipe has no randomness: the seed only reaches the final test's surrogate
 MODEL_FILE = os.path.join(ROOT, "surrogate/data_v2/model_v2.joblib")
 OFFLINE = "14,860 + 1,350 sims"   # one-time cost of the surrogate's training data (PLAN_PHASE4.md, benchmark reporting)
+SHARED = ("Offline knowledge shared by every method: the 5 screening conditions were chosen on 3,780 stored "
+          "simulations (60 worst-case designs x 45 and 24 near-pass designs x 45), inside the 14,860; the 2 pre-check "
+          "conditions on 4,005 (the same 60 x 45, plus 29 margin-check designs x 45 = 1,305 of the 1,350). Together "
+          "5,085 different simulations, all inside the 14,860 + 1,350 already counted.")
 LOCK_BUSY = 75                    # exit status of a method that found another run holding the lock
 
-# The code commits the benchmark ran on: the freeze, then one entry per bug fix during the benchmark (7.5).
-# A run on an earlier entry is marked "before the fix: <note of the next entry>". Empty until the freeze.
-FROZEN_COMMITS = []               # [(commit, note)]
+FROZEN_FILE = os.path.join(ROOT, "bench/frozen.json")   # outside the fingerprint, so filling it changes nothing
+CODE_DIRS = ("agent", "bench", "sim", "spec", "surrogate")  # analysis/ (after the freeze) is outside on purpose
+STARTING_S = 30                   # a lock file younger than this that can't be read yet belongs to a run starting
 
 METHODS = {   # folder, label, paid, uses the surrogate
     "agent": ("agent", "agent", True, True),
@@ -60,8 +65,10 @@ def _alive(pid):
         return True
 
 
-def holder(path=None):
-    """The lock's content if a live process holds it, else None (a dead holder's lock is removed)."""
+def holder(path=None, clock=time.time):
+    """The lock's content if a live process holds it, else None (a dead holder's lock is removed).
+    A lock file that can't be read is treated as held while it is younger than STARTING_S, so a lock caught
+    while being written is never removed; an older unreadable one is left over from a crash and is removed."""
     path = path or os.path.join(OUT, ".running")
     try:
         with open(path) as f:
@@ -69,8 +76,13 @@ def holder(path=None):
     except FileNotFoundError:
         return None
     except (ValueError, OSError):
+        try:
+            if clock() - os.stat(path).st_mtime < STARTING_S:
+                return {"pid": None, "what": "a run that is starting"}
+        except FileNotFoundError:
+            return None
         info = {"pid": -1}
-    if info.get("pid", -1) > 0 and _alive(info["pid"]):
+    if isinstance(info, dict) and (info.get("pid") or -1) > 0 and _alive(info["pid"]):
         return info
     try:
         os.remove(path)
@@ -87,18 +99,23 @@ class lock:
 
     def __enter__(self):
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
-        for _ in range(2):
-            try:
-                fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            except FileExistsError:
-                h = holder(self.path)
-                if h:
-                    raise Busy(f"another run is going on: {h.get('what')} (pid {h['pid']}); start this one when it ends")
-                continue
-            with os.fdopen(fd, "w") as f:
-                json.dump({"pid": os.getpid(), "what": self.what, "since": time.strftime("%Y-%m-%d %H:%M:%S")}, f)
-            return self
-        raise Busy("could not take the lock")
+        # written in full to a private file, then linked into place in one step: the lock file never exists empty
+        tmp = f"{self.path}.{os.getpid()}"
+        with open(tmp, "w") as f:
+            json.dump({"pid": os.getpid(), "what": self.what, "since": time.strftime("%Y-%m-%d %H:%M:%S")}, f)
+        try:
+            for _ in range(2):
+                try:
+                    os.link(tmp, self.path)
+                    return self
+                except FileExistsError:
+                    h = holder(self.path)
+                    if h:
+                        raise Busy(f"another run is going on: {h.get('what')} (pid {h.get('pid')}); "
+                                   "start this one when it ends")
+            raise Busy("could not take the lock")
+        finally:
+            os.remove(tmp)
 
     def __exit__(self, *exc):
         try:
@@ -127,11 +144,70 @@ def sha256(path):
     return h.hexdigest()
 
 
+def fingerprint():
+    """(SHA-256 over every tracked file in CODE_DIRS as it is in the working tree, data files included,
+    untracked files there that git does not ignore). Files git ignores (the surrogate's data, the test set) are
+    not read; the surrogate file is stamped on its own. bench/frozen.json is left out."""
+    tracked = (_git("ls-files", "-z", "--", *CODE_DIRS) or "").split("\0")
+    h = hashlib.sha256()
+    for path in sorted(p for p in tracked if p and os.path.join(ROOT, p) != FROZEN_FILE):
+        full = os.path.join(ROOT, path)
+        h.update(path.encode() + b"\0" + (sha256(full) if os.path.exists(full) else "missing").encode() + b"\n")
+    untracked = [p for p in (_git("ls-files", "--others", "--exclude-standard", "--", *CODE_DIRS) or "").splitlines()
+                 if p and os.path.join(ROOT, p) != FROZEN_FILE]
+    return h.hexdigest(), untracked
+
+
+def model_files():
+    """The SKY130 files ngspice reads: mini_<corner>.spice and everything they include, followed down."""
+    from sim import ngspice_sim as ns
+    ns.ensure_models()
+    todo, seen = [(ns.model_file(c), "the simulator") for c in ns.CORNERS], set()
+    while todo:
+        path, by = todo.pop()
+        path = os.path.normpath(path)
+        if path in seen:
+            continue
+        if not os.path.exists(path):
+            raise FileNotFoundError(f"SKY130 model file {path}, included by {by}, is missing")
+        seen.add(path)
+        with open(path, errors="replace") as f:
+            for line in f:
+                w = line.split()
+                if len(w) >= 2 and w[0].lower() in (".include", ".lib"):
+                    todo.append((os.path.join(os.path.dirname(path), w[1].strip('"\'')), path))
+    return sorted(seen)
+
+
+def models_sha():
+    h = hashlib.sha256()
+    files = model_files()
+    for path in files:
+        h.update(os.path.basename(path).encode() + b"\0" + sha256(path).encode() + b"\n")
+    return h.hexdigest(), len(files)
+
+
+def versions():
+    import platform
+    import numpy
+    import sklearn
+    try:
+        ng = subprocess.run(["ngspice", "-v"], capture_output=True, text=True).stdout
+        ng = next((w for line in ng.splitlines() for w in line.split() if w.startswith("ngspice-")), None)
+    except OSError:
+        ng = None
+    return {"ngspice": ng, "python": platform.python_version(), "numpy": numpy.__version__, "scikit-learn": sklearn.__version__}
+
+
 def stamp(prompt_sha=None):
     """What a run ran on: written into every benchmark summary.json."""
-    dirty = _git("status", "--porcelain", "--untracked-files=no")
-    out = {"commit": _git("rev-parse", "HEAD"), "clean_tree": dirty == "" if dirty is not None else None,
-           "surrogate_sha256": sha256(MODEL_FILE),
+    dirty = _git("status", "--porcelain", "--untracked-files=no", "--", *CODE_DIRS)
+    code, untracked = fingerprint()
+    models, n_models = models_sha()
+    out = {"commit": _git("rev-parse", "HEAD"), "code_sha256": code, "untracked_code": untracked,
+           "clean_tree": dirty == "" if dirty is not None else None,
+           "surrogate_sha256": sha256(MODEL_FILE), "sky130_models_sha256": models, "sky130_model_files": n_models,
+           "versions": versions(),
            "caps": {"budget": cfg.BUDGETS, "default_budget": cfg.DEFAULT_BUDGET, "full_checks": cfg.FULL_CHECKS_CONTINUE,
                     "max_time_s": cfg.MAX_TIME_S, "usd": cfg.MAX_COST_CONTINUE_USD}}
     if prompt_sha:
@@ -241,9 +317,11 @@ def run_free(dry_run=False, base=None, start=subprocess.run, wait=time.sleep, ou
                 out(cmd)
                 done.append(cmd)
                 break
-            while holder() is not None:
-                out(f"waiting: {holder().get('what')} holds the lock")
+            h = holder()                                     # read once per pass: it may be released in between
+            while h is not None:
+                out(f"waiting: {h.get('what')} holds the lock")
                 wait(poll_s)
+                h = holder()
             out(f"{time.strftime('%H:%M:%S')}  {cmd}")
             r = start(cmd.split(), cwd=ROOT)
             if r.returncode == LOCK_BUSY:
@@ -256,6 +334,26 @@ def run_free(dry_run=False, base=None, start=subprocess.run, wait=time.sleep, ou
 # ----------------------------------------------------------------------------- the table
 def _fmt(x, nd=1):
     return "" if x is None else f"{x:.{nd}f}"
+
+
+def frozen():
+    """bench/frozen.json: [{"code_sha256", "commit", "kind": "freeze" | "fix" | "reporting only", "note"}], in order."""
+    try:
+        with open(FROZEN_FILE) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return []
+
+
+def code_mark(code_sha, entries=None):
+    """The table's note on the code a run ran on. A later "fix" marks a run "before the fix"; a later
+    "reporting only" entry (a table fix) does not."""
+    entries = frozen() if entries is None else entries
+    shas = [e["code_sha256"] for e in entries]
+    if code_sha not in shas:
+        return "not a frozen code version"
+    later = [e for e in entries[shas.index(code_sha) + 1:] if e["kind"] == "fix"]
+    return "before the fix: " + later[0]["note"] if later else ""
 
 
 def marks(sheet):
@@ -275,14 +373,11 @@ def row(method, sheet, seed, r):
     col = s.get("report_columns") if isinstance(s.get("report_columns"), dict) else {}
     top = (col.get("designs") or [{}])[0]
     tight = ", ".join(f"{k} {w['margin_pct']}%" for k, w in list((top.get("margins") or {}).items())[:2])
-    note = []
-    commits = [c for c, _ in FROZEN_COMMITS]
-    if st.get("commit") in commits[:-1]:
-        note.append("before the fix: " + FROZEN_COMMITS[commits.index(st["commit"]) + 1][1])
-    elif st.get("commit") not in commits:
-        note.append("not a frozen commit")
+    note = [x for x in [code_mark(st.get("code_sha256"))] if x]
     if st and not st.get("clean_tree"):
-        note.append("uncommitted changes")
+        note.append("uncommitted code changes")
+    if st.get("untracked_code"):
+        note.append("untracked code files: " + ", ".join(st["untracked_code"]))
     if not s:
         note.append("no summary (stopped before the end)")
     passes = s.get("verdict") == "PASS"
@@ -318,7 +413,7 @@ def summarise(rows, sheet, method):
     mine = [r for r in rows if r["sheet"] == sheet and r["method"] == method]
     p = sorted(r["power_uW"] for r in mine if r["verdict"] == "PASS" and r["power_uW"] is not None)
     n = 1 if method == METHODS["hand"][1] else len(SEEDS)
-    return {"runs": len(mine), "of": n, "passes": len(p), "median": statistics.median(p) if len(p) >= 3 else None,
+    return {"runs": len(mine), "of": n, "passes": len(p), "verdicts": dict(collections.Counter(r["verdict"] for r in mine)), "median": statistics.median(p) if len(p) >= 3 else None,
             "range": (p[0], p[-1]) if p else None}
 
 
@@ -349,25 +444,33 @@ def table(base=None, dest=None):
         w.writerows(rows)
     L = ["# Phase 5 benchmark results", "",
          "Generated by `python3 -m bench.phase5 table`. Every run is shown. Power is the lowest worst-case power of a "
-         "PASS design, in uW. 5 seeds support no strong claim: only \"lower in n of 5 seeds in this benchmark\".", ""]
+         "PASS design, in uW. 5 seeds support no strong claim: only \"lower in n of 5 seeds in this benchmark\".", "",
+         "- The program's final test for CANNOT MEET uses the surrogate for every method, including those that don't "
+         "use it while they search.",
+         "- " + SHARED, ""]
     for sheet in SHEETS:
         mine = [r for r in rows if r["sheet"] == sheet]
         L += [f"## {sheet}", ""]
         if not mine:
             L += ["No runs yet.", ""]
             continue
-        show = ["method", "seed", "verdict", "stopped_by", "sims_used", "sims_to_first_pass",
+        show = ["method", "seed", "verdict", "sims_used", "sims_to_first_pass",
                 *(f"best_{j}" for j in range(1, len(marks(sheet)) + 1)), "power_uW", "tightest_margins",
                 "gain_freq_MHz", "settling_ns", "full_checks", "minutes", "usd", "offline", "note"]
-        head = [f"best after {marks(sheet)[int(k[5:]) - 1]}" if k.startswith("best_") else k for k in show]
+        head = [f"best after {marks(sheet)[int(k[5:]) - 1]}" if k.startswith("best_") else
+                ("verdict (stop reason)" if k == "verdict" else k) for k in show]
         L += ["| " + " | ".join(head) + " |", "|" + "---|" * len(show)]
         for r in mine:
-            L.append("| " + " | ".join("" if r[k] is None else str(r[k]) for k in show) + " |")
-        L += ["", "| method | runs | PASS | median power | range |", "|---|---|---|---|---|"]
+            cell = lambda k: f"{r['verdict']} ({r['stopped_by']})" if k == "verdict" else ("" if r[k] is None else str(r[k]))
+            L.append("| " + " | ".join(cell(k) for k in show) + " |")
+        L += ["", "| method | runs | PASS | CANNOT MEET | NOT FOUND | ERROR | median power | range |",
+              "|---|---|---|---|---|---|---|---|"]
         for m in METHODS.values():
             if any(r["method"] == m[1] for r in mine):
                 s = summarise(rows, sheet, m[1])
-                L.append(f"| {m[1]} | {s['runs']} of {s['of']} | {s['passes']} of {s['of']} | "
+                v = s["verdicts"]
+                L.append(f"| {m[1]} | {s['runs']} of {s['of']} | {s['passes']} of {s['of']} | {v.get('CANNOT MEET', 0)} | "
+                         f"{v.get('NOT FOUND', 0)} | {v.get('ERROR', 0)} | "
                          f"{_fmt(s['median']) or 'none (fewer than 3 PASS)'} | "
                          f"{'' if not s['range'] else _fmt(s['range'][0]) + ' - ' + _fmt(s['range'][1])} |")
         L.append("")

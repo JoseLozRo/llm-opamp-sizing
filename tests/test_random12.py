@@ -149,5 +149,70 @@ class TestMain(unittest.TestCase):
         self.assertEqual(got["report_columns"]["designs"][0]["settling_ns"]["worst"], 30.0)
 
 
+
+class TestPreFreeze(unittest.TestCase):
+    """Added before the freeze (PLAN_PHASE4.md 7.12)."""
+
+    def crash_after(self, n, exc):
+        """A simulator that passes every design and raises exc on call number n."""
+        sim, calls = FakeSim(by_itail), []
+        def run(sizes, conds, analyses=None):
+            calls.append(1)
+            if len(calls) == n:
+                raise exc
+            return sim(sizes, conds, analyses)
+        s = Session("medium", FakeSuggester(), lambda: 3600.0, simulate=run, uses_surrogate=False, keep_going=True)
+        return s
+
+    def test_a_pass_found_before_a_crash_or_ctrl_c_is_kept(self):
+        for exc, why in ((RuntimeError("x"), "error: RuntimeError"), (KeyboardInterrupt(), "stopped by the user")):
+            s = self.crash_after(4, exc)                   # design 1: screen and full check pass, then a crash
+            log = []
+            got, _ = rs.search(s, np.random.default_rng(51), log=log.append)
+            self.assertEqual(got, why)
+            self.assertEqual(rs.finish(s, got)["verdict"], "PASS")
+            self.assertEqual(log[-1], {"event": "crash", "detail": why})
+
+    def test_without_a_pass_a_crash_still_raises(self):
+        s = self.crash_after(1, RuntimeError("x"))
+        with self.assertRaises(RuntimeError):
+            rs.search(s, np.random.default_rng(51))
+
+    def test_the_stamp_is_taken_before_the_first_simulation(self):
+        s, _ = plain(by_itail)
+        seen = []
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(rs, "OUT", os.path.join(d, "random12")), \
+                mock.patch.object(rs, "Session", lambda *a, **k: s), mock.patch("builtins.print"), \
+                mock.patch.object(rs.phase5, "stamp", lambda: seen.append(s.sims) or {"code_sha256": "x"}), \
+                mock.patch.object(rs, "report_columns", lambda s, b: report_columns(s, b, settle=lambda k, c: [30.0] * 45)):
+            rs.main(["--sheet", "medium", "--seed", "51"])
+        self.assertEqual(seen, [0])
+
+    def test_a_pass_first_seen_in_the_closing_report(self):
+        """The screen passes, the full check is never run; the closing report runs the other 40 and finds a PASS."""
+        from bench import phase5 as p5
+        s, _ = plain(by_itail)
+        s.full_check_limit = lambda: 0
+        out = s.simulate({**rs.draw(np.random.default_rng(51))[0], "conditions": list(s.every)})
+        self.assertEqual((out["passes_screen"], s.passes), (True, []))
+        got = rs.finish(s, "no full checks left")
+        self.assertEqual(got["verdict"], "PASS")
+        self.assertEqual(got["first_pass"]["sims"], 45)
+        self.assertNotIn("usd", got["first_pass"])                       # found after the search loop
+        with tempfile.TemporaryDirectory() as d:
+            folder = os.path.join(d, "random12", "medium_seed51_x")
+            os.makedirs(folder)
+            rs.write_summary(folder, {**got, "usd": 0.0, "wall_s": 60.0, "stamp": {"code_sha256": "x", "clean_tree": True},
+                                      "report_columns": report_columns(s, got["best_design"], settle=lambda k, c: [30.0] * 45)})
+            with open(os.path.join(folder, "log.jsonl"), "w") as f:
+                f.write(json.dumps({"event": "tool", "sims": 5}) + "\n")
+            with mock.patch.object(p5, "OUT", d), mock.patch.object(p5, "frozen", lambda: []):
+                rows = p5.table(dest=d)
+        (row,) = rows
+        self.assertEqual((row["verdict"], row["sims_used"], row["sims_to_first_pass"]), ("PASS", 5, 45))
+        self.assertEqual(row["best_1"], f"{got['first_pass']['power_uW']:.1f} (final)")
+        self.assertEqual(row["power_uW"], got["specs"]["power_uW"]["worst"])
+
+
 if __name__ == "__main__":
     unittest.main()
