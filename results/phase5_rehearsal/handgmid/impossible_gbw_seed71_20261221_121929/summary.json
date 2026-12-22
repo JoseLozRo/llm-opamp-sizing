@@ -1,0 +1,167 @@
+{
+ "verdict": "NOT FOUND",
+ "stopped_by": "simulation cap",
+ "best_design": 25,
+ "cannot_meet_evidence": {
+  "different_designs": "14 of 20",
+  "enough": false
+ },
+ "final_test": null,
+ "sims": 870,
+ "sims_at_pass": null,
+ "rounds": 0,
+ "full_checks": 0,
+ "designs": 166,
+ "goal": "lowest worst-case power after the first PASS",
+ "passes": [],
+ "first_pass": null,
+ "best_power_after_sims": {
+  "200": null,
+  "400": null,
+  "600": null,
+  "830": null
+ },
+ "full_check_use": {
+  "used": 0,
+  "failed": 0,
+  "refused": {
+   "cannot_beat_the_best_pass": 0,
+   "pre_check_power_too_high": 0,
+   "no_full_checks_left": 0
+  },
+  "pre_check_sims": 0
+ },
+ "knobs": {
+  "gmid_in": 22.0,
+  "L_in": 0.5,
+  "gmid_mir": 8.0,
+  "L_mir": 0.5,
+  "gmid_tail": 14.0,
+  "L_tail": 1.0,
+  "gmid_6": 8.0,
+  "L_6": 0.5,
+  "Itail": 5.0,
+  "ratio": 6.429,
+  "Cc": 0.44,
+  "Rz": 3.889
+ },
+ "conditions": 45,
+ "specs": {
+  "gbw_MHz": {
+   "limit": ">200",
+   "worst": 11.92,
+   "margin_pct": -94.0,
+   "at": 24
+  },
+  "pm_deg": {
+   "limit": ">60",
+   "worst": 53.16,
+   "margin_pct": -11.4,
+   "at": 41
+  },
+  "power_uW": {
+   "limit": "<50",
+   "worst": 104.1,
+   "margin_pct": -108.1,
+   "at": 29
+  }
+ },
+ "blocking": {
+  "spec": "power_uW",
+  "condition": "fs -40C 1.89V",
+  "failing_specs": [
+   "gbw_MHz",
+   "pm_deg",
+   "power_uW"
+  ]
+ },
+ "meaning": "not with this topology, these ranges and this budget; not a proof",
+ "method": "textbook gm/ID recipe, written by Claude Code from textbook rules, approved by Jose before any simulation",
+ "sheet": "impossible_gbw",
+ "seed": 71,
+ "paid": false,
+ "model": null,
+ "replies": 0,
+ "replies_without_reason": 0,
+ "usd": 0.0,
+ "calls": [],
+ "wall_s": 434.7685842514038,
+ "stamp": {
+  "commit": "1f64551806547648c11b7066fed9e811bfc83b58",
+  "clean_tree": true,
+  "surrogate_sha256": "fc3aca23cf3583c7612e7b855e2d04f20e7645bf34f1a77bdeb5a7e4064c9cd3",
+  "caps": {
+   "budget": {
+    "easy": {
+     "sims": 60,
+     "rounds": 10,
+     "full_checks": 8
+    }
+   },
+   "default_budget": {
+    "sims": 900,
+    "rounds": 10,
+    "full_checks": 8
+   },
+   "full_checks": 10,
+   "max_time_s": 3600,
+   "usd": 2.0
+  }
+ },
+ "report_columns": {
+  "pass_designs": 0,
+  "report_sims": 45,
+  "designs": [
+   {
+    "design_id": 25,
+    "reported": true,
+    "verdict": "FAIL",
+    "knobs": {
+     "gmid_in": 22.0,
+     "L_in": 0.5,
+     "gmid_mir": 8.0,
+     "L_mir": 0.5,
+     "gmid_tail": 14.0,
+     "L_tail": 1.0,
+     "gmid_6": 8.0,
+     "L_6": 0.5,
+     "Itail": 5.0,
+     "ratio": 6.429,
+     "Cc": 0.44,
+     "Rz": 3.889
+    },
+    "margins": {
+     "power_uW": {
+      "limit": "<50",
+      "worst": 104.1,
+      "margin_pct": -108.1,
+      "at": 29
+     },
+     "gbw_MHz": {
+      "limit": ">200",
+      "worst": 11.92,
+      "margin_pct": -94.0,
+      "at": 24
+     },
+     "pm_deg": {
+      "limit": ">60",
+      "worst": 53.16,
+      "margin_pct": -11.4,
+      "at": 41
+     }
+    },
+    "gain_freq_MHz": {
+     "worst": 13.94,
+     "at": 24,
+     "measured": "45 of 45"
+    },
+    "settling_ns": {
+     "worst": 72.22,
+     "at": 44,
+     "measured": "45 of 45"
+    }
+   }
+  ],
+  "wall_s": 12.6
+ }
+}

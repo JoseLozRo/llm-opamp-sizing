@@ -1001,6 +1001,41 @@ both checked on non-empty output (Claude Code's comparison script, 2026-12-21):
 - In the agent, thinking text counts as a reason: a reply whose only text is thinking is not counted as a reply
   without a reason.
 
+**Freeze record (2026-12-22).** The frozen code is commit `1efd190`; an outside review of it found no problems. The
+freeze commit after it changes no code: it adds this record, the entry in `bench/frozen.json` and the rehearsal files,
+and gets the local tag `phase5-freeze`. After the benchmark, the analysis checks that every run's stamp matches these
+values:
+
+| Stamp field | Frozen value |
+|---|---|
+| `code_sha256` | `a7c18cd8f1569f541e8bb7eb41c4ebe874433a08a9d3447ca229597c716e8a11` |
+| `untracked_code`, `clean_tree` | none, true |
+| `surrogate_sha256` | `fc3aca23cf3583c7612e7b855e2d04f20e7645bf34f1a77bdeb5a7e4064c9cd3` |
+| `sky130_models_sha256` | `15aa6b4e92e2650bf796857a759849b13995788edf42f24876db26969d049d76` (25 files) |
+| `versions` | ngspice-45.2, Python 3.14.4, numpy 2.5.5, scikit-learn 1.10.0 |
+| `prompt_sha256`, agent and script | `89d7fb25ac16fb16825ce38dac91b7ed75a1f17da80ebf2b2047a560caea211e` |
+| `prompt_sha256`, agent without the surrogate tool | `c812af13e67fab9e12ae81173aa519bace39210bea4f957385328ce5f63345ef` |
+
+- What each prompt hash covers: `ce9fac9f...` is the agent's full text in one file (system prompt and first message for
+  the 4 sheets with and without `--continue`, plus the tool list, 38,131 bytes) and `6978e5e4...` the same for the agent
+  without the surrogate tool (medium with `--continue` only, 6,608 bytes); `89d7fb25...` and `c812af13...` are what a
+  run's stamp holds, the system prompt and tool list of one `--continue` run of each, without the first message, so
+  they are the same on every sheet. Compared again on 2026-12-22: the full texts are still byte-identical to `907e3df`
+  and `8bf1e16`, and both commits' texts give the same two stamp hashes. The first message is covered by
+  `code_sha256`. Random search and the hand recipe have no prompt and no `prompt_sha256`.
+- The stamp's `commit` can differ from `1efd190` (the freeze commit and later ones come after it); `code_sha256` is
+  what must match.
+- ngspice start-up files: there is no `.spiceinit` in the home folder or in the project, so there is no hash to record.
+  Each simulation runs in its own temporary folder, where the simulator (inside the code fingerprint) writes a
+  `.spiceinit` with one line, `set num_threads=1`. Tested with a fake home folder: ngspice reads the one in the
+  running folder and then not the home one. It also reads the system file `/usr/share/ngspice/scripts/spinit`,
+  SHA-256 `963181b37ae3ab514fb74672133e63621cfd762171735e459dd4fde7035e6367`. The stamp doesn't hold these files:
+  check them again by hand after the benchmark.
+- Frozen with the code: sheets and seeds 51-55, the caps, the prompt, the hand recipe (7.6) and the protocol (7.5).
+- Checks on 2026-12-22: 277 tests pass (1 expected failure); `list` shows 0 runs done; `run-free --dry-run` shows 44
+  commands; one free easy run (random search, seed 72, outside the project folder) ended PASS after 54 simulations
+  and its stamp holds the values above.
+
 ## Order
 1. v2 netlist, lookup tables, v1 regression. **Stop.**
 2. Go/no-go probe. **Stop.**

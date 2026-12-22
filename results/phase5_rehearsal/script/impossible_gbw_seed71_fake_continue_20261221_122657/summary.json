@@ -1,0 +1,538 @@
+{
+ "verdict": "CANNOT MEET",
+ "stopped_by": "the agent stopped",
+ "best_design": 80,
+ "cannot_meet_evidence": {
+  "different_designs": "80 of 20",
+  "counted_rounds": "10 of 5",
+  "enough": true
+ },
+ "final_test": {
+  "optimistic_score": -0.8046983342192816,
+  "result": "all failed",
+  "sims": 25,
+  "designs": [
+   {
+    "knobs": {
+     "gmid_in": 22.86,
+     "L_in": 1.811,
+     "gmid_mir": 6.269,
+     "L_mir": 0.6077,
+     "gmid_tail": 10.64,
+     "L_tail": 0.7696,
+     "gmid_6": 14.51,
+     "L_6": 0.3586,
+     "Itail": 12.99,
+     "ratio": 1.656,
+     "Cc": 0.3,
+     "Rz": 15.0
+    },
+    "optimistic_score": -0.8047,
+    "outcome": "fails",
+    "failing_specs": {
+     "gbw_MHz": {
+      "limit": ">200",
+      "worst": 33.29,
+      "margin_pct": -83.4,
+      "at": 42
+     },
+     "pm_deg": {
+      "limit": ">60",
+      "worst": 12.54,
+      "margin_pct": -79.1,
+      "at": 27
+     },
+     "power_uW": {
+      "limit": "<50",
+      "worst": 90.1,
+      "margin_pct": -80.2,
+      "at": 29
+     }
+    }
+   },
+   {
+    "knobs": {
+     "gmid_in": 22.27,
+     "L_in": 1.767,
+     "gmid_mir": 6.379,
+     "L_mir": 0.6622,
+     "gmid_tail": 10.66,
+     "L_tail": 0.6696,
+     "gmid_6": 14.75,
+     "L_6": 0.3512,
+     "Itail": 12.87,
+     "ratio": 1.687,
+     "Cc": 0.3,
+     "Rz": 15.0
+    },
+    "optimistic_score": -0.8055,
+    "outcome": "fails",
+    "failing_specs": {
+     "gbw_MHz": {
+      "limit": ">200",
+      "worst": 33.0,
+      "margin_pct": -83.5,
+      "at": 33
+     },
+     "pm_deg": {
+      "limit": ">60",
+      "worst": 25.17,
+      "margin_pct": -58.0,
+      "at": 36
+     },
+     "power_uW": {
+      "limit": "<50",
+      "worst": 90.65,
+      "margin_pct": -81.3,
+      "at": 29
+     }
+    }
+   },
+   {
+    "knobs": {
+     "gmid_in": 23.46,
+     "L_in": 1.007,
+     "gmid_mir": 6.23,
+     "L_mir": 0.8499,
+     "gmid_tail": 10.77,
+     "L_tail": 0.8643,
+     "gmid_6": 15.9,
+     "L_6": 0.2817,
+     "Itail": 13.89,
+     "ratio": 1.5,
+     "Cc": 0.3,
+     "Rz": 15.0
+    },
+    "optimistic_score": -0.8074,
+    "outcome": "fails",
+    "failing_specs": {
+     "gbw_MHz": {
+      "limit": ">200",
+      "worst": 31.58,
+      "margin_pct": -84.2,
+      "at": 33
+     },
+     "pm_deg": {
+      "limit": ">60",
+      "worst": 18.78,
+      "margin_pct": -68.7,
+      "at": 29
+     },
+     "power_uW": {
+      "limit": "<50",
+      "worst": 91.22,
+      "margin_pct": -82.4,
+      "at": 29
+     }
+    }
+   },
+   {
+    "knobs": {
+     "gmid_in": 23.45,
+     "L_in": 1.085,
+     "gmid_mir": 6.834,
+     "L_mir": 0.6776,
+     "gmid_tail": 10.44,
+     "L_tail": 0.8119,
+     "gmid_6": 14.81,
+     "L_6": 0.2933,
+     "Itail": 12.83,
+     "ratio": 1.754,
+     "Cc": 0.3,
+     "Rz": 14.57
+    },
+    "optimistic_score": -0.8082,
+    "outcome": "fails",
+    "failing_specs": {
+     "gbw_MHz": {
+      "limit": ">200",
+      "worst": 33.72,
+      "margin_pct": -83.1,
+      "at": 33
+     },
+     "pm_deg": {
+      "limit": ">60",
+      "worst": 27.03,
+      "margin_pct": -55.0,
+      "at": 36
+     },
+     "power_uW": {
+      "limit": "<50",
+      "worst": 91.34,
+      "margin_pct": -82.7,
+      "at": 29
+     }
+    }
+   },
+   {
+    "knobs": {
+     "gmid_in": 22.61,
+     "L_in": 1.684,
+     "gmid_mir": 6.128,
+     "L_mir": 0.6892,
+     "gmid_tail": 10.15,
+     "L_tail": 0.6417,
+     "gmid_6": 15.18,
+     "L_6": 0.3609,
+     "Itail": 13.54,
+     "ratio": 1.5,
+     "Cc": 0.3,
+     "Rz": 15.0
+    },
+    "optimistic_score": -0.8088,
+    "outcome": "fails",
+    "failing_specs": {
+     "gbw_MHz": {
+      "limit": ">200",
+      "worst": 32.46,
+      "margin_pct": -83.8,
+      "at": 33
+     },
+     "pm_deg": {
+      "limit": ">60",
+      "worst": 20.99,
+      "margin_pct": -65.0,
+      "at": 36
+     },
+     "power_uW": {
+      "limit": "<50",
+      "worst": 89.29,
+      "margin_pct": -78.6,
+      "at": 29
+     }
+    }
+   }
+  ],
+  "wall_s": 53.7
+ },
+ "sims": 465,
+ "sims_at_pass": null,
+ "rounds": 10,
+ "full_checks": 0,
+ "designs": 80,
+ "goal": "lowest worst-case power after the first PASS",
+ "passes": [],
+ "first_pass": null,
+ "best_power_after_sims": {
+  "200": null,
+  "400": null,
+  "600": null,
+  "830": null
+ },
+ "full_check_use": {
+  "used": 0,
+  "failed": 0,
+  "refused": {
+   "cannot_beat_the_best_pass": 0,
+   "pre_check_power_too_high": 0,
+   "no_full_checks_left": 0
+  },
+  "pre_check_sims": 0
+ },
+ "knobs": {
+  "gmid_in": 23.2,
+  "L_in": 1.027,
+  "gmid_mir": 6.851,
+  "L_mir": 0.7269,
+  "gmid_tail": 10.99,
+  "L_tail": 0.7233,
+  "gmid_6": 14.73,
+  "L_6": 0.2889,
+  "Itail": 13.21,
+  "ratio": 1.598,
+  "Cc": 0.3,
+  "Rz": 15.0
+ },
+ "conditions": 45,
+ "specs": {
+  "gbw_MHz": {
+   "limit": ">200",
+   "worst": 33.26,
+   "margin_pct": -83.4,
+   "at": 33
+  },
+  "pm_deg": {
+   "limit": ">60",
+   "worst": 34.3,
+   "margin_pct": -42.8,
+   "at": 36
+  },
+  "power_uW": {
+   "limit": "<50",
+   "worst": 91.4,
+   "margin_pct": -82.8,
+   "at": 35
+  }
+ },
+ "blocking": {
+  "spec": "gbw_MHz",
+  "condition": "fs 125C 1.71V",
+  "failing_specs": [
+   "gbw_MHz",
+   "pm_deg",
+   "power_uW"
+  ]
+ },
+ "meaning": "not with this topology, these ranges and this budget; not a proof",
+ "method": "scripted",
+ "sheet": "impossible_gbw",
+ "seed": 71,
+ "paid": false,
+ "model": "scripted",
+ "replies": 24,
+ "replies_without_reason": 0,
+ "usd": 0.0,
+ "calls": [
+  {
+   "input": 0,
+   "cache_write": 3670,
+   "cache_read": 0,
+   "output": 78,
+   "usd": 0.009955
+  },
+  {
+   "input": 0,
+   "cache_write": 1981,
+   "cache_read": 3670,
+   "output": 1245,
+   "usd": 0.0177695
+  },
+  {
+   "input": 0,
+   "cache_write": 3961,
+   "cache_read": 5651,
+   "output": 79,
+   "usd": 0.0112576
+  },
+  {
+   "input": 0,
+   "cache_write": 1977,
+   "cache_read": 9612,
+   "output": 1242,
+   "usd": 0.018323700000000002
+  },
+  {
+   "input": 0,
+   "cache_write": 3985,
+   "cache_read": 11589,
+   "output": 79,
+   "usd": 0.011911399999999999
+  },
+  {
+   "input": 0,
+   "cache_write": 1981,
+   "cache_read": 15574,
+   "output": 1246,
+   "usd": 0.0189699
+  },
+  {
+   "input": 0,
+   "cache_write": 3975,
+   "cache_read": 17555,
+   "output": 79,
+   "usd": 0.012483
+  },
+  {
+   "input": 0,
+   "cache_write": 1980,
+   "cache_read": 21530,
+   "output": 1245,
+   "usd": 0.019553
+  },
+  {
+   "input": 0,
+   "cache_write": 3975,
+   "cache_read": 23510,
+   "output": 79,
+   "usd": 0.0130785
+  },
+  {
+   "input": 0,
+   "cache_write": 1978,
+   "cache_read": 27485,
+   "output": 1244,
+   "usd": 0.0201335
+  },
+  {
+   "input": 0,
+   "cache_write": 3972,
+   "cache_read": 29463,
+   "output": 79,
+   "usd": 0.0136663
+  },
+  {
+   "input": 0,
+   "cache_write": 1979,
+   "cache_read": 33435,
+   "output": 1245,
+   "usd": 0.020741
+  },
+  {
+   "input": 0,
+   "cache_write": 3971,
+   "cache_read": 35414,
+   "output": 79,
+   "usd": 0.0142589
+  },
+  {
+   "input": 0,
+   "cache_write": 1977,
+   "cache_read": 39385,
+   "output": 1241,
+   "usd": 0.021291
+  },
+  {
+   "input": 0,
+   "cache_write": 3967,
+   "cache_read": 41362,
+   "output": 79,
+   "usd": 0.014843700000000001
+  },
+  {
+   "input": 0,
+   "cache_write": 1970,
+   "cache_read": 45329,
+   "output": 1237,
+   "usd": 0.0218279
+  },
+  {
+   "input": 0,
+   "cache_write": 3963,
+   "cache_read": 47299,
+   "output": 79,
+   "usd": 0.0154274
+  },
+  {
+   "input": 0,
+   "cache_write": 1974,
+   "cache_read": 51262,
+   "output": 1240,
+   "usd": 0.0224612
+  },
+  {
+   "input": 0,
+   "cache_write": 3966,
+   "cache_read": 53236,
+   "output": 79,
+   "usd": 0.0160286
+  },
+  {
+   "input": 0,
+   "cache_write": 1971,
+   "cache_read": 57202,
+   "output": 1235,
+   "usd": 0.0229977
+  },
+  {
+   "input": 0,
+   "cache_write": 3964,
+   "cache_read": 59173,
+   "output": 79,
+   "usd": 0.016617299999999998
+  },
+  {
+   "input": 0,
+   "cache_write": 182,
+   "cache_read": 63137,
+   "output": 32,
+   "usd": 0.007088700000000001
+  },
+  {
+   "input": 0,
+   "cache_write": 248,
+   "cache_read": 63319,
+   "output": 32,
+   "usd": 0.0072719
+  },
+  {
+   "input": 0,
+   "cache_write": 249,
+   "cache_read": 63567,
+   "output": 32,
+   "usd": 0.0072992000000000005
+  }
+ ],
+ "wall_s": 495.4550197124481,
+ "stamp": {
+  "commit": "1f64551806547648c11b7066fed9e811bfc83b58",
+  "clean_tree": true,
+  "surrogate_sha256": "fc3aca23cf3583c7612e7b855e2d04f20e7645bf34f1a77bdeb5a7e4064c9cd3",
+  "caps": {
+   "budget": {
+    "easy": {
+     "sims": 60,
+     "rounds": 10,
+     "full_checks": 8
+    }
+   },
+   "default_budget": {
+    "sims": 900,
+    "rounds": 10,
+    "full_checks": 8
+   },
+   "full_checks": 10,
+   "max_time_s": 3600,
+   "usd": 2.0
+  },
+  "prompt_sha256": "89d7fb25ac16fb16825ce38dac91b7ed75a1f17da80ebf2b2047a560caea211e"
+ },
+ "note": "scripted stand-in: token counts are estimates from text length, nothing was paid",
+ "estimated_usd_of_these_tokens": 0.37525590000000003,
+ "estimated_at_prices_of": "claude-sonnet-5-5",
+ "report_columns": {
+  "pass_designs": 0,
+  "report_sims": 45,
+  "designs": [
+   {
+    "design_id": 80,
+    "reported": true,
+    "verdict": "FAIL",
+    "knobs": {
+     "gmid_in": 23.2,
+     "L_in": 1.027,
+     "gmid_mir": 6.851,
+     "L_mir": 0.7269,
+     "gmid_tail": 10.99,
+     "L_tail": 0.7233,
+     "gmid_6": 14.73,
+     "L_6": 0.2889,
+     "Itail": 13.21,
+     "ratio": 1.598,
+     "Cc": 0.3,
+     "Rz": 15.0
+    },
+    "margins": {
+     "gbw_MHz": {
+      "limit": ">200",
+      "worst": 33.26,
+      "margin_pct": -83.4,
+      "at": 33
+     },
+     "power_uW": {
+      "limit": "<50",
+      "worst": 91.4,
+      "margin_pct": -82.8,
+      "at": 35
+     },
+     "pm_deg": {
+      "limit": ">60",
+      "worst": 34.3,
+      "margin_pct": -42.8,
+      "at": 36
+     }
+    },
+    "gain_freq_MHz": {
+     "worst": 52.95,
+     "at": 33,
+     "measured": "45 of 45"
+    },
+    "settling_ns": {
+     "worst": 50.24,
+     "at": 42,
+     "measured": "45 of 45"
+    }
+   }
+  ],
+  "wall_s": 12.7
+ }
+}

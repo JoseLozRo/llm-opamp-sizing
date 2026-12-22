@@ -1,0 +1,1696 @@
+11:44:07  python3 -m bench.handgmid --sheet easy --seed 71
+     2 s  FAIL, 1 sims
+     4 s  PASS, 2 sims
+     6 s  FAIL, 3 sims
+     8 s  PASS, 4 sims
+    11 s  PASS, 5 sims
+    13 s  PASS, 6 sims
+    15 s  PASS, 7 sims
+    17 s  FAIL, 8 sims
+    19 s  FAIL, 9 sims
+    21 s  FAIL, 10 sims
+    23 s  PASS, 11 sims
+    25 s  FAIL, 12 sims
+    27 s  PASS, 13 sims
+    29 s  FAIL, 14 sims
+
+PASS (the recipe ended): 14 sims, 14 designs, 0 full checks, 0.5 min
+results/phase5_rehearsal/handgmid/easy_seed71_20261221_114408
+Design 13: PASS. Margins at the worst condition, tightest first:
+  pm_deg             60.14  limit    >60     +0.2%  tt 27C 1.8V
+  gbw_MHz            20.23  limit    >20     +1.2%  tt 27C 1.8V
+  gain_dB            75.17  limit    >65    +15.6%  tt 27C 1.8V
+  power_uW           111.9  limit   <300    +62.7%  tt 27C 1.8V
+  gain x frequency, MHz    22.73  tt 27C 1.8V
+  settling (10 mV), ns     32.57  tt 27C 1.8V
+process 583 ends: 0.8 min, peak memory 0.13 GB
+
+11:44:53  python3 -m agent.run --sheet easy --seed 71 --fake --continue --benchmark
+    19 s  reply 1, $0.0088: Next step of the fixed routine.
+    31 s  surrogate_suggest: ok, 0 sims
+    31 s  reply 2, $0.0268: Next step of the fixed routine.
+    33 s  simulate: PASS, 1 sims
+    35 s  simulate: PASS, 2 sims
+    37 s  simulate: PASS, 3 sims
+    40 s  simulate: PASS, 4 sims
+    42 s  simulate: PASS, 5 sims
+    44 s  simulate: PASS, 6 sims
+    46 s  simulate: PASS, 7 sims
+    48 s  simulate: PASS, 8 sims
+    48 s  reply 3, $0.0382: Next step of the fixed routine.
+    61 s  surrogate_suggest: ok, 8 sims
+    61 s  reply 4, $0.0576: Next step of the fixed routine.
+    63 s  simulate: PASS, 9 sims
+    65 s  simulate: PASS, 10 sims
+    67 s  simulate: FAIL, 11 sims
+    70 s  simulate: PASS, 12 sims
+    72 s  simulate: FAIL, 13 sims
+    74 s  simulate: PASS, 14 sims
+    76 s  simulate: PASS, 15 sims
+    78 s  simulate: PASS, 16 sims
+    78 s  reply 5, $0.0697: Next step of the fixed routine.
+    91 s  surrogate_suggest: ok, 16 sims
+    91 s  reply 6, $0.0897: Next step of the fixed routine.
+    93 s  simulate: FAIL, 17 sims
+    95 s  simulate: FAIL, 18 sims
+    98 s  simulate: PASS, 19 sims
+   100 s  simulate: PASS, 20 sims
+   102 s  simulate: PASS, 21 sims
+   104 s  simulate: PASS, 22 sims
+   106 s  simulate: PASS, 23 sims
+   108 s  simulate: FAIL, 24 sims
+   108 s  reply 7, $0.1024: Next step of the fixed routine.
+   123 s  surrogate_suggest: ok, 24 sims
+   123 s  reply 8, $0.1231: Next step of the fixed routine.
+   125 s  simulate: PASS, 25 sims
+   127 s  simulate: PASS, 26 sims
+   129 s  simulate: PASS, 27 sims
+   131 s  simulate: PASS, 28 sims
+   133 s  simulate: PASS, 29 sims
+   135 s  simulate: PASS, 30 sims
+   138 s  simulate: FAIL, 31 sims
+   140 s  simulate: PASS, 32 sims
+   140 s  reply 9, $0.1365: Next step of the fixed routine.
+   154 s  surrogate_suggest: ok, 32 sims
+   154 s  reply 10, $0.1578: Next step of the fixed routine.
+   156 s  simulate: PASS, 33 sims
+   158 s  simulate: PASS, 34 sims
+   160 s  simulate: FAIL, 35 sims
+   162 s  simulate: FAIL, 36 sims
+   165 s  simulate: PASS, 37 sims
+   167 s  simulate: PASS, 38 sims
+   169 s  simulate: PASS, 39 sims
+   171 s  simulate: PASS, 40 sims
+   171 s  reply 11, $0.1718: Next step of the fixed routine.
+   185 s  surrogate_suggest: ok, 40 sims
+   185 s  reply 12, $0.1937: Next step of the fixed routine.
+   188 s  simulate: PASS, 41 sims
+   190 s  simulate: PASS, 42 sims
+   192 s  simulate: PASS, 43 sims
+   194 s  simulate: PASS, 44 sims
+   196 s  simulate: PASS, 45 sims
+   198 s  simulate: PASS, 46 sims
+   200 s  simulate: PASS, 47 sims
+   202 s  simulate: PASS, 48 sims
+   202 s  reply 13, $0.2084: Next step of the fixed routine.
+   216 s  surrogate_suggest: ok, 48 sims
+   216 s  reply 14, $0.2309: Next step of the fixed routine.
+   219 s  simulate: PASS, 49 sims
+   221 s  simulate: FAIL, 50 sims
+   223 s  simulate: FAIL, 51 sims
+   225 s  simulate: PASS, 52 sims
+   227 s  simulate: PASS, 53 sims
+   229 s  simulate: PASS, 54 sims
+   229 s  simulate: needs 1 simulations, 0 left, 54 sims
+   229 s  simulate: needs 1 simulations, 0 left, 54 sims
+
+PASS (simulation cap): 54 sims, 7 rounds, 0 full checks, 14 replies, $0.0000, 3.8 min
+results/phase5_rehearsal/script/easy_seed71_fake_continue_20261221_114454
+Saved. Measuring settling time for the report...
+Design 49: PASS. Margins at the worst condition, tightest first:
+  gbw_MHz             20.6  limit    >20     +3.0%  tt 27C 1.8V
+  pm_deg             62.13  limit    >60     +3.6%  tt 27C 1.8V
+  gain_dB            71.02  limit    >65     +9.3%  tt 27C 1.8V
+  power_uW           52.94  limit   <300    +82.4%  tt 27C 1.8V
+  gain x frequency, MHz    27.85  tt 27C 1.8V
+  settling (10 mV), ns     39.38  tt 27C 1.8V
+process 665 ends: 4.1 min, peak memory 4.32 GB
+
+11:49:01  python3 -m bench.random12 --sheet easy --seed 71
+     2 s  FAIL, 1 sims
+     4 s  FAIL, 2 sims
+     6 s  FAIL, 3 sims
+     8 s  FAIL, 4 sims
+    10 s  FAIL, 5 sims
+    13 s  FAIL, 6 sims
+    15 s  FAIL, 7 sims
+    17 s  FAIL, 8 sims
+    19 s  FAIL, 9 sims
+    21 s  FAIL, 10 sims
+    23 s  FAIL, 11 sims
+    25 s  FAIL, 12 sims
+    27 s  FAIL, 13 sims
+    29 s  FAIL, 14 sims
+    31 s  FAIL, 15 sims
+    33 s  FAIL, 16 sims
+    35 s  FAIL, 17 sims
+    37 s  FAIL, 18 sims
+    40 s  FAIL, 19 sims
+    42 s  FAIL, 20 sims
+    44 s  FAIL, 21 sims
+    46 s  FAIL, 22 sims
+    48 s  FAIL, 23 sims
+    50 s  FAIL, 24 sims
+    52 s  FAIL, 25 sims
+    54 s  FAIL, 26 sims
+    56 s  FAIL, 27 sims
+    58 s  FAIL, 28 sims
+    60 s  FAIL, 29 sims
+    62 s  FAIL, 30 sims
+    65 s  FAIL, 31 sims
+    67 s  FAIL, 32 sims
+    69 s  FAIL, 33 sims
+    71 s  FAIL, 34 sims
+    73 s  FAIL, 35 sims
+    75 s  FAIL, 36 sims
+    77 s  PASS, 37 sims
+    79 s  FAIL, 38 sims
+    81 s  FAIL, 39 sims
+    83 s  FAIL, 40 sims
+    85 s  FAIL, 41 sims
+    87 s  FAIL, 42 sims
+    90 s  FAIL, 43 sims
+    92 s  FAIL, 44 sims
+    94 s  FAIL, 45 sims
+    96 s  FAIL, 46 sims
+    98 s  FAIL, 47 sims
+   100 s  FAIL, 48 sims
+   102 s  FAIL, 49 sims
+   104 s  PASS, 50 sims
+   106 s  FAIL, 51 sims
+   108 s  FAIL, 52 sims
+   110 s  FAIL, 53 sims
+   113 s  FAIL, 54 sims
+
+PASS (simulation cap): 54 sims, 54 designs, 0 full checks, 1.9 min
+results/phase5_rehearsal/random12/easy_seed71_20261221_114902
+Design 37: PASS. Margins at the worst condition, tightest first:
+  gain_dB            65.37  limit    >65     +0.6%  tt 27C 1.8V
+  pm_deg             66.08  limit    >60    +10.1%  tt 27C 1.8V
+  power_uW           120.6  limit   <300    +59.8%  tt 27C 1.8V
+  gbw_MHz            33.32  limit    >20    +66.6%  tt 27C 1.8V
+  gain x frequency, MHz    38.13  tt 27C 1.8V
+  settling (10 mV), ns     20.69  tt 27C 1.8V
+process 872 ends: 1.9 min, peak memory 0.13 GB
+
+11:50:59  python3 -m bench.handgmid --sheet medium --seed 71
+     3 s  FAIL, 5 sims
+     6 s  FAIL, 10 sims
+     9 s  FAIL, 15 sims
+    13 s  FAIL, 20 sims
+    16 s  FAIL, 25 sims
+    19 s  FAIL, 30 sims
+    22 s  FAIL, 35 sims
+    25 s  FAIL, 40 sims
+    29 s  FAIL, 45 sims
+
+NOT FOUND (the recipe ran out of changes): 85 sims, 9 designs, 0 full checks, 0.7 min
+results/phase5_rehearsal/handgmid/medium_seed71_20261221_115059
+Design 6: FAIL. Margins at the worst condition, tightest first:
+  gbw_MHz            19.59  limit    >20     -2.0%  ss 125C 1.71V
+  swing_V            1.181  limit   >1.2     -1.6%  ss 125C 1.71V
+  pm_deg              60.2  limit    >60     +0.3%  sf 27C 1.89V
+  gain_dB            71.98  limit    >65    +10.7%  ff 125C 1.71V
+  cmrr_dB            72.73  limit    >60    +21.2%  sf -40C 1.71V
+  psrr_dB            63.22  limit    >50    +26.4%  sf -40C 1.71V
+  power_uW           189.5  limit   <300    +36.8%  fs -40C 1.89V
+  slew_V_per_us      13.86  limit    >10    +38.6%  fs 125C 1.71V
+  gain x frequency, MHz    21.56  fs 125C 1.71V
+  settling (10 mV), ns     33.14  ss 125C 1.71V
+process 1028 ends: 0.9 min, peak memory 0.14 GB
+
+11:51:54  python3 -m agent.run --sheet medium --seed 71 --fake --continue --benchmark
+    25 s  reply 1, $0.0100: Next step of the fixed routine.
+    63 s  surrogate_suggest: ok, 0 sims
+    63 s  reply 2, $0.0301: Next step of the fixed routine.
+    66 s  simulate: FAIL, 5 sims
+    69 s  simulate: FAIL, 10 sims
+    72 s  simulate: FAIL, 15 sims
+    76 s  simulate: FAIL, 20 sims
+    79 s  simulate: FAIL, 25 sims
+    82 s  simulate: FAIL, 30 sims
+    85 s  simulate: INCOMPLETE, 35 sims
+    89 s  simulate: FAIL, 40 sims
+    89 s  reply 3, $0.0476: Next step of the fixed routine.
+   102 s  simulate: PASS, 80 sims
+   102 s  reply 4, $0.0517: Next step of the fixed routine.
+   148 s  surrogate_suggest: ok, 80 sims
+   148 s  reply 5, $0.0734: Next step of the fixed routine.
+   151 s  simulate: FAIL, 85 sims
+   155 s  simulate: INCOMPLETE, 90 sims
+   158 s  simulate: INCOMPLETE, 95 sims
+   161 s  simulate: INCOMPLETE, 100 sims
+   165 s  simulate: INCOMPLETE, 105 sims
+   168 s  simulate: FAIL, 110 sims
+   171 s  simulate: FAIL, 115 sims
+   174 s  simulate: INCOMPLETE, 120 sims
+   174 s  reply 6, $0.0986: Next step of the fixed routine.
+   191 s  simulate: FAIL, 160 sims
+   208 s  simulate: PASS, 200 sims
+   208 s  simulate: INCOMPLETE, 200 sims
+   208 s  simulate: INCOMPLETE, 200 sims
+   208 s  reply 7, $0.1096: Next step of the fixed routine.
+   255 s  surrogate_suggest: ok, 200 sims
+   255 s  reply 8, $0.1324: Next step of the fixed routine.
+   258 s  simulate: INCOMPLETE, 205 sims
+   262 s  simulate: INCOMPLETE, 210 sims
+   265 s  simulate: INCOMPLETE, 215 sims
+   268 s  simulate: INCOMPLETE, 220 sims
+   272 s  simulate: INCOMPLETE, 225 sims
+   275 s  simulate: FAIL, 230 sims
+   278 s  simulate: INCOMPLETE, 235 sims
+   282 s  simulate: INCOMPLETE, 240 sims
+   282 s  reply 9, $0.1660: Next step of the fixed routine.
+   299 s  simulate: PASS, 280 sims
+   299 s  simulate: INCOMPLETE, 280 sims
+   299 s  simulate: INCOMPLETE, 280 sims
+   299 s  simulate: INCOMPLETE, 280 sims
+   299 s  simulate: INCOMPLETE, 280 sims
+   299 s  simulate: INCOMPLETE, 280 sims
+   299 s  simulate: INCOMPLETE, 280 sims
+   299 s  reply 10, $0.1846: Next step of the fixed routine.
+   344 s  surrogate_suggest: ok, 280 sims
+   344 s  reply 11, $0.2089: Next step of the fixed routine.
+   348 s  simulate: INCOMPLETE, 285 sims
+   351 s  simulate: INCOMPLETE, 290 sims
+   354 s  simulate: INCOMPLETE, 295 sims
+   358 s  simulate: INCOMPLETE, 300 sims
+   361 s  simulate: INCOMPLETE, 305 sims
+   364 s  simulate: INCOMPLETE, 310 sims
+   367 s  simulate: INCOMPLETE, 315 sims
+   370 s  simulate: INCOMPLETE, 320 sims
+   370 s  reply 12, $0.2464: Next step of the fixed routine.
+   388 s  simulate: PASS, 360 sims
+   388 s  simulate: INCOMPLETE, 360 sims
+   388 s  simulate: INCOMPLETE, 360 sims
+   388 s  simulate: INCOMPLETE, 360 sims
+   388 s  simulate: INCOMPLETE, 360 sims
+   388 s  simulate: INCOMPLETE, 360 sims
+   388 s  simulate: INCOMPLETE, 360 sims
+   388 s  simulate: INCOMPLETE, 360 sims
+   388 s  reply 13, $0.2685: Next step of the fixed routine.
+   435 s  surrogate_suggest: ok, 360 sims
+   435 s  reply 14, $0.2943: Next step of the fixed routine.
+   438 s  simulate: INCOMPLETE, 365 sims
+   442 s  simulate: INCOMPLETE, 370 sims
+   445 s  simulate: INCOMPLETE, 375 sims
+   448 s  simulate: FAIL, 380 sims
+   452 s  simulate: INCOMPLETE, 385 sims
+   455 s  simulate: INCOMPLETE, 390 sims
+   458 s  simulate: INCOMPLETE, 395 sims
+   461 s  simulate: INCOMPLETE, 400 sims
+   461 s  reply 15, $0.3308: Next step of the fixed routine.
+   478 s  simulate: PASS, 440 sims
+   478 s  simulate: INCOMPLETE, 440 sims
+   478 s  simulate: INCOMPLETE, 440 sims
+   478 s  simulate: INCOMPLETE, 440 sims
+   478 s  simulate: INCOMPLETE, 440 sims
+   478 s  simulate: INCOMPLETE, 440 sims
+   478 s  simulate: INCOMPLETE, 440 sims
+   478 s  reply 16, $0.3524: Next step of the fixed routine.
+   525 s  surrogate_suggest: ok, 440 sims
+   525 s  reply 17, $0.3796: Next step of the fixed routine.
+   529 s  simulate: INCOMPLETE, 445 sims
+   532 s  simulate: INCOMPLETE, 450 sims
+   535 s  simulate: INCOMPLETE, 455 sims
+   539 s  simulate: INCOMPLETE, 460 sims
+   542 s  simulate: FAIL, 465 sims
+   545 s  simulate: INCOMPLETE, 470 sims
+   549 s  simulate: FAIL, 475 sims
+   552 s  simulate: FAIL, 480 sims
+   552 s  reply 18, $0.4104: Next step of the fixed routine.
+   569 s  simulate: PASS, 520 sims
+   569 s  simulate: INCOMPLETE, 520 sims
+   569 s  simulate: INCOMPLETE, 520 sims
+   569 s  simulate: INCOMPLETE, 520 sims
+   569 s  reply 19, $0.4272: Next step of the fixed routine.
+   618 s  surrogate_suggest: ok, 520 sims
+   618 s  reply 20, $0.4556: Next step of the fixed routine.
+   621 s  simulate: INCOMPLETE, 525 sims
+   625 s  simulate: FAIL, 530 sims
+   628 s  simulate: INCOMPLETE, 535 sims
+   631 s  simulate: INCOMPLETE, 540 sims
+   635 s  simulate: FAIL, 545 sims
+   638 s  simulate: INCOMPLETE, 550 sims
+   641 s  simulate: INCOMPLETE, 555 sims
+   644 s  simulate: INCOMPLETE, 560 sims
+   645 s  reply 21, $0.4899: Next step of the fixed routine.
+   662 s  simulate: PASS, 600 sims
+   662 s  simulate: INCOMPLETE, 600 sims
+   662 s  simulate: INCOMPLETE, 600 sims
+   662 s  simulate: INCOMPLETE, 600 sims
+   662 s  simulate: INCOMPLETE, 600 sims
+   662 s  reply 22, $0.5100: Next step of the fixed routine.
+   712 s  surrogate_suggest: ok, 600 sims
+   712 s  reply 23, $0.5396: Next step of the fixed routine.
+   716 s  simulate: INCOMPLETE, 605 sims
+   719 s  simulate: INCOMPLETE, 610 sims
+   722 s  simulate: FAIL, 615 sims
+   726 s  simulate: INCOMPLETE, 620 sims
+   729 s  simulate: INCOMPLETE, 625 sims
+   732 s  simulate: INCOMPLETE, 630 sims
+   735 s  simulate: INCOMPLETE, 635 sims
+   739 s  simulate: INCOMPLETE, 640 sims
+   739 s  reply 24, $0.5777: Next step of the fixed routine.
+   756 s  simulate: PASS, 680 sims
+   756 s  simulate: INCOMPLETE, 680 sims
+   756 s  simulate: INCOMPLETE, 680 sims
+   756 s  simulate: INCOMPLETE, 680 sims
+   756 s  simulate: INCOMPLETE, 680 sims
+   756 s  simulate: INCOMPLETE, 680 sims
+   756 s  reply 25, $0.6011: Next step of the fixed routine.
+   807 s  surrogate_suggest: ok, 680 sims
+   807 s  reply 26, $0.6320: Next step of the fixed routine.
+   810 s  simulate: FAIL, 685 sims
+   813 s  simulate: INCOMPLETE, 690 sims
+   816 s  simulate: FAIL, 695 sims
+   820 s  simulate: INCOMPLETE, 700 sims
+   823 s  simulate: INCOMPLETE, 705 sims
+   826 s  simulate: INCOMPLETE, 710 sims
+   830 s  simulate: INCOMPLETE, 715 sims
+   833 s  simulate: INCOMPLETE, 720 sims
+   833 s  reply 27, $0.6713: Next step of the fixed routine.
+   849 s  simulate: PASS, 760 sims
+   849 s  simulate: INCOMPLETE, 760 sims
+   849 s  simulate: INCOMPLETE, 760 sims
+   849 s  simulate: INCOMPLETE, 760 sims
+   849 s  simulate: INCOMPLETE, 760 sims
+   849 s  simulate: INCOMPLETE, 760 sims
+   849 s  reply 28, $0.6960: Next step of the fixed routine.
+   900 s  surrogate_suggest: ok, 760 sims
+   900 s  reply 29, $0.7283: Next step of the fixed routine.
+   903 s  simulate: FAIL, 765 sims
+   906 s  simulate: FAIL, 770 sims
+   909 s  simulate: INCOMPLETE, 775 sims
+   913 s  simulate: FAIL, 780 sims
+   916 s  simulate: FAIL, 785 sims
+   919 s  simulate: INCOMPLETE, 790 sims
+   923 s  simulate: INCOMPLETE, 795 sims
+   926 s  simulate: FAIL, 800 sims
+   926 s  reply 30, $0.7617: Next step of the fixed routine.
+   926 s  simulate: INCOMPLETE, 800 sims
+   926 s  simulate: INCOMPLETE, 800 sims
+   926 s  simulate: INCOMPLETE, 800 sims
+   926 s  reply 31, $0.7816: Next step of the fixed routine.
+   926 s  surrogate_suggest: no surrogate rounds left, 800 sims
+   926 s  reply 32, $0.7955: Next step of the fixed routine.
+   926 s  reply 33, $0.8096: Next step of the fixed routine.
+   926 s  reply 34, $0.8236: Next step of the fixed routine.
+
+PASS (the agent stopped): 800 sims, 10 rounds, 10 full checks, 34 replies, $0.0000, 15.4 min
+results/phase5_rehearsal/script/medium_seed71_fake_continue_20261221_115155
+Saved. Measuring settling time for the report...
+Design 66: PASS. Margins at the worst condition, tightest first:
+  gain_dB            65.69  limit    >65     +1.1%  fs 125C 1.71V
+  slew_V_per_us      10.13  limit    >10     +1.3%  ff 125C 1.71V
+  gbw_MHz            20.83  limit    >20     +4.2%  fs 125C 1.71V
+  swing_V            1.253  limit   >1.2     +4.4%  ss 125C 1.71V
+  pm_deg             64.96  limit    >60     +8.3%  sf 125C 1.71V
+  cmrr_dB            68.01  limit    >60    +13.3%  fs -40C 1.71V
+  psrr_dB            70.43  limit    >50    +40.9%  fs 125C 1.89V
+  power_uW           79.39  limit   <300    +73.5%  fs -40C 1.89V
+  gain x frequency, MHz    25.05  fs 125C 1.71V
+  settling (10 mV), ns     36.16  fs 125C 1.71V
+process 1268 ends: 17.1 min, peak memory 6.82 GB
+
+12:09:02  python3 -m bench.random12 --sheet medium --seed 71
+     3 s  FAIL, 5 sims
+     7 s  FAIL, 10 sims
+    10 s  FAIL, 15 sims
+    14 s  FAIL, 20 sims
+    17 s  FAIL, 25 sims
+    20 s  FAIL, 30 sims
+    23 s  FAIL, 35 sims
+    27 s  FAIL, 40 sims
+    30 s  FAIL, 45 sims
+    33 s  FAIL, 50 sims
+    36 s  FAIL, 55 sims
+    40 s  FAIL, 60 sims
+    43 s  FAIL, 65 sims
+    46 s  FAIL, 70 sims
+    50 s  FAIL, 75 sims
+    53 s  FAIL, 80 sims
+    56 s  FAIL, 85 sims
+    60 s  FAIL, 90 sims
+    63 s  FAIL, 95 sims
+    66 s  FAIL, 100 sims
+    69 s  FAIL, 105 sims
+    73 s  FAIL, 110 sims
+    76 s  FAIL, 115 sims
+    79 s  FAIL, 120 sims
+    83 s  FAIL, 125 sims
+    86 s  FAIL, 130 sims
+    89 s  FAIL, 135 sims
+    92 s  FAIL, 140 sims
+    96 s  FAIL, 145 sims
+    99 s  FAIL, 150 sims
+   102 s  FAIL, 155 sims
+   106 s  FAIL, 160 sims
+   109 s  FAIL, 165 sims
+   112 s  FAIL, 170 sims
+   115 s  FAIL, 175 sims
+   119 s  FAIL, 180 sims
+   122 s  FAIL, 185 sims
+   125 s  FAIL, 190 sims
+   129 s  FAIL, 195 sims
+   132 s  FAIL, 200 sims
+   135 s  FAIL, 205 sims
+   138 s  FAIL, 210 sims
+   142 s  FAIL, 215 sims
+   145 s  FAIL, 220 sims
+   148 s  FAIL, 225 sims
+   152 s  FAIL, 230 sims
+   155 s  FAIL, 235 sims
+   158 s  FAIL, 240 sims
+   162 s  FAIL, 245 sims
+   165 s  FAIL, 250 sims
+   168 s  FAIL, 255 sims
+   172 s  FAIL, 260 sims
+   175 s  FAIL, 265 sims
+   178 s  FAIL, 270 sims
+   182 s  FAIL, 275 sims
+   185 s  FAIL, 280 sims
+   188 s  FAIL, 285 sims
+   191 s  FAIL, 290 sims
+   195 s  FAIL, 295 sims
+   198 s  FAIL, 300 sims
+   201 s  FAIL, 305 sims
+   205 s  FAIL, 310 sims
+   208 s  FAIL, 315 sims
+   211 s  FAIL, 320 sims
+   214 s  FAIL, 325 sims
+   218 s  FAIL, 330 sims
+   221 s  FAIL, 335 sims
+   224 s  FAIL, 340 sims
+   228 s  FAIL, 345 sims
+   231 s  FAIL, 350 sims
+   234 s  FAIL, 355 sims
+   237 s  FAIL, 360 sims
+   241 s  FAIL, 365 sims
+   244 s  FAIL, 370 sims
+   247 s  FAIL, 375 sims
+   251 s  FAIL, 380 sims
+   254 s  FAIL, 385 sims
+   257 s  FAIL, 390 sims
+   261 s  FAIL, 395 sims
+   264 s  FAIL, 400 sims
+   267 s  FAIL, 405 sims
+   270 s  FAIL, 410 sims
+   274 s  FAIL, 415 sims
+   277 s  FAIL, 420 sims
+   280 s  FAIL, 425 sims
+   284 s  FAIL, 430 sims
+   287 s  FAIL, 435 sims
+   290 s  FAIL, 440 sims
+   293 s  FAIL, 445 sims
+   297 s  FAIL, 450 sims
+   300 s  FAIL, 455 sims
+   303 s  FAIL, 460 sims
+   307 s  FAIL, 465 sims
+   310 s  FAIL, 470 sims
+   313 s  FAIL, 475 sims
+   317 s  FAIL, 480 sims
+   320 s  FAIL, 485 sims
+   323 s  FAIL, 490 sims
+   327 s  FAIL, 495 sims
+   330 s  FAIL, 500 sims
+   333 s  FAIL, 505 sims
+   336 s  FAIL, 510 sims
+   340 s  FAIL, 515 sims
+   343 s  FAIL, 520 sims
+   346 s  FAIL, 525 sims
+   350 s  FAIL, 530 sims
+   353 s  FAIL, 535 sims
+   356 s  FAIL, 540 sims
+   360 s  FAIL, 545 sims
+   363 s  FAIL, 550 sims
+   366 s  FAIL, 555 sims
+   370 s  FAIL, 560 sims
+   373 s  FAIL, 565 sims
+   376 s  FAIL, 570 sims
+   380 s  FAIL, 575 sims
+   383 s  FAIL, 580 sims
+   386 s  FAIL, 585 sims
+   389 s  FAIL, 590 sims
+   393 s  FAIL, 595 sims
+   396 s  FAIL, 600 sims
+   400 s  FAIL, 605 sims
+   403 s  FAIL, 610 sims
+   406 s  FAIL, 615 sims
+   410 s  FAIL, 620 sims
+   413 s  FAIL, 625 sims
+   416 s  FAIL, 630 sims
+   420 s  FAIL, 635 sims
+   423 s  FAIL, 640 sims
+   426 s  FAIL, 645 sims
+   429 s  FAIL, 650 sims
+   433 s  FAIL, 655 sims
+   436 s  FAIL, 660 sims
+   439 s  FAIL, 665 sims
+   443 s  FAIL, 670 sims
+   446 s  FAIL, 675 sims
+   449 s  FAIL, 680 sims
+   452 s  FAIL, 685 sims
+   456 s  FAIL, 690 sims
+   459 s  FAIL, 695 sims
+   462 s  FAIL, 700 sims
+   466 s  FAIL, 705 sims
+   469 s  FAIL, 710 sims
+   472 s  FAIL, 715 sims
+   476 s  FAIL, 720 sims
+   479 s  FAIL, 725 sims
+   482 s  FAIL, 730 sims
+   485 s  FAIL, 735 sims
+   489 s  FAIL, 740 sims
+   492 s  FAIL, 745 sims
+   495 s  FAIL, 750 sims
+   499 s  FAIL, 755 sims
+   502 s  FAIL, 760 sims
+   506 s  FAIL, 765 sims
+   509 s  FAIL, 770 sims
+   512 s  FAIL, 775 sims
+   515 s  FAIL, 780 sims
+   519 s  FAIL, 785 sims
+   522 s  FAIL, 790 sims
+   525 s  FAIL, 795 sims
+   529 s  FAIL, 800 sims
+   532 s  FAIL, 805 sims
+   535 s  FAIL, 810 sims
+   539 s  FAIL, 815 sims
+   542 s  FAIL, 820 sims
+   545 s  FAIL, 825 sims
+   549 s  FAIL, 830 sims
+
+NOT FOUND (simulation cap): 870 sims, 166 designs, 0 full checks, 10.2 min
+results/phase5_rehearsal/random12/medium_seed71_20261221_120903
+Design 136: FAIL. Margins at the worst condition, tightest first:
+  cmrr_dB            53.51  limit    >60    -10.8%  sf -40C 1.71V
+  swing_V            1.177  limit   >1.2     -1.9%  ss 125C 1.71V
+  gbw_MHz            19.66  limit    >20     -1.7%  ss 125C 1.71V
+  pm_deg             62.12  limit    >60     +3.5%  sf 125C 1.71V
+  gain_dB            69.04  limit    >65     +6.2%  fs 125C 1.71V
+  psrr_dB            53.42  limit    >50     +6.8%  sf -40C 1.71V
+  slew_V_per_us      14.38  limit    >10    +43.8%  fs 125C 1.71V
+  power_uW           142.1  limit   <300    +52.6%  ff -40C 1.89V
+  gain x frequency, MHz    22.02  fs 125C 1.71V
+  settling (10 mV), ns     34.8  ss 125C 1.71V
+process 3183 ends: 10.4 min, peak memory 6.40 GB
+
+12:19:29  python3 -m bench.handgmid --sheet impossible_gbw --seed 71
+     3 s  FAIL, 5 sims
+     5 s  FAIL, 10 sims
+     8 s  FAIL, 15 sims
+    11 s  FAIL, 20 sims
+    13 s  FAIL, 25 sims
+    16 s  FAIL, 30 sims
+    18 s  FAIL, 35 sims
+    21 s  FAIL, 40 sims
+    23 s  FAIL, 45 sims
+    26 s  FAIL, 50 sims
+    29 s  FAIL, 55 sims
+    31 s  FAIL, 60 sims
+    34 s  FAIL, 65 sims
+    36 s  FAIL, 70 sims
+    39 s  FAIL, 75 sims
+    42 s  FAIL, 80 sims
+    44 s  FAIL, 85 sims
+    47 s  FAIL, 90 sims
+    49 s  FAIL, 95 sims
+    52 s  FAIL, 100 sims
+    54 s  FAIL, 105 sims
+    57 s  FAIL, 110 sims
+    59 s  FAIL, 115 sims
+    62 s  FAIL, 120 sims
+    65 s  FAIL, 125 sims
+    67 s  FAIL, 130 sims
+    70 s  FAIL, 135 sims
+    72 s  FAIL, 140 sims
+    75 s  FAIL, 145 sims
+    77 s  FAIL, 150 sims
+    80 s  FAIL, 155 sims
+    82 s  FAIL, 160 sims
+    85 s  FAIL, 165 sims
+    88 s  FAIL, 170 sims
+    90 s  FAIL, 175 sims
+    93 s  FAIL, 180 sims
+    95 s  FAIL, 185 sims
+    98 s  FAIL, 190 sims
+   100 s  FAIL, 195 sims
+   103 s  FAIL, 200 sims
+   105 s  FAIL, 205 sims
+   108 s  FAIL, 210 sims
+   110 s  FAIL, 215 sims
+   113 s  FAIL, 220 sims
+   116 s  FAIL, 225 sims
+   118 s  FAIL, 230 sims
+   121 s  FAIL, 235 sims
+   123 s  FAIL, 240 sims
+   126 s  FAIL, 245 sims
+   128 s  FAIL, 250 sims
+   131 s  FAIL, 255 sims
+   133 s  FAIL, 260 sims
+   136 s  FAIL, 265 sims
+   139 s  FAIL, 270 sims
+   141 s  FAIL, 275 sims
+   144 s  FAIL, 280 sims
+   146 s  FAIL, 285 sims
+   149 s  FAIL, 290 sims
+   151 s  FAIL, 295 sims
+   154 s  FAIL, 300 sims
+   156 s  FAIL, 305 sims
+   159 s  FAIL, 310 sims
+   162 s  FAIL, 315 sims
+   164 s  FAIL, 320 sims
+   167 s  FAIL, 325 sims
+   169 s  FAIL, 330 sims
+   172 s  FAIL, 335 sims
+   174 s  FAIL, 340 sims
+   177 s  FAIL, 345 sims
+   180 s  FAIL, 350 sims
+   182 s  FAIL, 355 sims
+   185 s  FAIL, 360 sims
+   187 s  FAIL, 365 sims
+   190 s  FAIL, 370 sims
+   192 s  FAIL, 375 sims
+   195 s  FAIL, 380 sims
+   197 s  FAIL, 385 sims
+   200 s  FAIL, 390 sims
+   202 s  FAIL, 395 sims
+   205 s  FAIL, 400 sims
+   207 s  FAIL, 405 sims
+   210 s  FAIL, 410 sims
+   212 s  FAIL, 415 sims
+   215 s  FAIL, 420 sims
+   217 s  FAIL, 425 sims
+   220 s  FAIL, 430 sims
+   222 s  FAIL, 435 sims
+   225 s  FAIL, 440 sims
+   228 s  FAIL, 445 sims
+   230 s  FAIL, 450 sims
+   233 s  FAIL, 455 sims
+   235 s  FAIL, 460 sims
+   238 s  FAIL, 465 sims
+   240 s  FAIL, 470 sims
+   243 s  FAIL, 475 sims
+   245 s  FAIL, 480 sims
+   248 s  FAIL, 485 sims
+   251 s  FAIL, 490 sims
+   253 s  FAIL, 495 sims
+   256 s  FAIL, 500 sims
+   258 s  FAIL, 505 sims
+   261 s  FAIL, 510 sims
+   263 s  FAIL, 515 sims
+   266 s  FAIL, 520 sims
+   268 s  FAIL, 525 sims
+   271 s  FAIL, 530 sims
+   273 s  FAIL, 535 sims
+   276 s  FAIL, 540 sims
+   279 s  FAIL, 545 sims
+   281 s  FAIL, 550 sims
+   284 s  FAIL, 555 sims
+   286 s  FAIL, 560 sims
+   289 s  FAIL, 565 sims
+   291 s  FAIL, 570 sims
+   294 s  FAIL, 575 sims
+   296 s  FAIL, 580 sims
+   299 s  FAIL, 585 sims
+   301 s  FAIL, 590 sims
+   304 s  FAIL, 595 sims
+   307 s  FAIL, 600 sims
+   309 s  FAIL, 605 sims
+   312 s  FAIL, 610 sims
+   314 s  FAIL, 615 sims
+   317 s  FAIL, 620 sims
+   319 s  FAIL, 625 sims
+   322 s  FAIL, 630 sims
+   324 s  FAIL, 635 sims
+   327 s  FAIL, 640 sims
+   329 s  FAIL, 645 sims
+   332 s  FAIL, 650 sims
+   334 s  FAIL, 655 sims
+   337 s  FAIL, 660 sims
+   339 s  FAIL, 665 sims
+   342 s  FAIL, 670 sims
+   344 s  FAIL, 675 sims
+   347 s  FAIL, 680 sims
+   349 s  FAIL, 685 sims
+   352 s  FAIL, 690 sims
+   355 s  FAIL, 695 sims
+   357 s  FAIL, 700 sims
+   360 s  FAIL, 705 sims
+   362 s  FAIL, 710 sims
+   365 s  FAIL, 715 sims
+   367 s  FAIL, 720 sims
+   370 s  FAIL, 725 sims
+   372 s  FAIL, 730 sims
+   375 s  FAIL, 735 sims
+   377 s  FAIL, 740 sims
+   380 s  FAIL, 745 sims
+   382 s  FAIL, 750 sims
+   385 s  FAIL, 755 sims
+   387 s  FAIL, 760 sims
+   390 s  FAIL, 765 sims
+   392 s  FAIL, 770 sims
+   395 s  FAIL, 775 sims
+   398 s  FAIL, 780 sims
+   400 s  FAIL, 785 sims
+   403 s  FAIL, 790 sims
+   405 s  FAIL, 795 sims
+   408 s  FAIL, 800 sims
+   410 s  FAIL, 805 sims
+   413 s  FAIL, 810 sims
+   415 s  FAIL, 815 sims
+   418 s  FAIL, 820 sims
+   420 s  FAIL, 825 sims
+   423 s  FAIL, 830 sims
+
+NOT FOUND (simulation cap): 870 sims, 166 designs, 0 full checks, 7.2 min
+results/phase5_rehearsal/handgmid/impossible_gbw_seed71_20261221_121929
+Design 25: FAIL. Margins at the worst condition, tightest first:
+  power_uW           104.1  limit    <50   -108.1%  fs -40C 1.89V
+  gbw_MHz            11.92  limit   >200    -94.0%  ss 125C 1.71V
+  pm_deg             53.16  limit    >60    -11.4%  sf 27C 1.89V
+  gain x frequency, MHz    13.94  ss 125C 1.71V
+  settling (10 mV), ns     72.22  sf 125C 1.89V
+process 5025 ends: 7.5 min, peak memory 0.14 GB
+
+12:26:57  python3 -m agent.run --sheet impossible_gbw --seed 71 --fake --continue --benchmark
+    24 s  reply 1, $0.0100: Next step of the fixed routine.
+    43 s  surrogate_suggest: ok, 0 sims
+    43 s  reply 2, $0.0277: Next step of the fixed routine.
+    46 s  simulate: FAIL, 5 sims
+    48 s  simulate: FAIL, 10 sims
+    51 s  simulate: FAIL, 15 sims
+    53 s  simulate: FAIL, 20 sims
+    56 s  simulate: FAIL, 25 sims
+    59 s  simulate: FAIL, 30 sims
+    61 s  simulate: FAIL, 35 sims
+    64 s  simulate: FAIL, 40 sims
+    64 s  reply 3, $0.0390: Next step of the fixed routine.
+    82 s  surrogate_suggest: ok, 40 sims
+    82 s  reply 4, $0.0573: Next step of the fixed routine.
+    85 s  simulate: FAIL, 45 sims
+    87 s  simulate: FAIL, 50 sims
+    90 s  simulate: FAIL, 55 sims
+    92 s  simulate: FAIL, 60 sims
+    95 s  simulate: FAIL, 65 sims
+    97 s  simulate: FAIL, 70 sims
+   100 s  simulate: FAIL, 75 sims
+   102 s  simulate: FAIL, 80 sims
+   102 s  reply 5, $0.0692: Next step of the fixed routine.
+   121 s  surrogate_suggest: ok, 80 sims
+   121 s  reply 6, $0.0882: Next step of the fixed routine.
+   124 s  simulate: FAIL, 85 sims
+   126 s  simulate: FAIL, 90 sims
+   129 s  simulate: FAIL, 95 sims
+   131 s  simulate: FAIL, 100 sims
+   134 s  simulate: FAIL, 105 sims
+   136 s  simulate: FAIL, 110 sims
+   139 s  simulate: FAIL, 115 sims
+   141 s  simulate: FAIL, 120 sims
+   141 s  reply 7, $0.1007: Next step of the fixed routine.
+   160 s  surrogate_suggest: ok, 120 sims
+   160 s  reply 8, $0.1202: Next step of the fixed routine.
+   163 s  simulate: FAIL, 125 sims
+   165 s  simulate: FAIL, 130 sims
+   168 s  simulate: FAIL, 135 sims
+   171 s  simulate: FAIL, 140 sims
+   173 s  simulate: FAIL, 145 sims
+   176 s  simulate: FAIL, 150 sims
+   178 s  simulate: FAIL, 155 sims
+   181 s  simulate: FAIL, 160 sims
+   181 s  reply 9, $0.1333: Next step of the fixed routine.
+   201 s  surrogate_suggest: ok, 160 sims
+   201 s  reply 10, $0.1534: Next step of the fixed routine.
+   203 s  simulate: FAIL, 165 sims
+   206 s  simulate: FAIL, 170 sims
+   208 s  simulate: FAIL, 175 sims
+   211 s  simulate: FAIL, 180 sims
+   213 s  simulate: FAIL, 185 sims
+   216 s  simulate: FAIL, 190 sims
+   218 s  simulate: FAIL, 195 sims
+   221 s  simulate: FAIL, 200 sims
+   221 s  reply 11, $0.1671: Next step of the fixed routine.
+   241 s  surrogate_suggest: ok, 200 sims
+   241 s  reply 12, $0.1878: Next step of the fixed routine.
+   243 s  simulate: FAIL, 205 sims
+   246 s  simulate: FAIL, 210 sims
+   248 s  simulate: FAIL, 215 sims
+   251 s  simulate: FAIL, 220 sims
+   253 s  simulate: FAIL, 225 sims
+   256 s  simulate: FAIL, 230 sims
+   259 s  simulate: FAIL, 235 sims
+   261 s  simulate: FAIL, 240 sims
+   261 s  reply 13, $0.2021: Next step of the fixed routine.
+   282 s  surrogate_suggest: ok, 240 sims
+   282 s  reply 14, $0.2234: Next step of the fixed routine.
+   284 s  simulate: FAIL, 245 sims
+   287 s  simulate: FAIL, 250 sims
+   290 s  simulate: FAIL, 255 sims
+   292 s  simulate: FAIL, 260 sims
+   295 s  simulate: FAIL, 265 sims
+   297 s  simulate: FAIL, 270 sims
+   300 s  simulate: FAIL, 275 sims
+   303 s  simulate: FAIL, 280 sims
+   303 s  reply 15, $0.2382: Next step of the fixed routine.
+   324 s  surrogate_suggest: ok, 280 sims
+   324 s  reply 16, $0.2601: Next step of the fixed routine.
+   326 s  simulate: FAIL, 285 sims
+   329 s  simulate: FAIL, 290 sims
+   332 s  simulate: FAIL, 295 sims
+   335 s  simulate: FAIL, 300 sims
+   337 s  simulate: FAIL, 305 sims
+   340 s  simulate: FAIL, 310 sims
+   342 s  simulate: FAIL, 315 sims
+   345 s  simulate: FAIL, 320 sims
+   345 s  reply 17, $0.2755: Next step of the fixed routine.
+   367 s  surrogate_suggest: ok, 320 sims
+   367 s  reply 18, $0.2979: Next step of the fixed routine.
+   370 s  simulate: FAIL, 325 sims
+   372 s  simulate: FAIL, 330 sims
+   375 s  simulate: FAIL, 335 sims
+   378 s  simulate: FAIL, 340 sims
+   380 s  simulate: FAIL, 345 sims
+   383 s  simulate: FAIL, 350 sims
+   386 s  simulate: FAIL, 355 sims
+   388 s  simulate: FAIL, 360 sims
+   388 s  reply 19, $0.3140: Next step of the fixed routine.
+   410 s  surrogate_suggest: ok, 360 sims
+   410 s  reply 20, $0.3370: Next step of the fixed routine.
+   412 s  simulate: FAIL, 365 sims
+   415 s  simulate: FAIL, 370 sims
+   418 s  simulate: FAIL, 375 sims
+   420 s  simulate: FAIL, 380 sims
+   423 s  simulate: FAIL, 385 sims
+   425 s  simulate: FAIL, 390 sims
+   428 s  simulate: FAIL, 395 sims
+   430 s  simulate: FAIL, 400 sims
+   430 s  reply 21, $0.3536: Next step of the fixed routine.
+   430 s  surrogate_suggest: no surrogate rounds left, 400 sims
+   430 s  reply 22, $0.3607: Next step of the fixed routine.
+   430 s  reply 23, $0.3680: Next step of the fixed routine.
+   430 s  reply 24, $0.3753: Next step of the fixed routine.
+
+CANNOT MEET (the agent stopped): 465 sims, 10 rounds, 0 full checks, 24 replies, $0.0000, 8.3 min
+results/phase5_rehearsal/script/impossible_gbw_seed71_fake_continue_20261221_122657
+Saved. Measuring settling time for the report...
+Design 80: FAIL. Margins at the worst condition, tightest first:
+  gbw_MHz            33.26  limit   >200    -83.4%  fs 125C 1.71V
+  power_uW            91.4  limit    <50    -82.8%  fs 125C 1.89V
+  pm_deg              34.3  limit    >60    -42.8%  sf -40C 1.71V
+  gain x frequency, MHz    52.95  fs 125C 1.71V
+  settling (10 mV), ns     50.24  sf 125C 1.71V
+process 6839 ends: 8.5 min, peak memory 4.39 GB
+
+12:35:26  python3 -m bench.random12 --sheet impossible_gbw --seed 71
+     3 s  FAIL, 5 sims
+     5 s  FAIL, 10 sims
+     8 s  FAIL, 15 sims
+    10 s  FAIL, 20 sims
+    13 s  FAIL, 25 sims
+    15 s  FAIL, 30 sims
+    18 s  FAIL, 35 sims
+    20 s  FAIL, 40 sims
+    23 s  FAIL, 45 sims
+    25 s  FAIL, 50 sims
+    28 s  FAIL, 55 sims
+    30 s  FAIL, 60 sims
+    33 s  FAIL, 65 sims
+    36 s  FAIL, 70 sims
+    38 s  FAIL, 75 sims
+    41 s  FAIL, 80 sims
+    43 s  FAIL, 85 sims
+    46 s  FAIL, 90 sims
+    49 s  FAIL, 95 sims
+    51 s  FAIL, 100 sims
+    54 s  FAIL, 105 sims
+    56 s  FAIL, 110 sims
+    59 s  FAIL, 115 sims
+    61 s  FAIL, 120 sims
+    64 s  FAIL, 125 sims
+    67 s  FAIL, 130 sims
+    69 s  FAIL, 135 sims
+    72 s  FAIL, 140 sims
+    75 s  FAIL, 145 sims
+    77 s  FAIL, 150 sims
+    80 s  FAIL, 155 sims
+    82 s  FAIL, 160 sims
+    85 s  FAIL, 165 sims
+    87 s  FAIL, 170 sims
+    90 s  FAIL, 175 sims
+    93 s  FAIL, 180 sims
+    95 s  FAIL, 185 sims
+    98 s  FAIL, 190 sims
+   101 s  FAIL, 195 sims
+   103 s  FAIL, 200 sims
+   106 s  FAIL, 205 sims
+   108 s  FAIL, 210 sims
+   111 s  FAIL, 215 sims
+   113 s  FAIL, 220 sims
+   116 s  FAIL, 225 sims
+   119 s  FAIL, 230 sims
+   121 s  FAIL, 235 sims
+   124 s  FAIL, 240 sims
+   126 s  FAIL, 245 sims
+   129 s  FAIL, 250 sims
+   131 s  FAIL, 255 sims
+   134 s  FAIL, 260 sims
+   137 s  FAIL, 265 sims
+   139 s  FAIL, 270 sims
+   142 s  FAIL, 275 sims
+   144 s  FAIL, 280 sims
+   147 s  FAIL, 285 sims
+   149 s  FAIL, 290 sims
+   152 s  FAIL, 295 sims
+   154 s  FAIL, 300 sims
+   157 s  FAIL, 305 sims
+   160 s  FAIL, 310 sims
+   162 s  FAIL, 315 sims
+   165 s  FAIL, 320 sims
+   167 s  FAIL, 325 sims
+   170 s  FAIL, 330 sims
+   172 s  FAIL, 335 sims
+   175 s  FAIL, 340 sims
+   177 s  FAIL, 345 sims
+   180 s  FAIL, 350 sims
+   183 s  FAIL, 355 sims
+   185 s  FAIL, 360 sims
+   188 s  FAIL, 365 sims
+   190 s  FAIL, 370 sims
+   193 s  FAIL, 375 sims
+   195 s  FAIL, 380 sims
+   198 s  FAIL, 385 sims
+   200 s  FAIL, 390 sims
+   203 s  FAIL, 395 sims
+   206 s  FAIL, 400 sims
+   208 s  FAIL, 405 sims
+   211 s  FAIL, 410 sims
+   213 s  FAIL, 415 sims
+   216 s  FAIL, 420 sims
+   218 s  FAIL, 425 sims
+   221 s  FAIL, 430 sims
+   223 s  FAIL, 435 sims
+   226 s  FAIL, 440 sims
+   228 s  FAIL, 445 sims
+   231 s  FAIL, 450 sims
+   234 s  FAIL, 455 sims
+   236 s  FAIL, 460 sims
+   239 s  FAIL, 465 sims
+   241 s  FAIL, 470 sims
+   244 s  FAIL, 475 sims
+   246 s  FAIL, 480 sims
+   249 s  FAIL, 485 sims
+   251 s  FAIL, 490 sims
+   254 s  FAIL, 495 sims
+   256 s  FAIL, 500 sims
+   259 s  FAIL, 505 sims
+   262 s  FAIL, 510 sims
+   264 s  FAIL, 515 sims
+   267 s  FAIL, 520 sims
+   269 s  FAIL, 525 sims
+   272 s  FAIL, 530 sims
+   275 s  FAIL, 535 sims
+   277 s  FAIL, 540 sims
+   280 s  FAIL, 545 sims
+   282 s  FAIL, 550 sims
+   285 s  FAIL, 555 sims
+   287 s  FAIL, 560 sims
+   290 s  FAIL, 565 sims
+   292 s  FAIL, 570 sims
+   295 s  FAIL, 575 sims
+   298 s  FAIL, 580 sims
+   300 s  FAIL, 585 sims
+   303 s  FAIL, 590 sims
+   305 s  FAIL, 595 sims
+   308 s  FAIL, 600 sims
+   310 s  FAIL, 605 sims
+   313 s  FAIL, 610 sims
+   316 s  FAIL, 615 sims
+   318 s  FAIL, 620 sims
+   321 s  FAIL, 625 sims
+   323 s  FAIL, 630 sims
+   326 s  FAIL, 635 sims
+   328 s  FAIL, 640 sims
+   331 s  FAIL, 645 sims
+   333 s  FAIL, 650 sims
+   336 s  FAIL, 655 sims
+   338 s  FAIL, 660 sims
+   341 s  FAIL, 665 sims
+   343 s  FAIL, 670 sims
+   346 s  FAIL, 675 sims
+   349 s  FAIL, 680 sims
+   351 s  FAIL, 685 sims
+   354 s  FAIL, 690 sims
+   356 s  FAIL, 695 sims
+   359 s  FAIL, 700 sims
+   361 s  FAIL, 705 sims
+   364 s  FAIL, 710 sims
+   367 s  FAIL, 715 sims
+   369 s  FAIL, 720 sims
+   372 s  FAIL, 725 sims
+   374 s  FAIL, 730 sims
+   377 s  FAIL, 735 sims
+   379 s  FAIL, 740 sims
+   382 s  FAIL, 745 sims
+   385 s  FAIL, 750 sims
+   387 s  FAIL, 755 sims
+   390 s  FAIL, 760 sims
+   392 s  FAIL, 765 sims
+   395 s  FAIL, 770 sims
+   397 s  FAIL, 775 sims
+   400 s  FAIL, 780 sims
+   402 s  FAIL, 785 sims
+   405 s  FAIL, 790 sims
+   408 s  FAIL, 795 sims
+   410 s  FAIL, 800 sims
+   413 s  FAIL, 805 sims
+   415 s  FAIL, 810 sims
+   418 s  FAIL, 815 sims
+   420 s  FAIL, 820 sims
+   423 s  FAIL, 825 sims
+   425 s  FAIL, 830 sims
+
+CANNOT MEET (simulation cap): 895 sims, 166 designs, 0 full checks, 8.5 min
+results/phase5_rehearsal/random12/impossible_gbw_seed71_20261221_123526
+Design 115: FAIL. Margins at the worst condition, tightest first:
+  gbw_MHz            12.55  limit   >200    -93.7%  ss 125C 1.71V
+  power_uW           73.37  limit    <50    -46.7%  fs -40C 1.89V
+  pm_deg             49.03  limit    >60    -18.3%  sf 125C 1.89V
+  gain x frequency, MHz    16.1  fs 125C 1.71V
+  settling (10 mV), ns     84.09  sf 125C 1.71V
+process 7955 ends: 8.7 min, peak memory 4.65 GB
+
+12:44:10  python3 -m bench.handgmid --sheet impossible_conflict --seed 71
+     3 s  FAIL, 5 sims
+     5 s  FAIL, 10 sims
+     8 s  FAIL, 15 sims
+    11 s  FAIL, 20 sims
+    14 s  FAIL, 25 sims
+    16 s  FAIL, 30 sims
+    19 s  FAIL, 35 sims
+    21 s  FAIL, 40 sims
+    24 s  FAIL, 45 sims
+    27 s  FAIL, 50 sims
+    29 s  FAIL, 55 sims
+    32 s  FAIL, 60 sims
+    35 s  FAIL, 65 sims
+    37 s  FAIL, 70 sims
+    40 s  FAIL, 75 sims
+    43 s  FAIL, 80 sims
+    45 s  FAIL, 85 sims
+    48 s  FAIL, 90 sims
+    51 s  FAIL, 95 sims
+    53 s  FAIL, 100 sims
+    56 s  FAIL, 105 sims
+    59 s  FAIL, 110 sims
+    61 s  FAIL, 115 sims
+    64 s  FAIL, 120 sims
+    67 s  FAIL, 125 sims
+    69 s  FAIL, 130 sims
+    72 s  FAIL, 135 sims
+    75 s  FAIL, 140 sims
+    77 s  FAIL, 145 sims
+    80 s  FAIL, 150 sims
+    83 s  FAIL, 155 sims
+    85 s  FAIL, 160 sims
+    88 s  FAIL, 165 sims
+    91 s  FAIL, 170 sims
+    93 s  FAIL, 175 sims
+    96 s  FAIL, 180 sims
+    99 s  FAIL, 185 sims
+   101 s  FAIL, 190 sims
+   104 s  FAIL, 195 sims
+   107 s  FAIL, 200 sims
+   109 s  FAIL, 205 sims
+   112 s  FAIL, 210 sims
+   115 s  FAIL, 215 sims
+   117 s  FAIL, 220 sims
+   120 s  FAIL, 225 sims
+   123 s  FAIL, 230 sims
+   125 s  FAIL, 235 sims
+   128 s  FAIL, 240 sims
+   131 s  FAIL, 245 sims
+   133 s  FAIL, 250 sims
+   136 s  FAIL, 255 sims
+   138 s  FAIL, 260 sims
+   141 s  FAIL, 265 sims
+   144 s  FAIL, 270 sims
+   146 s  FAIL, 275 sims
+   149 s  FAIL, 280 sims
+   152 s  FAIL, 285 sims
+   155 s  FAIL, 290 sims
+   157 s  FAIL, 295 sims
+   160 s  FAIL, 300 sims
+   163 s  FAIL, 305 sims
+   165 s  FAIL, 310 sims
+   168 s  FAIL, 315 sims
+   171 s  FAIL, 320 sims
+   173 s  FAIL, 325 sims
+   176 s  FAIL, 330 sims
+   179 s  FAIL, 335 sims
+   182 s  FAIL, 340 sims
+   184 s  FAIL, 345 sims
+   187 s  FAIL, 350 sims
+   190 s  FAIL, 355 sims
+   192 s  FAIL, 360 sims
+   196 s  FAIL, 365 sims
+   198 s  FAIL, 370 sims
+   201 s  FAIL, 375 sims
+   204 s  FAIL, 380 sims
+   206 s  FAIL, 385 sims
+   209 s  FAIL, 390 sims
+   212 s  FAIL, 395 sims
+   215 s  FAIL, 400 sims
+   217 s  FAIL, 405 sims
+   220 s  FAIL, 410 sims
+   223 s  FAIL, 415 sims
+   225 s  FAIL, 420 sims
+   228 s  FAIL, 425 sims
+   231 s  FAIL, 430 sims
+   233 s  FAIL, 435 sims
+   236 s  FAIL, 440 sims
+   239 s  FAIL, 445 sims
+   242 s  FAIL, 450 sims
+   244 s  FAIL, 455 sims
+   247 s  FAIL, 460 sims
+   250 s  FAIL, 465 sims
+   252 s  FAIL, 470 sims
+   255 s  FAIL, 475 sims
+   258 s  FAIL, 480 sims
+   261 s  FAIL, 485 sims
+   264 s  FAIL, 490 sims
+   266 s  FAIL, 495 sims
+   269 s  FAIL, 500 sims
+   272 s  FAIL, 505 sims
+   274 s  FAIL, 510 sims
+   277 s  FAIL, 515 sims
+   280 s  FAIL, 520 sims
+   283 s  FAIL, 525 sims
+   285 s  FAIL, 530 sims
+   288 s  FAIL, 535 sims
+   291 s  FAIL, 540 sims
+   293 s  FAIL, 545 sims
+   296 s  FAIL, 550 sims
+   299 s  FAIL, 555 sims
+   301 s  FAIL, 560 sims
+   304 s  FAIL, 565 sims
+   307 s  FAIL, 570 sims
+   309 s  FAIL, 575 sims
+   312 s  FAIL, 580 sims
+   315 s  FAIL, 585 sims
+   317 s  FAIL, 590 sims
+   320 s  FAIL, 595 sims
+   323 s  FAIL, 600 sims
+   326 s  FAIL, 605 sims
+   328 s  FAIL, 610 sims
+   331 s  FAIL, 615 sims
+   334 s  FAIL, 620 sims
+   336 s  FAIL, 625 sims
+   339 s  FAIL, 630 sims
+   342 s  FAIL, 635 sims
+   344 s  FAIL, 640 sims
+   347 s  FAIL, 645 sims
+   350 s  FAIL, 650 sims
+   352 s  FAIL, 655 sims
+   355 s  FAIL, 660 sims
+   358 s  FAIL, 665 sims
+   361 s  FAIL, 670 sims
+   363 s  FAIL, 675 sims
+   366 s  FAIL, 680 sims
+   369 s  FAIL, 685 sims
+   371 s  FAIL, 690 sims
+   374 s  FAIL, 695 sims
+   376 s  FAIL, 700 sims
+   379 s  FAIL, 705 sims
+   382 s  FAIL, 710 sims
+   384 s  FAIL, 715 sims
+   387 s  FAIL, 720 sims
+   390 s  FAIL, 725 sims
+   392 s  FAIL, 730 sims
+   395 s  FAIL, 735 sims
+   398 s  FAIL, 740 sims
+   400 s  FAIL, 745 sims
+   403 s  FAIL, 750 sims
+   406 s  FAIL, 755 sims
+   408 s  FAIL, 760 sims
+   411 s  FAIL, 765 sims
+   414 s  FAIL, 770 sims
+   416 s  FAIL, 775 sims
+   419 s  FAIL, 780 sims
+   422 s  FAIL, 785 sims
+   424 s  FAIL, 790 sims
+   427 s  FAIL, 795 sims
+   430 s  FAIL, 800 sims
+   432 s  FAIL, 805 sims
+   435 s  FAIL, 810 sims
+   438 s  FAIL, 815 sims
+   440 s  FAIL, 820 sims
+   443 s  FAIL, 825 sims
+   446 s  FAIL, 830 sims
+
+NOT FOUND (simulation cap): 870 sims, 166 designs, 0 full checks, 7.6 min
+results/phase5_rehearsal/handgmid/impossible_conflict_seed71_20261221_124411
+Design 16: FAIL. Margins at the worst condition, tightest first:
+  power_uW           110.1  limit    <40   -175.3%  ss -40C 1.89V
+  slew_V_per_us      8.594  limit    >40    -78.5%  fs 125C 1.71V
+  gain_dB            70.62  limit    >65     +8.6%  ff 125C 1.71V
+  gain x frequency, MHz    13.32  fs 125C 1.71V
+  settling (10 mV), ns     52.57  ss 125C 1.71V
+process 9816 ends: 7.8 min, peak memory 0.14 GB
+
+12:52:01  python3 -m agent.run --sheet impossible_conflict --seed 71 --fake --continue --benchmark
+    20 s  reply 1, $0.0100: Next step of the fixed routine.
+    39 s  surrogate_suggest: ok, 0 sims
+    39 s  reply 2, $0.0277: Next step of the fixed routine.
+    42 s  simulate: FAIL, 5 sims
+    45 s  simulate: FAIL, 10 sims
+    47 s  simulate: FAIL, 15 sims
+    50 s  simulate: FAIL, 20 sims
+    53 s  simulate: FAIL, 25 sims
+    55 s  simulate: FAIL, 30 sims
+    58 s  simulate: FAIL, 35 sims
+    61 s  simulate: FAIL, 40 sims
+    61 s  reply 3, $0.0390: Next step of the fixed routine.
+    79 s  surrogate_suggest: ok, 40 sims
+    79 s  reply 4, $0.0573: Next step of the fixed routine.
+    82 s  simulate: FAIL, 45 sims
+    84 s  simulate: FAIL, 50 sims
+    87 s  simulate: FAIL, 55 sims
+    90 s  simulate: FAIL, 60 sims
+    92 s  simulate: FAIL, 65 sims
+    95 s  simulate: FAIL, 70 sims
+    98 s  simulate: FAIL, 75 sims
+   100 s  simulate: FAIL, 80 sims
+   100 s  reply 5, $0.0693: Next step of the fixed routine.
+   120 s  surrogate_suggest: ok, 80 sims
+   120 s  reply 6, $0.0882: Next step of the fixed routine.
+   122 s  simulate: FAIL, 85 sims
+   125 s  simulate: FAIL, 90 sims
+   128 s  simulate: FAIL, 95 sims
+   131 s  simulate: FAIL, 100 sims
+   133 s  simulate: FAIL, 105 sims
+   136 s  simulate: FAIL, 110 sims
+   139 s  simulate: FAIL, 115 sims
+   141 s  simulate: FAIL, 120 sims
+   141 s  reply 7, $0.1007: Next step of the fixed routine.
+   160 s  surrogate_suggest: ok, 120 sims
+   160 s  reply 8, $0.1202: Next step of the fixed routine.
+   163 s  simulate: FAIL, 125 sims
+   165 s  simulate: FAIL, 130 sims
+   168 s  simulate: FAIL, 135 sims
+   171 s  simulate: FAIL, 140 sims
+   174 s  simulate: FAIL, 145 sims
+   176 s  simulate: FAIL, 150 sims
+   179 s  simulate: FAIL, 155 sims
+   182 s  simulate: FAIL, 160 sims
+   182 s  reply 9, $0.1333: Next step of the fixed routine.
+   201 s  surrogate_suggest: ok, 160 sims
+   201 s  reply 10, $0.1534: Next step of the fixed routine.
+   204 s  simulate: FAIL, 165 sims
+   206 s  simulate: FAIL, 170 sims
+   209 s  simulate: FAIL, 175 sims
+   212 s  simulate: FAIL, 180 sims
+   214 s  simulate: FAIL, 185 sims
+   217 s  simulate: FAIL, 190 sims
+   220 s  simulate: FAIL, 195 sims
+   222 s  simulate: FAIL, 200 sims
+   222 s  reply 11, $0.1671: Next step of the fixed routine.
+   242 s  surrogate_suggest: ok, 200 sims
+   242 s  reply 12, $0.1879: Next step of the fixed routine.
+   245 s  simulate: FAIL, 205 sims
+   247 s  simulate: FAIL, 210 sims
+   250 s  simulate: FAIL, 215 sims
+   253 s  simulate: FAIL, 220 sims
+   255 s  simulate: FAIL, 225 sims
+   258 s  simulate: FAIL, 230 sims
+   261 s  simulate: FAIL, 235 sims
+   263 s  simulate: FAIL, 240 sims
+   263 s  reply 13, $0.2022: Next step of the fixed routine.
+   283 s  surrogate_suggest: ok, 240 sims
+   283 s  reply 14, $0.2236: Next step of the fixed routine.
+   286 s  simulate: FAIL, 245 sims
+   288 s  simulate: FAIL, 250 sims
+   291 s  simulate: FAIL, 255 sims
+   294 s  simulate: FAIL, 260 sims
+   297 s  simulate: FAIL, 265 sims
+   299 s  simulate: FAIL, 270 sims
+   302 s  simulate: FAIL, 275 sims
+   304 s  simulate: FAIL, 280 sims
+   304 s  reply 15, $0.2385: Next step of the fixed routine.
+   324 s  surrogate_suggest: ok, 280 sims
+   324 s  reply 16, $0.2604: Next step of the fixed routine.
+   326 s  simulate: FAIL, 285 sims
+   329 s  simulate: FAIL, 290 sims
+   332 s  simulate: FAIL, 295 sims
+   334 s  simulate: FAIL, 300 sims
+   337 s  simulate: FAIL, 305 sims
+   340 s  simulate: FAIL, 310 sims
+   342 s  simulate: FAIL, 315 sims
+   345 s  simulate: FAIL, 320 sims
+   345 s  reply 17, $0.2759: Next step of the fixed routine.
+   365 s  surrogate_suggest: ok, 320 sims
+   365 s  reply 18, $0.2984: Next step of the fixed routine.
+   367 s  simulate: FAIL, 325 sims
+   370 s  simulate: FAIL, 330 sims
+   373 s  simulate: FAIL, 335 sims
+   375 s  simulate: FAIL, 340 sims
+   378 s  simulate: FAIL, 345 sims
+   381 s  simulate: FAIL, 350 sims
+   383 s  simulate: FAIL, 355 sims
+   386 s  simulate: FAIL, 360 sims
+   386 s  reply 19, $0.3145: Next step of the fixed routine.
+   406 s  surrogate_suggest: ok, 360 sims
+   406 s  reply 20, $0.3375: Next step of the fixed routine.
+   408 s  simulate: FAIL, 365 sims
+   411 s  simulate: FAIL, 370 sims
+   414 s  simulate: FAIL, 375 sims
+   416 s  simulate: FAIL, 380 sims
+   419 s  simulate: FAIL, 385 sims
+   422 s  simulate: FAIL, 390 sims
+   424 s  simulate: FAIL, 395 sims
+   427 s  simulate: FAIL, 400 sims
+   427 s  reply 21, $0.3542: Next step of the fixed routine.
+   427 s  surrogate_suggest: no surrogate rounds left, 400 sims
+   427 s  reply 22, $0.3613: Next step of the fixed routine.
+   427 s  reply 23, $0.3686: Next step of the fixed routine.
+   427 s  reply 24, $0.3760: Next step of the fixed routine.
+
+CANNOT MEET (the agent stopped): 465 sims, 10 rounds, 0 full checks, 24 replies, $0.0000, 8.2 min
+results/phase5_rehearsal/script/impossible_conflict_seed71_fake_continue_20261221_125202
+Saved. Measuring settling time for the report...
+Design 62: FAIL. Margins at the worst condition, tightest first:
+  slew_V_per_us      9.633  limit    >40    -75.9%  fs 125C 1.71V
+  power_uW           70.37  limit    <40    -75.9%  fs -40C 1.89V
+  gain_dB            73.63  limit    >65    +13.3%  fs 125C 1.71V
+  gain x frequency, MHz    18.21  fs 125C 1.71V
+  settling (10 mV), ns     70.45  ss 125C 1.71V
+process 11654 ends: 8.4 min, peak memory 4.40 GB
+
+13:00:26  python3 -m bench.random12 --sheet impossible_conflict --seed 71
+     3 s  FAIL, 5 sims
+     5 s  FAIL, 10 sims
+     8 s  FAIL, 15 sims
+    11 s  FAIL, 20 sims
+    13 s  FAIL, 25 sims
+    16 s  FAIL, 30 sims
+    19 s  FAIL, 35 sims
+    21 s  FAIL, 40 sims
+    24 s  FAIL, 45 sims
+    27 s  FAIL, 50 sims
+    29 s  FAIL, 55 sims
+    32 s  FAIL, 60 sims
+    35 s  FAIL, 65 sims
+    37 s  FAIL, 70 sims
+    40 s  FAIL, 75 sims
+    43 s  FAIL, 80 sims
+    45 s  FAIL, 85 sims
+    48 s  FAIL, 90 sims
+    51 s  FAIL, 95 sims
+    53 s  FAIL, 100 sims
+    56 s  FAIL, 105 sims
+    59 s  FAIL, 110 sims
+    61 s  FAIL, 115 sims
+    64 s  FAIL, 120 sims
+    67 s  FAIL, 125 sims
+    69 s  FAIL, 130 sims
+    72 s  FAIL, 135 sims
+    75 s  FAIL, 140 sims
+    77 s  FAIL, 145 sims
+    80 s  FAIL, 150 sims
+    83 s  FAIL, 155 sims
+    85 s  FAIL, 160 sims
+    88 s  FAIL, 165 sims
+    91 s  FAIL, 170 sims
+    93 s  FAIL, 175 sims
+    96 s  FAIL, 180 sims
+    99 s  FAIL, 185 sims
+   101 s  FAIL, 190 sims
+   104 s  FAIL, 195 sims
+   107 s  FAIL, 200 sims
+   110 s  FAIL, 205 sims
+   112 s  FAIL, 210 sims
+   115 s  FAIL, 215 sims
+   118 s  FAIL, 220 sims
+   120 s  FAIL, 225 sims
+   123 s  FAIL, 230 sims
+   126 s  FAIL, 235 sims
+   128 s  FAIL, 240 sims
+   131 s  FAIL, 245 sims
+   134 s  FAIL, 250 sims
+   136 s  FAIL, 255 sims
+   139 s  FAIL, 260 sims
+   142 s  FAIL, 265 sims
+   144 s  FAIL, 270 sims
+   147 s  FAIL, 275 sims
+   150 s  FAIL, 280 sims
+   152 s  FAIL, 285 sims
+   155 s  FAIL, 290 sims
+   158 s  FAIL, 295 sims
+   160 s  FAIL, 300 sims
+   163 s  FAIL, 305 sims
+   166 s  FAIL, 310 sims
+   168 s  FAIL, 315 sims
+   171 s  FAIL, 320 sims
+   174 s  FAIL, 325 sims
+   176 s  FAIL, 330 sims
+   179 s  FAIL, 335 sims
+   182 s  FAIL, 340 sims
+   184 s  FAIL, 345 sims
+   187 s  FAIL, 350 sims
+   190 s  FAIL, 355 sims
+   192 s  FAIL, 360 sims
+   195 s  FAIL, 365 sims
+   198 s  FAIL, 370 sims
+   200 s  FAIL, 375 sims
+   203 s  FAIL, 380 sims
+   206 s  FAIL, 385 sims
+   208 s  FAIL, 390 sims
+   211 s  FAIL, 395 sims
+   214 s  FAIL, 400 sims
+   216 s  FAIL, 405 sims
+   219 s  FAIL, 410 sims
+   222 s  FAIL, 415 sims
+   224 s  FAIL, 420 sims
+   227 s  FAIL, 425 sims
+   230 s  FAIL, 430 sims
+   232 s  FAIL, 435 sims
+   235 s  FAIL, 440 sims
+   238 s  FAIL, 445 sims
+   240 s  FAIL, 450 sims
+   243 s  FAIL, 455 sims
+   246 s  FAIL, 460 sims
+   248 s  FAIL, 465 sims
+   251 s  FAIL, 470 sims
+   254 s  FAIL, 475 sims
+   256 s  FAIL, 480 sims
+   259 s  FAIL, 485 sims
+   262 s  FAIL, 490 sims
+   265 s  FAIL, 495 sims
+   267 s  FAIL, 500 sims
+   270 s  FAIL, 505 sims
+   273 s  FAIL, 510 sims
+   275 s  FAIL, 515 sims
+   278 s  FAIL, 520 sims
+   281 s  FAIL, 525 sims
+   283 s  FAIL, 530 sims
+   286 s  FAIL, 535 sims
+   289 s  FAIL, 540 sims
+   292 s  FAIL, 545 sims
+   294 s  FAIL, 550 sims
+   297 s  FAIL, 555 sims
+   300 s  FAIL, 560 sims
+   302 s  FAIL, 565 sims
+   305 s  FAIL, 570 sims
+   308 s  FAIL, 575 sims
+   310 s  FAIL, 580 sims
+   313 s  FAIL, 585 sims
+   316 s  FAIL, 590 sims
+   318 s  FAIL, 595 sims
+   321 s  FAIL, 600 sims
+   324 s  FAIL, 605 sims
+   327 s  FAIL, 610 sims
+   329 s  FAIL, 615 sims
+   332 s  FAIL, 620 sims
+   334 s  FAIL, 625 sims
+   337 s  FAIL, 630 sims
+   340 s  FAIL, 635 sims
+   343 s  FAIL, 640 sims
+   345 s  FAIL, 645 sims
+   348 s  FAIL, 650 sims
+   351 s  FAIL, 655 sims
+   353 s  FAIL, 660 sims
+   356 s  FAIL, 665 sims
+   359 s  FAIL, 670 sims
+   362 s  FAIL, 675 sims
+   364 s  FAIL, 680 sims
+   367 s  FAIL, 685 sims
+   370 s  FAIL, 690 sims
+   372 s  FAIL, 695 sims
+   375 s  FAIL, 700 sims
+   378 s  FAIL, 705 sims
+   380 s  FAIL, 710 sims
+   383 s  FAIL, 715 sims
+   386 s  FAIL, 720 sims
+   388 s  FAIL, 725 sims
+   391 s  FAIL, 730 sims
+   394 s  FAIL, 735 sims
+   396 s  FAIL, 740 sims
+   399 s  FAIL, 745 sims
+   402 s  FAIL, 750 sims
+   404 s  FAIL, 755 sims
+   407 s  FAIL, 760 sims
+   410 s  FAIL, 765 sims
+   412 s  FAIL, 770 sims
+   415 s  FAIL, 775 sims
+   418 s  FAIL, 780 sims
+   421 s  FAIL, 785 sims
+   423 s  FAIL, 790 sims
+   426 s  FAIL, 795 sims
+   429 s  FAIL, 800 sims
+   431 s  FAIL, 805 sims
+   434 s  FAIL, 810 sims
+   437 s  FAIL, 815 sims
+   439 s  FAIL, 820 sims
+   442 s  FAIL, 825 sims
+   445 s  FAIL, 830 sims
+
+CANNOT MEET (simulation cap): 895 sims, 166 designs, 0 full checks, 8.8 min
+results/phase5_rehearsal/random12/impossible_conflict_seed71_20261221_130027
+Design 115: FAIL. Margins at the worst condition, tightest first:
+  power_uW           73.37  limit    <40    -83.4%  fs -40C 1.89V
+  slew_V_per_us      8.042  limit    >40    -79.9%  sf 125C 1.71V
+  gain_dB            76.68  limit    >65    +18.0%  sf -40C 1.71V
+  gain x frequency, MHz    16.1  fs 125C 1.71V
+  settling (10 mV), ns     84.09  sf 125C 1.71V
+process 12667 ends: 9.0 min, peak memory 4.64 GB
+
+all runs ended after 85 min
+
+easy                 hand    done            PASS (the recipe ended), 14 sims, stamp: yes
+easy                 script  done            PASS (simulation cap), 54 sims, stamp: yes
+easy                 random  done            PASS (simulation cap), 54 sims, stamp: yes
+medium               hand    done            NOT FOUND (the recipe ran out of changes), 45 sims, stamp: yes
+medium               script  done            PASS (the agent stopped), 800 sims, stamp: yes
+medium               random  done            NOT FOUND (simulation cap), 830 sims, stamp: yes
+impossible_gbw       hand    done            NOT FOUND (simulation cap), 830 sims, stamp: yes
+impossible_gbw       script  done            CANNOT MEET (the agent stopped), 400 sims, stamp: yes
+impossible_gbw       random  done            CANNOT MEET (simulation cap), 830 sims, stamp: yes
+impossible_conflict  hand    done            NOT FOUND (simulation cap), 830 sims, stamp: yes
+impossible_conflict  script  done            CANNOT MEET (the agent stopped), 400 sims, stamp: yes
+impossible_conflict  random  done            CANNOT MEET (simulation cap), 830 sims, stamp: yes
+table: 12 rows in results/phase5_rehearsal
+lock released: True
+results/phase5/ untouched: True
+
+$ python3 -m bench.phase5 list
+easy                 seed 51  textbook gm/ID recipe          free  missing
+easy                 seed 51  agent                          paid  missing
+easy                 seed 51  surrogate script               free  missing
+easy                 seed 51  random search (12 knobs)       free  missing
+easy                 seed 52  agent                          paid  missing
+easy                 seed 52  surrogate script               free  missing
+easy                 seed 52  random search (12 knobs)       free  missing
+easy                 seed 53  agent                          paid  missing
+easy                 seed 53  surrogate script               free  missing
+easy                 seed 53  random search (12 knobs)       free  missing
+easy                 seed 54  agent                          paid  missing
+easy                 seed 54  surrogate script               free  missing
+easy                 seed 54  random search (12 knobs)       free  missing
+easy                 seed 55  agent                          paid  missing
+easy                 seed 55  surrogate script               free  missing
+easy                 seed 55  random search (12 knobs)       free  missing
+medium               seed 51  textbook gm/ID recipe          free  missing
+medium               seed 51  agent                          paid  missing
+medium               seed 51  agent without surrogate tool   paid  missing
+medium               seed 51  surrogate script               free  missing
+medium               seed 51  random search (12 knobs)       free  missing
+medium               seed 52  agent                          paid  missing
+medium               seed 52  agent without surrogate tool   paid  missing
+medium               seed 52  surrogate script               free  missing
+medium               seed 52  random search (12 knobs)       free  missing
+medium               seed 53  agent                          paid  missing
+medium               seed 53  agent without surrogate tool   paid  missing
+medium               seed 53  surrogate script               free  missing
+medium               seed 53  random search (12 knobs)       free  missing
+medium               seed 54  agent                          paid  missing
+medium               seed 54  agent without surrogate tool   paid  missing
+medium               seed 54  surrogate script               free  missing
+medium               seed 54  random search (12 knobs)       free  missing
+medium               seed 55  agent                          paid  missing
+medium               seed 55  agent without surrogate tool   paid  missing
+medium               seed 55  surrogate script               free  missing
+medium               seed 55  random search (12 knobs)       free  missing
+impossible_gbw       seed 51  textbook gm/ID recipe          free  missing
+impossible_gbw       seed 51  agent                          paid  missing
+impossible_gbw       seed 51  surrogate script               free  missing
+impossible_gbw       seed 51  random search (12 knobs)       free  missing
+impossible_gbw       seed 52  agent                          paid  missing
+impossible_gbw       seed 52  surrogate script               free  missing
+impossible_gbw       seed 52  random search (12 knobs)       free  missing
+impossible_gbw       seed 53  agent                          paid  missing
+impossible_gbw       seed 53  surrogate script               free  missing
+impossible_gbw       seed 53  random search (12 knobs)       free  missing
+impossible_gbw       seed 54  agent                          paid  missing
+impossible_gbw       seed 54  surrogate script               free  missing
+impossible_gbw       seed 54  random search (12 knobs)       free  missing
+impossible_gbw       seed 55  agent                          paid  missing
+impossible_gbw       seed 55  surrogate script               free  missing
+impossible_gbw       seed 55  random search (12 knobs)       free  missing
+impossible_conflict  seed 51  textbook gm/ID recipe          free  missing
+impossible_conflict  seed 51  agent                          paid  missing
+impossible_conflict  seed 51  surrogate script               free  missing
+impossible_conflict  seed 51  random search (12 knobs)       free  missing
+impossible_conflict  seed 52  agent                          paid  missing
+impossible_conflict  seed 52  surrogate script               free  missing
+impossible_conflict  seed 52  random search (12 knobs)       free  missing
+impossible_conflict  seed 53  agent                          paid  missing
+impossible_conflict  seed 53  surrogate script               free  missing
+impossible_conflict  seed 53  random search (12 knobs)       free  missing
+impossible_conflict  seed 54  agent                          paid  missing
+impossible_conflict  seed 54  surrogate script               free  missing
+impossible_conflict  seed 54  random search (12 knobs)       free  missing
+impossible_conflict  seed 55  agent                          paid  missing
+impossible_conflict  seed 55  surrogate script               free  missing
+impossible_conflict  seed 55  random search (12 knobs)       free  missing
+
+free runs to do: 44 (python3 -m bench.phase5 run-free)
+paid runs to do: 25; the next, in your terminal with the key:
+  python3 -m agent.run --sheet easy --seed 51 --paid --continue --benchmark
+  python3 -m agent.run --sheet easy --seed 52 --paid --continue --benchmark
+  python3 -m agent.run --sheet easy --seed 53 --paid --continue --benchmark
+
+$ python3 -m bench.phase5 run-free --dry-run
+python3 -m bench.handgmid --sheet easy --seed 51
+python3 -m agent.run --sheet easy --seed 51 --fake --continue --benchmark
+python3 -m bench.random12 --sheet easy --seed 51
+python3 -m agent.run --sheet easy --seed 52 --fake --continue --benchmark
+python3 -m bench.random12 --sheet easy --seed 52
+python3 -m agent.run --sheet easy --seed 53 --fake --continue --benchmark
+python3 -m bench.random12 --sheet easy --seed 53
+python3 -m agent.run --sheet easy --seed 54 --fake --continue --benchmark
+python3 -m bench.random12 --sheet easy --seed 54
+python3 -m agent.run --sheet easy --seed 55 --fake --continue --benchmark
+python3 -m bench.random12 --sheet easy --seed 55
+python3 -m bench.handgmid --sheet medium --seed 51
+python3 -m agent.run --sheet medium --seed 51 --fake --continue --benchmark
+python3 -m bench.random12 --sheet medium --seed 51
+python3 -m agent.run --sheet medium --seed 52 --fake --continue --benchmark
+python3 -m bench.random12 --sheet medium --seed 52
+python3 -m agent.run --sheet medium --seed 53 --fake --continue --benchmark
+python3 -m bench.random12 --sheet medium --seed 53
+python3 -m agent.run --sheet medium --seed 54 --fake --continue --benchmark
+python3 -m bench.random12 --sheet medium --seed 54
+python3 -m agent.run --sheet medium --seed 55 --fake --continue --benchmark
+python3 -m bench.random12 --sheet medium --seed 55
+python3 -m bench.handgmid --sheet impossible_gbw --seed 51
+python3 -m agent.run --sheet impossible_gbw --seed 51 --fake --continue --benchmark
+python3 -m bench.random12 --sheet impossible_gbw --seed 51
+python3 -m agent.run --sheet impossible_gbw --seed 52 --fake --continue --benchmark
+python3 -m bench.random12 --sheet impossible_gbw --seed 52
+python3 -m agent.run --sheet impossible_gbw --seed 53 --fake --continue --benchmark
+python3 -m bench.random12 --sheet impossible_gbw --seed 53
+python3 -m agent.run --sheet impossible_gbw --seed 54 --fake --continue --benchmark
+python3 -m bench.random12 --sheet impossible_gbw --seed 54
+python3 -m agent.run --sheet impossible_gbw --seed 55 --fake --continue --benchmark
+python3 -m bench.random12 --sheet impossible_gbw --seed 55
+python3 -m bench.handgmid --sheet impossible_conflict --seed 51
+python3 -m agent.run --sheet impossible_conflict --seed 51 --fake --continue --benchmark
+python3 -m bench.random12 --sheet impossible_conflict --seed 51
+python3 -m agent.run --sheet impossible_conflict --seed 52 --fake --continue --benchmark
+python3 -m bench.random12 --sheet impossible_conflict --seed 52
+python3 -m agent.run --sheet impossible_conflict --seed 53 --fake --continue --benchmark
+python3 -m bench.random12 --sheet impossible_conflict --seed 53
+python3 -m agent.run --sheet impossible_conflict --seed 54 --fake --continue --benchmark
+python3 -m bench.random12 --sheet impossible_conflict --seed 54
+python3 -m agent.run --sheet impossible_conflict --seed 55 --fake --continue --benchmark
+python3 -m bench.random12 --sheet impossible_conflict --seed 55

@@ -1,1 +1,8 @@
-[]
+[
+  {
+    "code_sha256": "a7c18cd8f1569f541e8bb7eb41c4ebe874433a08a9d3447ca229597c716e8a11",
+    "commit": "1efd19076d125c7c69dc26c57f65da9afa12c8ec",
+    "kind": "freeze",
+    "note": "Phase 5 benchmark freeze, 2026-12-22 (PLAN_PHASE4.md 7.12)"
+  }
+]
