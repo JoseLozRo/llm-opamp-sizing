@@ -1,0 +1,732 @@
+{
+ "verdict": "PASS",
+ "stopped_by": "simulation cap",
+ "best_design": 104,
+ "cannot_meet_evidence": {
+  "different_designs": "118 of 20",
+  "enough": true
+ },
+ "final_test": null,
+ "sims": 830,
+ "sims_at_pass": 320,
+ "rounds": 0,
+ "full_checks": 6,
+ "designs": 118,
+ "goal": "lowest worst-case power after the first PASS",
+ "passes": [
+  {
+   "design_id": 56,
+   "power_uW": 153.8156,
+   "sims": 320,
+   "rounds": 0,
+   "full_checks": 1,
+   "usd": 0.0,
+   "minutes": 6.55,
+   "best_so_far": true,
+   "tightest": "swing_V",
+   "tightest_margin_pct": 2.7
+  },
+  {
+   "design_id": 67,
+   "power_uW": 136.7068,
+   "sims": 440,
+   "rounds": 0,
+   "full_checks": 2,
+   "usd": 0.0,
+   "minutes": 9.44,
+   "best_so_far": true,
+   "tightest": "gain_dB",
+   "tightest_margin_pct": 1.6
+  },
+  {
+   "design_id": 74,
+   "power_uW": 101.366,
+   "sims": 520,
+   "rounds": 0,
+   "full_checks": 3,
+   "usd": 0.0,
+   "minutes": 10.98,
+   "best_so_far": true,
+   "tightest": "cmrr_dB",
+   "tightest_margin_pct": 5.3
+  },
+  {
+   "design_id": 95,
+   "power_uW": 91.53413,
+   "sims": 640,
+   "rounds": 0,
+   "full_checks": 4,
+   "usd": 0.0,
+   "minutes": 13.76,
+   "best_so_far": true,
+   "tightest": "gain_dB",
+   "tightest_margin_pct": 0.7
+  },
+  {
+   "design_id": 94,
+   "power_uW": 89.98774,
+   "sims": 680,
+   "rounds": 0,
+   "full_checks": 5,
+   "usd": 0.0,
+   "minutes": 14.04,
+   "best_so_far": true,
+   "tightest": "swing_V",
+   "tightest_margin_pct": 2.3
+  },
+  {
+   "design_id": 104,
+   "power_uW": 89.83872,
+   "sims": 760,
+   "rounds": 0,
+   "full_checks": 6,
+   "usd": 0.0,
+   "minutes": 15.55,
+   "best_so_far": true,
+   "tightest": "gbw_MHz",
+   "tightest_margin_pct": 0.2
+  }
+ ],
+ "first_pass": {
+  "design_id": 56,
+  "power_uW": 153.8156,
+  "sims": 320,
+  "rounds": 0,
+  "full_checks": 1,
+  "usd": 0.0,
+  "minutes": 6.55,
+  "best_so_far": true,
+  "tightest": "swing_V",
+  "tightest_margin_pct": 2.7
+ },
+ "best_power_after_sims": {
+  "200": null,
+  "400": 153.8156,
+  "600": 101.366,
+  "830": 89.83872
+ },
+ "full_check_use": {
+  "used": 6,
+  "failed": 0,
+  "refused": {
+   "cannot_beat_the_best_pass": 13,
+   "pre_check_power_too_high": 0,
+   "no_full_checks_left": 0
+  },
+  "pre_check_sims": 10
+ },
+ "knobs": {
+  "gmid_in": 21.61,
+  "L_in": 0.9256,
+  "gmid_mir": 10.28,
+  "L_mir": 0.3055,
+  "gmid_tail": 21.39,
+  "L_tail": 0.9322,
+  "gmid_6": 14.51,
+  "L_6": 0.606,
+  "Itail": 7.617,
+  "ratio": 3.71,
+  "Cc": 0.4271,
+  "Rz": 13.47
+ },
+ "conditions": 45,
+ "specs": {
+  "gain_dB": {
+   "limit": ">65",
+   "worst": 72.58,
+   "margin_pct": 11.7,
+   "at": 33
+  },
+  "gbw_MHz": {
+   "limit": ">20",
+   "worst": 20.03,
+   "margin_pct": 0.2,
+   "at": 24
+  },
+  "pm_deg": {
+   "limit": ">60",
+   "worst": 64.69,
+   "margin_pct": 7.8,
+   "at": 38
+  },
+  "slew_V_per_us": {
+   "limit": ">10",
+   "worst": 10.59,
+   "margin_pct": 5.9,
+   "at": 33
+  },
+  "swing_V": {
+   "limit": ">1.2",
+   "worst": 1.216,
+   "margin_pct": 1.3,
+   "at": 24
+  },
+  "cmrr_dB": {
+   "limit": ">60",
+   "worst": 70.5,
+   "margin_pct": 17.5,
+   "at": 42
+  },
+  "psrr_dB": {
+   "limit": ">50",
+   "worst": 62.91,
+   "margin_pct": 25.8,
+   "at": 9
+  },
+  "power_uW": {
+   "limit": "<300",
+   "worst": 89.84,
+   "margin_pct": 70.1,
+   "at": 44
+  }
+ },
+ "method": "SCBO (BoTorch), added after the freeze",
+ "sheet": "medium",
+ "seed": 54,
+ "paid": false,
+ "model": null,
+ "replies": 0,
+ "replies_without_reason": 0,
+ "usd": 0.0,
+ "calls": [],
+ "wall_s": 1064.6177322864532,
+ "redrawn_unbuildable": 19,
+ "stamp": {
+  "commit": "87cf6a0c3fbbd229a3c03cedf098295ea0f75b7e",
+  "code_sha256": "a7c18cd8f1569f541e8bb7eb41c4ebe874433a08a9d3447ca229597c716e8a11",
+  "untracked_code": [],
+  "clean_tree": true,
+  "surrogate_sha256": "fc3aca23cf3583c7612e7b855e2d04f20e7645bf34f1a77bdeb5a7e4064c9cd3",
+  "sky130_models_sha256": "15aa6b4e92e2650bf796857a759849b13995788edf42f24876db26969d049d76",
+  "sky130_model_files": 25,
+  "versions": {
+   "ngspice": "ngspice-45.2",
+   "python": "3.14.4",
+   "numpy": "2.5.5",
+   "scikit-learn": "1.10.0"
+  },
+  "caps": {
+   "budget": {
+    "easy": {
+     "sims": 60,
+     "rounds": 10,
+     "full_checks": 8
+    }
+   },
+   "default_budget": {
+    "sims": 900,
+    "rounds": 10,
+    "full_checks": 8
+   },
+   "full_checks": 10,
+   "max_time_s": 3600,
+   "usd": 2.0
+  },
+  "bo_sha256": "00dd1ddce5e800a9fa7418ae6f30474f7c29d9d3ed7b249bef5fb87168d074f0",
+  "untracked_bo": [],
+  "bo_versions": {
+   "botorch": "0.18.1",
+   "gpytorch": "1.15.2",
+   "linear_operator": "0.6.1",
+   "torch": "2.15.0+cpu",
+   "scipy": "1.18.1"
+  }
+ },
+ "bo": {
+  "refit": "A",
+  "restarts": 0,
+  "failed_fits": 0,
+  "limits": {
+   "gain_dB": 65.0,
+   "gbw_MHz": 20.0,
+   "pm_deg": 62.5,
+   "slew_V_per_us": 10.0,
+   "swing_V": 1.2,
+   "cmrr_dB": 60.0,
+   "psrr_dB": 50.0,
+   "power_uW": 300.0
+  },
+  "region_size": 0.4
+ },
+ "report_columns": {
+  "pass_designs": 6,
+  "report_sims": 270,
+  "designs": [
+   {
+    "design_id": 104,
+    "reported": true,
+    "verdict": "PASS",
+    "knobs": {
+     "gmid_in": 21.61,
+     "L_in": 0.9256,
+     "gmid_mir": 10.28,
+     "L_mir": 0.3055,
+     "gmid_tail": 21.39,
+     "L_tail": 0.9322,
+     "gmid_6": 14.51,
+     "L_6": 0.606,
+     "Itail": 7.617,
+     "ratio": 3.71,
+     "Cc": 0.4271,
+     "Rz": 13.47
+    },
+    "margins": {
+     "gbw_MHz": {
+      "limit": ">20",
+      "worst": 20.03,
+      "margin_pct": 0.2,
+      "at": 24
+     },
+     "swing_V": {
+      "limit": ">1.2",
+      "worst": 1.216,
+      "margin_pct": 1.3,
+      "at": 24
+     },
+     "slew_V_per_us": {
+      "limit": ">10",
+      "worst": 10.59,
+      "margin_pct": 5.9,
+      "at": 33
+     },
+     "pm_deg": {
+      "limit": ">60",
+      "worst": 64.69,
+      "margin_pct": 7.8,
+      "at": 38
+     },
+     "gain_dB": {
+      "limit": ">65",
+      "worst": 72.58,
+      "margin_pct": 11.7,
+      "at": 33
+     },
+     "cmrr_dB": {
+      "limit": ">60",
+      "worst": 70.5,
+      "margin_pct": 17.5,
+      "at": 42
+     },
+     "psrr_dB": {
+      "limit": ">50",
+      "worst": 62.91,
+      "margin_pct": 25.8,
+      "at": 9
+     },
+     "power_uW": {
+      "limit": "<300",
+      "worst": 89.84,
+      "margin_pct": 70.1,
+      "at": 44
+     }
+    },
+    "gain_freq_MHz": {
+     "worst": 22.2,
+     "at": 33,
+     "measured": "45 of 45"
+    },
+    "settling_ns": {
+     "worst": 34.15,
+     "at": 24,
+     "measured": "45 of 45"
+    }
+   },
+   {
+    "design_id": 94,
+    "reported": false,
+    "verdict": "PASS",
+    "knobs": {
+     "gmid_in": 20.8,
+     "L_in": 0.7357,
+     "gmid_mir": 12.76,
+     "L_mir": 0.3486,
+     "gmid_tail": 18.03,
+     "L_tail": 0.9043,
+     "gmid_6": 14.66,
+     "L_6": 0.3836,
+     "Itail": 8.188,
+     "ratio": 2.981,
+     "Cc": 0.3776,
+     "Rz": 11.54
+    },
+    "margins": {
+     "swing_V": {
+      "limit": ">1.2",
+      "worst": 1.228,
+      "margin_pct": 2.3,
+      "at": 24
+     },
+     "gain_dB": {
+      "limit": ">65",
+      "worst": 68.04,
+      "margin_pct": 4.7,
+      "at": 33
+     },
+     "slew_V_per_us": {
+      "limit": ">10",
+      "worst": 10.83,
+      "margin_pct": 8.3,
+      "at": 36
+     },
+     "pm_deg": {
+      "limit": ">60",
+      "worst": 65.46,
+      "margin_pct": 9.1,
+      "at": 43
+     },
+     "gbw_MHz": {
+      "limit": ">20",
+      "worst": 21.87,
+      "margin_pct": 9.4,
+      "at": 33
+     },
+     "cmrr_dB": {
+      "limit": ">60",
+      "worst": 69.56,
+      "margin_pct": 15.9,
+      "at": 24
+     },
+     "psrr_dB": {
+      "limit": ">50",
+      "worst": 66.23,
+      "margin_pct": 32.5,
+      "at": 27
+     },
+     "power_uW": {
+      "limit": "<300",
+      "worst": 89.99,
+      "margin_pct": 70.0,
+      "at": 29
+     }
+    },
+    "gain_freq_MHz": {
+     "worst": 25.64,
+     "at": 33,
+     "measured": "45 of 45"
+    },
+    "settling_ns": {
+     "worst": 33.08,
+     "at": 24,
+     "measured": "45 of 45"
+    }
+   },
+   {
+    "design_id": 95,
+    "reported": false,
+    "verdict": "PASS",
+    "knobs": {
+     "gmid_in": 21.28,
+     "L_in": 0.4413,
+     "gmid_mir": 15.64,
+     "L_mir": 0.5077,
+     "gmid_tail": 19.3,
+     "L_tail": 0.6276,
+     "gmid_6": 14.25,
+     "L_6": 0.294,
+     "Itail": 7.372,
+     "ratio": 3.276,
+     "Cc": 0.3541,
+     "Rz": 14.5
+    },
+    "margins": {
+     "gain_dB": {
+      "limit": ">65",
+      "worst": 65.47,
+      "margin_pct": 0.7,
+      "at": 15
+     },
+     "swing_V": {
+      "limit": ">1.2",
+      "worst": 1.252,
+      "margin_pct": 4.3,
+      "at": 24
+     },
+     "slew_V_per_us": {
+      "limit": ">10",
+      "worst": 10.67,
+      "margin_pct": 6.7,
+      "at": 36
+     },
+     "cmrr_dB": {
+      "limit": ">60",
+      "worst": 65.75,
+      "margin_pct": 9.6,
+      "at": 27
+     },
+     "gbw_MHz": {
+      "limit": ">20",
+      "worst": 22.56,
+      "margin_pct": 12.8,
+      "at": 33
+     },
+     "pm_deg": {
+      "limit": ">60",
+      "worst": 71.0,
+      "margin_pct": 18.3,
+      "at": 42
+     },
+     "psrr_dB": {
+      "limit": ">50",
+      "worst": 66.01,
+      "margin_pct": 32.0,
+      "at": 36
+     },
+     "power_uW": {
+      "limit": "<300",
+      "worst": 91.53,
+      "margin_pct": 69.5,
+      "at": 35
+     }
+    },
+    "gain_freq_MHz": {
+     "worst": 24.65,
+     "at": 33,
+     "measured": "45 of 45"
+    },
+    "settling_ns": {
+     "worst": 27.75,
+     "at": 42,
+     "measured": "45 of 45"
+    }
+   },
+   {
+    "design_id": 74,
+    "reported": false,
+    "verdict": "PASS",
+    "knobs": {
+     "gmid_in": 20.81,
+     "L_in": 0.7073,
+     "gmid_mir": 13.47,
+     "L_mir": 0.6369,
+     "gmid_tail": 21.48,
+     "L_tail": 0.996,
+     "gmid_6": 14.19,
+     "L_6": 0.3666,
+     "Itail": 10.22,
+     "ratio": 2.953,
+     "Cc": 0.4828,
+     "Rz": 10.83
+    },
+    "margins": {
+     "cmrr_dB": {
+      "limit": ">60",
+      "worst": 63.19,
+      "margin_pct": 5.3,
+      "at": 39
+     },
+     "swing_V": {
+      "limit": ">1.2",
+      "worst": 1.269,
+      "margin_pct": 5.8,
+      "at": 24
+     },
+     "slew_V_per_us": {
+      "limit": ">10",
+      "worst": 10.73,
+      "margin_pct": 7.3,
+      "at": 36
+     },
+     "gain_dB": {
+      "limit": ">65",
+      "worst": 71.79,
+      "margin_pct": 10.5,
+      "at": 33
+     },
+     "gbw_MHz": {
+      "limit": ">20",
+      "worst": 22.61,
+      "margin_pct": 13.1,
+      "at": 33
+     },
+     "pm_deg": {
+      "limit": ">60",
+      "worst": 69.82,
+      "margin_pct": 16.4,
+      "at": 24
+     },
+     "psrr_dB": {
+      "limit": ">50",
+      "worst": 65.66,
+      "margin_pct": 31.3,
+      "at": 42
+     },
+     "power_uW": {
+      "limit": "<300",
+      "worst": 101.4,
+      "margin_pct": 66.2,
+      "at": 44
+     }
+    },
+    "gain_freq_MHz": {
+     "worst": 25.36,
+     "at": 33,
+     "measured": "45 of 45"
+    },
+    "settling_ns": {
+     "worst": 30.47,
+     "at": 24,
+     "measured": "45 of 45"
+    }
+   },
+   {
+    "design_id": 67,
+    "reported": false,
+    "verdict": "PASS",
+    "knobs": {
+     "gmid_in": 22.12,
+     "L_in": 0.6106,
+     "gmid_mir": 15.72,
+     "L_mir": 0.496,
+     "gmid_tail": 21.07,
+     "L_tail": 0.6508,
+     "gmid_6": 13.56,
+     "L_6": 0.2719,
+     "Itail": 11.41,
+     "ratio": 3.682,
+     "Cc": 0.594,
+     "Rz": 8.795
+    },
+    "margins": {
+     "gain_dB": {
+      "limit": ">65",
+      "worst": 66.05,
+      "margin_pct": 1.6,
+      "at": 33
+     },
+     "swing_V": {
+      "limit": ">1.2",
+      "worst": 1.273,
+      "margin_pct": 6.1,
+      "at": 24
+     },
+     "cmrr_dB": {
+      "limit": ">60",
+      "worst": 67.47,
+      "margin_pct": 12.5,
+      "at": 27
+     },
+     "gbw_MHz": {
+      "limit": ">20",
+      "worst": 24.02,
+      "margin_pct": 20.1,
+      "at": 33
+     },
+     "pm_deg": {
+      "limit": ">60",
+      "worst": 81.0,
+      "margin_pct": 35.0,
+      "at": 42
+     },
+     "psrr_dB": {
+      "limit": ">50",
+      "worst": 67.58,
+      "margin_pct": 35.2,
+      "at": 36
+     },
+     "slew_V_per_us": {
+      "limit": ">10",
+      "worst": 13.72,
+      "margin_pct": 37.2,
+      "at": 33
+     },
+     "power_uW": {
+      "limit": "<300",
+      "worst": 136.7,
+      "margin_pct": 54.4,
+      "at": 35
+     }
+    },
+    "gain_freq_MHz": {
+     "worst": 23.73,
+     "at": 33,
+     "measured": "45 of 45"
+    },
+    "settling_ns": {
+     "worst": 23.78,
+     "at": 33,
+     "measured": "45 of 45"
+    }
+   },
+   {
+    "design_id": 56,
+    "reported": false,
+    "verdict": "PASS",
+    "knobs": {
+     "gmid_in": 19.23,
+     "L_in": 1.186,
+     "gmid_mir": 15.17,
+     "L_mir": 0.563,
+     "gmid_tail": 16.57,
+     "L_tail": 1.349,
+     "gmid_6": 13.38,
+     "L_6": 0.2089,
+     "Itail": 9.21,
+     "ratio": 5.636,
+     "Cc": 0.3229,
+     "Rz": 7.904
+    },
+    "margins": {
+     "swing_V": {
+      "limit": ">1.2",
+      "worst": 1.233,
+      "margin_pct": 2.7,
+      "at": 24
+     },
+     "gain_dB": {
+      "limit": ">65",
+      "worst": 67.25,
+      "margin_pct": 3.5,
+      "at": 33
+     },
+     "cmrr_dB": {
+      "limit": ">60",
+      "worst": 63.82,
+      "margin_pct": 6.4,
+      "at": 27
+     },
+     "pm_deg": {
+      "limit": ">60",
+      "worst": 66.99,
+      "margin_pct": 11.7,
+      "at": 42
+     },
+     "gbw_MHz": {
+      "limit": ">20",
+      "worst": 28.14,
+      "margin_pct": 40.7,
+      "at": 33
+     },
+     "psrr_dB": {
+      "limit": ">50",
+      "worst": 71.54,
+      "margin_pct": 43.1,
+      "at": 9
+     },
+     "power_uW": {
+      "limit": "<300",
+      "worst": 153.8,
+      "margin_pct": 48.7,
+      "at": 20
+     },
+     "slew_V_per_us": {
+      "limit": ">10",
+      "worst": 19.02,
+      "margin_pct": 90.2,
+      "at": 33
+     }
+    },
+    "gain_freq_MHz": {
+     "worst": 31.24,
+     "at": 33,
+     "measured": "45 of 45"
+    },
+    "settling_ns": {
+     "worst": 23.26,
+     "at": 24,
+     "measured": "45 of 45"
+    }
+   }
+  ],
+  "wall_s": 75.6
+ }
+}

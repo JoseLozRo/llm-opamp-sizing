@@ -1,0 +1,176 @@
+{
+ "verdict": "NOT FOUND",
+ "stopped_by": "simulation cap",
+ "best_design": 16,
+ "cannot_meet_evidence": {
+  "different_designs": "9 of 20",
+  "enough": false
+ },
+ "final_test": null,
+ "sims": 870,
+ "sims_at_pass": null,
+ "rounds": 0,
+ "full_checks": 0,
+ "designs": 166,
+ "goal": "lowest worst-case power after the first PASS",
+ "passes": [],
+ "first_pass": null,
+ "best_power_after_sims": {
+  "200": null,
+  "400": null,
+  "600": null,
+  "830": null
+ },
+ "full_check_use": {
+  "used": 0,
+  "failed": 0,
+  "refused": {
+   "cannot_beat_the_best_pass": 0,
+   "pre_check_power_too_high": 0,
+   "no_full_checks_left": 0
+  },
+  "pre_check_sims": 0
+ },
+ "knobs": {
+  "gmid_in": 20.0,
+  "L_in": 0.5,
+  "gmid_mir": 11.0,
+  "L_mir": 0.5,
+  "gmid_tail": 17.0,
+  "L_tail": 1.0,
+  "gmid_6": 11.0,
+  "L_6": 0.5,
+  "Itail": 5.0,
+  "ratio": 6.429,
+  "Cc": 0.44,
+  "Rz": 2.828
+ },
+ "conditions": 45,
+ "specs": {
+  "gain_dB": {
+   "limit": ">65",
+   "worst": 70.62,
+   "margin_pct": 8.6,
+   "at": 15
+  },
+  "slew_V_per_us": {
+   "limit": ">40",
+   "worst": 8.594,
+   "margin_pct": -78.5,
+   "at": 33
+  },
+  "power_uW": {
+   "limit": "<40",
+   "worst": 110.1,
+   "margin_pct": -175.3,
+   "at": 20
+  }
+ },
+ "blocking": {
+  "spec": "power_uW",
+  "condition": "ss -40C 1.89V",
+  "failing_specs": [
+   "power_uW",
+   "slew_V_per_us"
+  ]
+ },
+ "meaning": "not with this topology, these ranges and this budget; not a proof",
+ "method": "textbook gm/ID recipe, written by Claude Code from textbook rules, approved by Jose before any simulation",
+ "sheet": "impossible_conflict",
+ "seed": 51,
+ "paid": false,
+ "model": null,
+ "replies": 0,
+ "replies_without_reason": 0,
+ "usd": 0.0,
+ "calls": [],
+ "wall_s": 459.88591957092285,
+ "stamp": {
+  "commit": "5f35d89232dc1987b86606d79cc46845d2f27d57",
+  "code_sha256": "a7c18cd8f1569f541e8bb7eb41c4ebe874433a08a9d3447ca229597c716e8a11",
+  "untracked_code": [],
+  "clean_tree": true,
+  "surrogate_sha256": "fc3aca23cf3583c7612e7b855e2d04f20e7645bf34f1a77bdeb5a7e4064c9cd3",
+  "sky130_models_sha256": "15aa6b4e92e2650bf796857a759849b13995788edf42f24876db26969d049d76",
+  "sky130_model_files": 25,
+  "versions": {
+   "ngspice": "ngspice-45.2",
+   "python": "3.14.4",
+   "numpy": "2.5.5",
+   "scikit-learn": "1.10.0"
+  },
+  "caps": {
+   "budget": {
+    "easy": {
+     "sims": 60,
+     "rounds": 10,
+     "full_checks": 8
+    }
+   },
+   "default_budget": {
+    "sims": 900,
+    "rounds": 10,
+    "full_checks": 8
+   },
+   "full_checks": 10,
+   "max_time_s": 3600,
+   "usd": 2.0
+  }
+ },
+ "report_columns": {
+  "pass_designs": 0,
+  "report_sims": 45,
+  "designs": [
+   {
+    "design_id": 16,
+    "reported": true,
+    "verdict": "FAIL",
+    "knobs": {
+     "gmid_in": 20.0,
+     "L_in": 0.5,
+     "gmid_mir": 11.0,
+     "L_mir": 0.5,
+     "gmid_tail": 17.0,
+     "L_tail": 1.0,
+     "gmid_6": 11.0,
+     "L_6": 0.5,
+     "Itail": 5.0,
+     "ratio": 6.429,
+     "Cc": 0.44,
+     "Rz": 2.828
+    },
+    "margins": {
+     "power_uW": {
+      "limit": "<40",
+      "worst": 110.1,
+      "margin_pct": -175.3,
+      "at": 20
+     },
+     "slew_V_per_us": {
+      "limit": ">40",
+      "worst": 8.594,
+      "margin_pct": -78.5,
+      "at": 33
+     },
+     "gain_dB": {
+      "limit": ">65",
+      "worst": 70.62,
+      "margin_pct": 8.6,
+      "at": 15
+     }
+    },
+    "gain_freq_MHz": {
+     "worst": 13.32,
+     "at": 33,
+     "measured": "45 of 45"
+    },
+    "settling_ns": {
+     "worst": 52.57,
+     "at": 24,
+     "measured": "45 of 45"
+    }
+   }
+  ],
+  "wall_s": 12.8
+ }
+}

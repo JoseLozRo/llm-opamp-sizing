@@ -1,0 +1,376 @@
+{
+ "verdict": "CANNOT MEET",
+ "stopped_by": "simulation cap",
+ "best_design": 55,
+ "cannot_meet_evidence": {
+  "different_designs": "149 of 20",
+  "enough": true
+ },
+ "final_test": {
+  "optimistic_score": -0.7110675938129132,
+  "result": "all failed",
+  "sims": 25,
+  "designs": [
+   {
+    "knobs": {
+     "gmid_in": 19.81,
+     "L_in": 0.3786,
+     "gmid_mir": 11.18,
+     "L_mir": 0.4085,
+     "gmid_tail": 22.0,
+     "L_tail": 0.5197,
+     "gmid_6": 6.0,
+     "L_6": 0.355,
+     "Itail": 5.48,
+     "ratio": 4.001,
+     "Cc": 0.3,
+     "Rz": 0.6759
+    },
+    "optimistic_score": -0.7111,
+    "outcome": "fails",
+    "failing_specs": {
+     "gain_dB": {
+      "limit": ">65",
+      "worst": 54.51,
+      "margin_pct": -16.1,
+      "at": 36
+     },
+     "slew_V_per_us": {
+      "limit": ">40",
+      "worst": 8.237,
+      "margin_pct": -79.4,
+      "at": 36
+     },
+     "power_uW": {
+      "limit": "<40",
+      "worst": 70.15,
+      "margin_pct": -75.4,
+      "at": 29
+     }
+    }
+   },
+   {
+    "knobs": {
+     "gmid_in": 19.55,
+     "L_in": 0.3263,
+     "gmid_mir": 6.564,
+     "L_mir": 0.6018,
+     "gmid_tail": 22.0,
+     "L_tail": 0.857,
+     "gmid_6": 10.79,
+     "L_6": 0.8506,
+     "Itail": 5.839,
+     "ratio": 3.799,
+     "Cc": 0.3048,
+     "Rz": 2.179
+    },
+    "optimistic_score": -0.7131,
+    "outcome": "fails",
+    "failing_specs": {
+     "slew_V_per_us": {
+      "limit": ">40",
+      "worst": 8.901,
+      "margin_pct": -77.7,
+      "at": 36
+     },
+     "power_uW": {
+      "limit": "<40",
+      "worst": 69.93,
+      "margin_pct": -74.8,
+      "at": 29
+     }
+    }
+   },
+   {
+    "knobs": {
+     "gmid_in": 19.3,
+     "L_in": 0.4069,
+     "gmid_mir": 6.572,
+     "L_mir": 0.6617,
+     "gmid_tail": 21.3,
+     "L_tail": 0.775,
+     "gmid_6": 11.32,
+     "L_6": 0.7411,
+     "Itail": 5.294,
+     "ratio": 3.984,
+     "Cc": 0.3,
+     "Rz": 2.164
+    },
+    "optimistic_score": -0.7189,
+    "outcome": "fails",
+    "failing_specs": {
+     "slew_V_per_us": {
+      "limit": ">40",
+      "worst": 9.027,
+      "margin_pct": -77.4,
+      "at": 36
+     },
+     "power_uW": {
+      "limit": "<40",
+      "worst": 68.99,
+      "margin_pct": -72.5,
+      "at": 29
+     }
+    }
+   },
+   {
+    "knobs": {
+     "gmid_in": 18.73,
+     "L_in": 0.51,
+     "gmid_mir": 7.104,
+     "L_mir": 0.6794,
+     "gmid_tail": 21.25,
+     "L_tail": 0.9378,
+     "gmid_6": 11.94,
+     "L_6": 0.7013,
+     "Itail": 5.45,
+     "ratio": 3.884,
+     "Cc": 0.3,
+     "Rz": 0.5569
+    },
+    "optimistic_score": -0.7199,
+    "outcome": "fails",
+    "failing_specs": {
+     "slew_V_per_us": {
+      "limit": ">40",
+      "worst": 8.926,
+      "margin_pct": -77.7,
+      "at": 36
+     },
+     "power_uW": {
+      "limit": "<40",
+      "worst": 67.98,
+      "margin_pct": -69.9,
+      "at": 29
+     }
+    }
+   },
+   {
+    "knobs": {
+     "gmid_in": 19.63,
+     "L_in": 0.4549,
+     "gmid_mir": 11.69,
+     "L_mir": 0.5473,
+     "gmid_tail": 21.63,
+     "L_tail": 0.6687,
+     "gmid_6": 6.329,
+     "L_6": 0.4066,
+     "Itail": 5.0,
+     "ratio": 4.223,
+     "Cc": 0.3068,
+     "Rz": 0.3719
+    },
+    "optimistic_score": -0.72,
+    "outcome": "fails",
+    "failing_specs": {
+     "gain_dB": {
+      "limit": ">65",
+      "worst": 57.33,
+      "margin_pct": -11.8,
+      "at": 36
+     },
+     "slew_V_per_us": {
+      "limit": ">40",
+      "worst": 8.711,
+      "margin_pct": -78.2,
+      "at": 36
+     },
+     "power_uW": {
+      "limit": "<40",
+      "worst": 68.51,
+      "margin_pct": -71.3,
+      "at": 29
+     }
+    }
+   }
+  ],
+  "wall_s": 73.9
+ },
+ "sims": 895,
+ "sims_at_pass": null,
+ "rounds": 0,
+ "full_checks": 0,
+ "designs": 166,
+ "goal": "lowest worst-case power after the first PASS",
+ "passes": [],
+ "first_pass": null,
+ "best_power_after_sims": {
+  "200": null,
+  "400": null,
+  "600": null,
+  "830": null
+ },
+ "full_check_use": {
+  "used": 0,
+  "failed": 0,
+  "refused": {
+   "cannot_beat_the_best_pass": 0,
+   "pre_check_power_too_high": 0,
+   "no_full_checks_left": 0
+  },
+  "pre_check_sims": 0
+ },
+ "knobs": {
+  "gmid_in": 15.89,
+  "L_in": 0.837,
+  "gmid_mir": 15.12,
+  "L_mir": 0.4372,
+  "gmid_tail": 10.27,
+  "L_tail": 1.147,
+  "gmid_6": 13.68,
+  "L_6": 0.5732,
+  "Itail": 10.74,
+  "ratio": 1.573,
+  "Cc": 0.3135,
+  "Rz": 4.672
+ },
+ "conditions": 45,
+ "specs": {
+  "gain_dB": {
+   "limit": ">65",
+   "worst": 73.36,
+   "margin_pct": 12.9,
+   "at": 33
+  },
+  "slew_V_per_us": {
+   "limit": ">40",
+   "worst": 5.77,
+   "margin_pct": -85.6,
+   "at": 36
+  },
+  "power_uW": {
+   "limit": "<40",
+   "worst": 73.04,
+   "margin_pct": -82.6,
+   "at": 8
+  }
+ },
+ "blocking": {
+  "spec": "slew_V_per_us",
+  "condition": "sf -40C 1.71V",
+  "failing_specs": [
+   "power_uW",
+   "slew_V_per_us"
+  ]
+ },
+ "meaning": "not with this topology, these ranges and this budget; not a proof",
+ "method": "SCBO (BoTorch), added after the freeze",
+ "sheet": "impossible_conflict",
+ "seed": 51,
+ "paid": false,
+ "model": null,
+ "replies": 0,
+ "replies_without_reason": 0,
+ "usd": 0.0,
+ "calls": [],
+ "wall_s": 1059.8314981460571,
+ "redrawn_unbuildable": 19,
+ "stamp": {
+  "commit": "87cf6a0c3fbbd229a3c03cedf098295ea0f75b7e",
+  "code_sha256": "a7c18cd8f1569f541e8bb7eb41c4ebe874433a08a9d3447ca229597c716e8a11",
+  "untracked_code": [],
+  "clean_tree": true,
+  "surrogate_sha256": "fc3aca23cf3583c7612e7b855e2d04f20e7645bf34f1a77bdeb5a7e4064c9cd3",
+  "sky130_models_sha256": "15aa6b4e92e2650bf796857a759849b13995788edf42f24876db26969d049d76",
+  "sky130_model_files": 25,
+  "versions": {
+   "ngspice": "ngspice-45.2",
+   "python": "3.14.4",
+   "numpy": "2.5.5",
+   "scikit-learn": "1.10.0"
+  },
+  "caps": {
+   "budget": {
+    "easy": {
+     "sims": 60,
+     "rounds": 10,
+     "full_checks": 8
+    }
+   },
+   "default_budget": {
+    "sims": 900,
+    "rounds": 10,
+    "full_checks": 8
+   },
+   "full_checks": 10,
+   "max_time_s": 3600,
+   "usd": 2.0
+  },
+  "bo_sha256": "00dd1ddce5e800a9fa7418ae6f30474f7c29d9d3ed7b249bef5fb87168d074f0",
+  "untracked_bo": [],
+  "bo_versions": {
+   "botorch": "0.18.1",
+   "gpytorch": "1.15.2",
+   "linear_operator": "0.6.1",
+   "torch": "2.15.0+cpu",
+   "scipy": "1.18.1"
+  }
+ },
+ "bo": {
+  "refit": "A",
+  "restarts": 0,
+  "failed_fits": 0,
+  "limits": {
+   "gain_dB": 65.0,
+   "slew_V_per_us": 40.0,
+   "power_uW": 40.0
+  },
+  "region_size": 0.025
+ },
+ "report_columns": {
+  "pass_designs": 0,
+  "report_sims": 45,
+  "designs": [
+   {
+    "design_id": 55,
+    "reported": true,
+    "verdict": "FAIL",
+    "knobs": {
+     "gmid_in": 15.89,
+     "L_in": 0.837,
+     "gmid_mir": 15.12,
+     "L_mir": 0.4372,
+     "gmid_tail": 10.27,
+     "L_tail": 1.147,
+     "gmid_6": 13.68,
+     "L_6": 0.5732,
+     "Itail": 10.74,
+     "ratio": 1.573,
+     "Cc": 0.3135,
+     "Rz": 4.672
+    },
+    "margins": {
+     "slew_V_per_us": {
+      "limit": ">40",
+      "worst": 5.77,
+      "margin_pct": -85.6,
+      "at": 36
+     },
+     "power_uW": {
+      "limit": "<40",
+      "worst": 73.04,
+      "margin_pct": -82.6,
+      "at": 8
+     },
+     "gain_dB": {
+      "limit": ">65",
+      "worst": 73.36,
+      "margin_pct": 12.9,
+      "at": 33
+     }
+    },
+    "gain_freq_MHz": {
+     "worst": 27.78,
+     "at": 33,
+     "measured": "45 of 45"
+    },
+    "settling_ns": {
+     "worst": 112.5,
+     "at": 24,
+     "measured": "45 of 45"
+    }
+   }
+  ],
+  "wall_s": 12.4
+ }
+}
