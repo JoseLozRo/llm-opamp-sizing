@@ -1,7 +1,7 @@
 """
-Settings of the BO method (PLAN_BO.md section 6). Final at 10:30 on 2026-12-22, before any Phase 5 result except the
-seed-71 rehearsal. The three points of section 12 were settled at about 10:56, after Jose had seen one live log (the
-script on medium, seed 52: verdicts and simulation counts, no power values); the choices don't depend on it.
+Settings of the BO method (PLAN_BO.md section 6). Settled on 2026-12-22 while Phase 5 results, power included, were on
+Jose's screen: the main settings at 9:43, additions at 10:26-10:30, the three points of section 12 at 10:56. Section 12
+lists what had been seen at each time. No choice was based on those results.
 """
 import json
 import os

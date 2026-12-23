@@ -250,8 +250,8 @@ It chooses refit level A, B or C without running or tuning BO. It runs on the **
 5. **Main PC,** after the free and paid benchmark runs: make the venv with the same pins, check the hashes, run all
    tests, then do the timing replay. **STOP.**
 6. **Freeze BO:** the refit level, an entry in `bo/frozen.json` and the local tag `phase5-bo-freeze`. Record
-   there: all settings were locked on Dec 22, 2026, before any Phase 5 results were seen (only the seed-71 rehearsal had
-   been). Only the refit level stays open, and the 30 min rule decides it. **STOP.**
+   there: when the settings were locked on Dec 22, 2026, and which Phase 5 results had been seen by then (the timeline in
+   section 12). Only the refit level stays open, and the 30 min rule decides it. **STOP.**
 7. **The 20 final runs** on the main PC, one at a time, on Jose's word. Runs from this PC never go in the table: small
    rounding differences between processors can send BO down another path.
 
@@ -265,11 +265,19 @@ Jose approved both on Dec 22, 2026, and they are now in section 6:
 Nothing else is open except the refit level (section 9).
 
 ## 12. Settled while building (step 2)
-**What had been seen, and when (Dec 22, 2026).** The settings in sections 1-11 were final at 10:30, before any Phase 5
-result except the seed-71 rehearsal. The three points below were settled at about 10:56. By then Jose had seen one live
-Phase 5 log: the script on medium, seed 52, with verdicts and simulation counts but no power values. The three choices
-don't depend on it. The record at the BO freeze (section 10, step 6) must give both times and this log; its sentence
-"before any Phase 5 results were seen" holds for sections 1-11 only.
+**What had been seen, and when (Dec 22, 2026).** The main PC's live Phase 5 log was open on Jose's screen from about
+9:41. It shows power values.
+
+| Time | What was settled | Phase 5 results already on screen |
+|---|---|---|
+| 9:43 | The main settings | Some easy results; no medium run had finished |
+| 10:26-10:30 | Three additions to sections 1-11: how a PM limit moves (the sheet's limit plus the gap, never looser than the screen's); what happens when a full check finds a broken condition; the region centre uses only designs since a restart | Also the medium hand run and the script on medium, seed 51 (86.6 uW) |
+| 10:56 | The three points below | Also the script on medium, seed 52 (90.9 uW) |
+
+No choice was based on these results. The record at the BO freeze (section 10, step 6) must give this timeline.
+
+This corrects the first version of this section and of step 6, which said that sections 1-11 were settled before any
+Phase 5 result was seen, and that the log showed no power values. Both were wrong.
 
 Sections 1-11 did not cover these; Jose decided them:
 1. **A model fit that fails** (BoTorch: "All attempts to fit the model have failed"; 1 of about 830 fits on made-up

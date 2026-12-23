@@ -510,6 +510,52 @@ class TestRegion(unittest.TestCase):                                            
         self.assertEqual((run.proposer.models.good, run.proposer.stale, run.region.size, run.to_start), ([], True, 0.8, 24))
         self.assertEqual(run.data.limit["pm_deg"], 64.0)
 
+    def test_one_design_restarts_the_region_and_ends_a_group(self):
+        """Design 28 is a success and a PASS (100 uW). The next 84 are failures, so 112 = 14 x 8 triggers the restart
+        and ends its group. 110 and 112 pass the screen and are less than 0.1% cheaper than 28: failures for the region,
+        but worth a full check. 112 fails that check on PM by a gap of 4, passes it, or breaks in it."""
+        for case, last in (("fails", {"pm_deg": 59.0}), ("passes", {}), ("breaks", BROKEN)):
+            with self.subTest(case):
+                def change(n, c):
+                    if n == 112:
+                        return {"power_uW": 99.93, "pm_deg": 63.0, **(last if c == OTHERS[0] else {})}
+                    return {"power_uW": {28: 100.0, 110: 99.96}[n]} if n in (28, 110) else {"gain_dB": 50.0 + (n > 112) * n / 100}
+                s, _ = session(by_order(change))
+                q, log, asked, fits, after = Quick(), [], [], [], []
+                q.every = 8                                    # level C: only the restart or a limit move makes a refit due
+                quick, simulate, checks = q.propose, s.simulate, Search.full_checks
+
+                def propose(data, size, tried):                # the real models at the first step and after the restart
+                    if len(s.designs) == 24:
+                        q.learn(data)
+                    if len(s.designs) <= 112:
+                        return quick(data, size, tried)
+                    d, note = Proposer.propose(q, data, size, tried)
+                    fits.append((len(s.designs), note["fitted"], len(q.models.Y), data.centre().id))
+                    return d, note
+
+                def full_checks(run):
+                    checks(run)
+                    if len(s.designs) == 112:
+                        after.append((run.region.size, run.region.successes, run.region.failures, run.to_start, list(run.group),
+                                      run.data.active(), run.proposer.stale))
+                q.propose = propose
+                s.simulate = lambda a: (asked.append((len(s.designs), s.ids[tuple(a[k] for k in KNOBS)])) if a["conditions"] else None) or simulate(a)
+                with mock.patch.object(bc, "N_CANDIDATES", 40), mock.patch.object(Search, "full_checks", full_checks):
+                    why, run = search(s, np.random.default_rng(51), q, log=log.append)
+                self.assertEqual((why, run.restarts), ("simulation cap", 1))
+                self.assertEqual([e["sims"] for e in log if e["event"] == "restart"], [5 * 112 + 40])     # before the checks
+                self.assertEqual(asked, [(32, 28), (112, 112), (112, 110)])      # the old group is still checked, cheapest first
+                self.assertEqual([p["design_id"] for p in s.passes], [28, 112] if case == "passes" else [28, 110])
+                self.assertEqual(after, [(0.8, 0, 0, 24, [], [], True)])         # the checks leave the new region alone
+                self.assertAlmostEqual(run.data.limit["pm_deg"], 64.0 if case == "fails" else 62.5)
+                self.assertEqual([e["broken"] for e in log if e["event"] == "limits"], {"fails": [[]], "passes": [], "breaks": [[112]]}[case])
+                start = order(s)[112:136]                      # 24 new starting designs, from the same stream
+                self.assertEqual(start, stream(51, 48)[24:])
+                self.assertEqual(fits[0], (136, True, 24, 136))                  # refit on them alone; none of the old designs
+                self.assertTrue(all(centre > 112 for *_, centre in fits))
+                self.assertGreater(len(fits), 3)
+
 
 class TestFullChecks(unittest.TestCase):                                                    # 8.11, 8.12
     def checks(self, s):
