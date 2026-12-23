@@ -48,6 +48,9 @@ class Data:
         self.rows.append(Row(design_id, sizes, self.worst(results)))
         return self.rows[-1]
 
+    def row(self, design_id):
+        return next(r for r in self.rows if r.id == design_id)
+
     def restart(self):
         self.first = len(self.rows)
 
@@ -100,9 +103,10 @@ class Data:
 
     # ---- full checks
     def full_check(self, design_id, results):
-        """Learn from a full check. A broken condition: the design counts as broken, no gap is seen (12.3).
+        """Learn from a full check. A broken condition or a value that is missing: the design counts as broken, no gap
+        is seen (12.3).
         Returns the specs whose limits this check asks to move: those that fail the sheet's own limit."""
-        row = next(r for r in self.rows if r.id == design_id)
+        row = self.row(design_id)
         full = self.worst(results)
         if full is None:
             row.broken = True

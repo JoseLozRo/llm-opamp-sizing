@@ -135,7 +135,7 @@ class Search:
             d = s.designs[i]
             if d["full"]:                                # False after a refusal: nothing is learned from it
                 failed |= self.data.full_check(i, [d["results"][c] for c in s.every])
-                broken += [i] * any(r["status"] != "ok" for r in d["results"].values())
+                broken += [i] * self.data.row(i).broken      # as Data judges it: a missing value counts too
         moved = self.data.move(failed)
         if moved or broken:
             self.proposer.stale = True                   # earlier designs' values changed: refit before the next choice

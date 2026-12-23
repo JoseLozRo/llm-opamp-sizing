@@ -636,6 +636,18 @@ class TestRefit(unittest.TestCase):
         fits, _ = self.run_level("C", 5 * 34 + 40, by_order(change))
         self.assertEqual(fits, [27, 32])                       # 27 fails its full check when the group ends, at 32
 
+    def test_a_full_check_that_breaks_a_design_forces_a_refit(self):
+        """However it breaks: a bad status, or status "ok" with a value that is missing or not finite. Level B: the first
+        fit is at 27, so it is due at 31 and 35; the group ends at 32."""
+        for name, bad in (("status", BROKEN), ("nan", {"gain_dB": math.nan}), ("inf", {"gain_dB": math.inf})):
+            with self.subTest(name):
+                def change(n, c):
+                    if n < 27:
+                        return BROKEN
+                    return (bad if c == OTHERS[0] else {}) if n == 27 else {"gain_dB": 50.0 + n % 5, "power_uW": 200.0 + n}
+                fits, _ = self.run_level("B", 5 * 37 + 40, by_order(change))
+                self.assertEqual(fits, [27, 31, 32, 36])
+
     def test_extend_keeps_settings_and_standardization(self):
         data = filled(*({"power_uW": 100.0 + 9 * i, "gain_dB": 60.0 + i} for i in range(12)))
         X, Y = data.targets()
@@ -693,6 +705,14 @@ from tests import test_bo
 out = sys.argv[1]
 phase5.OUT, bc.OUT_REHEARSAL, bc.N_CANDIDATES = os.path.join(out, "phase5"), os.path.join(out, "bo"), 40
 session = test_bo.session(test_bo.smooth, budget=test_bo.usable(5 * 30 + 40))[0]
+asked = []
+class Watched:                                                 # the surrogate's stand-in: every use is written down
+    def __init__(self, inner):
+        self.inner = inner
+    def __getattr__(self, name):
+        asked.append((phase[0], name))
+        return getattr(self.inner, name)
+session.suggester = Watched(session.suggester)
 run.Session = lambda *a, **k: session
 real_stamp, real_finish = run.stamp, run.finish
 def stamp():
@@ -707,8 +727,9 @@ run.stamp, run.finish = stamp, finish
 run.report_columns = lambda s, b: report_columns(s, b, settle=lambda k, c: [30.0] * 45)
 run.main(["--sheet", "medium", "--seed", "71", "--rehearsal", "--refit", "A"])
 phase[0] = "done"
+session.suggester.optimistic(5, [], None)                      # shows that the watcher works
 with open(os.path.join(out, "seen.json"), "w") as f:
-    json.dump({"seen": seen, "sims": session.sims}, f)
+    json.dump({"seen": seen, "asked": asked, "sims": session.sims}, f)
 '''
 
     @classmethod
@@ -730,6 +751,10 @@ with open(os.path.join(out, "seen.json"), "w") as f:
             self.assertEqual([p for ph, _, p in self.got["seen"] if ph == phase and self.forbidden(p)], [], phase)
         self.assertEqual([p for ph, e, p in self.got["seen"] if ph == "search" and e in ("subprocess.Popen", "os.posix_spawn")], [])
         self.assertGreater(self.got["sims"], 24 * 5)           # the models did choose designs
+
+    def test_the_surrogate_is_not_asked_before_the_search_ends(self):
+        self.assertEqual([a for a in self.got["asked"] if a[0] not in ("after", "done")], [])
+        self.assertIn(["done", "optimistic"], self.got["asked"])                 # the watcher does see a call
 
     def test_the_recorder_works(self):
         stamp = [p for ph, _, p in self.got["seen"] if ph == "stamp"]
@@ -826,6 +851,23 @@ class TestMain(unittest.TestCase):                                              
 
 
 class TestTimingReplay(unittest.TestCase):
+    @unittest.skipUnless(os.path.exists(timing_replay.LOG), f"the stored seed-71 random-search log is absent: {timing_replay.LOG}")
+    def test_rows_reads_the_real_log(self):
+        """The messages name designs and fields, never a stored value."""
+        rows, keys = timing_replay.rows(), Data(timing_replay.SHEET, screened=True).keys
+        self.assertEqual(len(rows), 166)                       # PLAN_BO.md section 9
+        self.assertEqual([r.id for r in rows], list(range(1, 167)))
+        self.assertTrue(len({r.key for r in rows}) == 166, "a design appears twice")
+        for r in rows:
+            self.assertTrue(len(r.key) == 12 and r.u.shape == (12,), f"design {r.id}: not 12 knobs")
+            self.assertTrue(bool(np.isfinite(r.u).all()), f"design {r.id}: a coordinate is not a number")
+            if not r.broken:
+                self.assertEqual(sorted(r.worst), sorted(keys), f"design {r.id}")
+                for k in keys:
+                    self.assertTrue(isinstance(r.worst[k], (int, float)) and math.isfinite(r.worst[k]), f"design {r.id}: no {k}")
+                self.assertTrue(r.worst["power_uW"] > 0, f"design {r.id}: power is not above 0")
+        self.assertTrue(any(not r.broken for r in rows[:bc.N_START]), "no valid starting design: the first fit is impossible")
+
     def test_every_step_is_timed_and_only_minutes_are_printed(self):
         asked = []
 

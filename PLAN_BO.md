@@ -289,3 +289,14 @@ Sections 1-11 did not cover these; Jose decided them:
    the simulator returned numbers. The check moves no limit and adds no gap; the design counts as broken from then on.
    If it was the only valid design, the rule "No valid design yet" applies again: random designs, no fitting, until one
    is valid.
+
+**Bug fix after an outside review (Dec 22, 2026, about 21:15).** This is a bug fix to match the locked rule, made after
+all 69 Phase 5 results were seen and not prompted by any of them. No setting changed.
+- **The rule:** a design that turns out broken in its full check gets new values, so the models are refitted before the
+  next choice, at every refit level.
+- **The bug:** the search (`bo/search.py`) forced that refit only if a condition's status was not "ok". `bo/data.py` also
+  counts a design as broken if a value is missing or not finite, or if its worst power is not above 0. In those cases
+  levels B and C went on without the refit. Level A refits after every design, so it was not affected.
+- **The fix:** the search now uses the flag that `bo/data.py` sets.
+- **Tests added:** this case at level B; the timing replay reading its real log; the surrogate is not asked before the
+  search ends.
