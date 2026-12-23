@@ -1,0 +1,12 @@
+[
+  {
+    "bo_sha256": "00dd1ddce5e800a9fa7418ae6f30474f7c29d9d3ed7b249bef5fb87168d074f0",
+    "code_sha256": "a7c18cd8f1569f541e8bb7eb41c4ebe874433a08a9d3447ca229597c716e8a11",
+    "commit": "121ee461a335490bca5a7f0706b1bdba31d4fc60",
+    "kind": "freeze",
+    "refit": "A",
+    "note": "BO freeze, 2026-12-23 (PLAN_BO.md section 13). Refit level A: 15.8 min in the timing replay, limit 30 min.",
+    "settings_locked": "2026-12-22: main settings 9:43, additions 10:26-10:30, three more points 10:56",
+    "results_seen": "Some Phase 5 results were on screen when the settings were locked (PLAN_BO.md section 12). All 69 had been seen before the last bug fix (2026-12-22, about 21:15), the timing replay and this freeze. No setting was chosen because of a result."
+  }
+]

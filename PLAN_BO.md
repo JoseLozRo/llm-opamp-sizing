@@ -300,3 +300,33 @@ all 69 Phase 5 results were seen and not prompted by any of them. No setting cha
 - **The fix:** the search now uses the flag that `bo/data.py` sets.
 - **Tests added:** this case at level B; the timing replay reading its real log; the surrogate is not asked before the
   search ends.
+
+## 13. The BO freeze (step 6, Dec 23, 2026)
+**All 69 Phase 5 results had been seen before this freeze. The last bug fix also came after them. No setting was chosen
+because of a result.**
+
+| Frozen | Value |
+|---|---|
+| Refit level | **A** (after every design): 15.8 min in the timing replay on the main PC, limit 30 min. B and C were not run. |
+| BO code | `bo_sha256` `00dd1ddce5e800a9fa7418ae6f30474f7c29d9d3ed7b249bef5fb87168d074f0`, at commit `121ee46` |
+| Benchmark code | `code_sha256` `a7c18cd8f1569f541e8bb7eb41c4ebe874433a08a9d3447ca229597c716e8a11`, unchanged since `phase5-freeze` |
+| Tag | `phase5-bo-freeze` (local) |
+
+**What had been seen, and when (Dec 22, 2026):**
+
+| Time | What was settled or done | Phase 5 results already seen |
+|---|---|---|
+| 9:43 | The main settings | Some easy results; no medium run had finished |
+| 10:26-10:30 | Three additions to sections 1-11 (section 12) | Also the medium hand run and the script on medium, seed 51 (86.6 uW) |
+| 10:56 | The three points in section 12 | Also the script on medium, seed 52 (90.9 uW) |
+| 20:54 | The last of the 69 Phase 5 runs ended | All 69 |
+| About 21:15 | The last bug fix (section 12), committed at 21:19 as `121ee46` | All 69 |
+| 21:29-21:45 | The timing replay | All 69 |
+
+- The bug fix made the code match a rule that was already locked. It changed no setting.
+- The refit level was the only setting still open. The 30 min rule, locked before the replay, decided it. The replay read
+  a stored seed-71 rehearsal log of random search, not a Phase 5 result, and printed only minutes.
+
+**Checks on the main PC before the freeze:** all 26 package versions match `~/bo-venv-versions.txt`; Python 3.14.4 and
+ngspice-45.2; the surrogate, SKY130 and `spinit` hashes match section 3; 277 frozen tests (1 expected failure) and 53 BO
+tests pass; the 140 files in `results/phase5/` are unchanged.
