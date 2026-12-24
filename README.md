@@ -105,6 +105,8 @@ To read more: [all 89 runs](analysis/combined_table.md), [the surrogate check](a
 
 A note on rounding: the exact median of the agent with the surrogate on medium is 92.55158 uW, so I write 92.6. [results/phase5/table.md](results/phase5/table.md) shows 92.5 because it rounds twice.
 
+A note on the history: before publishing, I removed some personal notes and home folder paths from the git history, which changed the commit IDs. The commit IDs in the run records are the original ones. [HISTORY.md](HISTORY.md) lists each one next to its new ID.
+
 ## Who wrote the code
 
 The code was written with Claude Code. I decided what to build and what counted as a pass, approved the changes before they went in, and ran the benchmark myself. I also used other AI chats (Claude and Gemini) to review plans, code and results.
