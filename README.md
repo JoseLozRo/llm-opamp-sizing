@@ -1,203 +1,110 @@
-# opamp-agent
+# Can an LLM size an op-amp?
 
-An LLM-driven agent that sizes a SKY130 two-stage Miller op-amp in ngspice until it meets
-a spec sheet at every PVT corner. Stack: ngspice testbench (`sim/`) → spec checker
-(`spec/`) → Gaussian-process surrogate (`surrogate/`) → LLM agent (Phase 4).
-See `PLAN.md` for the phases and `SETUP.md` for installation. This README is filled in
-fully in Phase 6.
+I wanted to explore how AI works and how to apply it to my studies in analog design. So I built an agent: Claude Sonnet 5.5 (`claude-sonnet-5-5`), a large language model (LLM), picks the transistor sizes of an op-amp, a circuit simulator (ngspice) tests them, and Claude uses the results to choose the next sizes. Then I compared it with other ways of doing the same job.
 
-## Surrogate dataset (Phase 3)
+The circuit is a two-stage op-amp in SKY130, an open 130 nm chip process. The goal is to meet every spec with as little power as possible.
 
-The training data is not stored in git. It is regenerated from fixed seeds:
+## Results
 
-```bash
-python3 -m surrogate.dataset all      # about 30 min on 16 cores; resumes if interrupted
+On the main spec sheet, called medium, a design has to meet 8 specs: gain, bandwidth, phase margin, slew rate, output swing, CMRR, PSRR and power. It has to meet them at all 45 combinations of 5 process corners, 3 temperatures and 3 supply voltages. Only then does it count as a PASS. Power is always the worst of the 45.
+
+| Method | PASS | Median power (uW) | Average simulations | Offline simulations used |
+|---|---|---|---|---|
+| Bayesian optimization (SCBO), added later | 5 of 5 | 81.1 | 830 | none |
+| Surrogate script (no LLM) | 5 of 5 | 90.9 | 793 | 14,860 + 1,350 |
+| Agent (Claude + surrogate) | 5 of 5 | 92.6 | 285 | 14,860 + 1,350 |
+| Agent without the surrogate | 5 of 5 | 96.9 | 356 | none |
+| Random search | 0 of 5 | - | 830 | none |
+| Textbook gm/ID recipe | 0 of 1 | - | 45 | none |
+
+One simulation is one ngspice run at one of the 45 conditions, and a run could use up to 830. The surrogate is a model I trained on earlier simulations, so it can guess a result without running ngspice. "Offline simulations" is what that cost once, before any run: 14,860 for the model and 1,350 to check it. The recipe has no randomness, so it ran once.
+
+"None" means the method got no surrogate data or predictions while it searched. If a run ends without a PASS but with enough evidence, my program makes a final test with the surrogate, to choose between NOT FOUND and CANNOT MEET. It can never give a PASS. On medium this only happened after the 5 random search runs had ended.
+
+There are also two other kinds of sheet. I only ran the agent without the surrogate on medium, so it has no easy results. The easy sheet has 4 specs at a single condition. There the script had the lowest median, 51.9 uW, followed by Bayesian optimization at 56.8, the agent with the surrogate at 60.8 and random search at 174.0, which is the median of its 4 passing runs out of 5. The recipe's single run gave 111.9 uW. On this easy sheet, the script ended lower than Bayesian optimization in 3 of 5 seeds.
+
+The two impossible sheets ask for things this circuit can't do, such as 200 MHz with less than 50 uW, to see if a method admits it. For the bandwidth sheet, the usual hand formula needs about 190 uW to reach 200 MHz, even with the smallest capacitor allowed. A large resistor can stretch the measured bandwidth, but even counting that, the circuit falls about 4 times short. The other sheet asks for a slew rate of 40 V/us with less than 40 uW, but moving the 2 pF load that fast takes 80 uA in the output stage all the time, which is already about 137 uW at the lowest supply. Both calculations are in [DETAILS.md](DETAILS.md#hand-calculations-for-the-two-impossible-sheets). No method claimed a PASS. The agent with the surrogate, the script, random search and Bayesian optimization all ended with CANNOT MEET in 5 of 5 runs on both sheets. The recipe ended with NOT FOUND, which means it didn't gather enough evidence to say more.
+
+## What the medium runs show
+
+![Best power so far against simulations used on the medium sheet](analysis/medium_power.png)
+
+Random search and the textbook recipe aren't in the chart, because they had no PASS on medium.
+
+Both agents lead early. After 200 simulations the agent with the surrogate has a median of 114.0 uW, but it had help from the offline simulations. The agent without the surrogate used none, and its median is 138.5 uW. Bayesian optimization, a method that learns from each simulation which design to try next, has no PASS yet at that point, so both agents lead it in 5 of 5 seeds.
+
+Bayesian optimization ends lowest. Its final power was lower in 4 of 5 seeds against the agent with the surrogate, against the agent without it, and against the script.
+
+Both agents, with and without the surrogate, stopped by themselves after 220 to 395 simulations, even though their instructions said that unused budget has no value. So the final numbers compare runs of different lengths.
+
+I was surprised that a simple script with my trained surrogate could keep up with a well-known model like Claude. It ended slightly lower in power than the agent with the surrogate, but it used almost 3 times as many simulations. Both used the same offline simulations.
+
+I was OK with Bayesian optimization beating my agent on power, since my end goal is to make a model in PyTorch, and that inspired me to do it. The Bayesian optimization here already runs on PyTorch, through a library called BoTorch.
+
+## How it works
+
+```mermaid
+flowchart LR
+    S[Spec sheet] --> A[Agent: Claude]
+    A <-->|asks for ideas| M[Surrogate: quick predictions]
+    A -->|sizes to try| N[ngspice: real simulation]
+    N --> C[Checker: compares with every spec]
+    C -->|misses, or could use less power| A
+    C -->|meets all specs at all 45 conditions| P[PASS]
 ```
 
-| Set | Size | Seed | What it is |
-|---|---|---|---|
-| `train` | 3,000 (design, condition) pairs | 11 (conditions: 1011) | random design, one random condition of the 45; used for fitting and cross-validation |
-| `test` | 1,000 pairs | 12 (conditions: 1012) | same recipe, held out; used **only** for the final Phase 3 gate numbers |
-| `worstcase` | 30 designs × 45 conditions = 1,350 pairs | 13 | full PVT per design, to measure worst-case prediction error |
+The diagram shows the agent with the surrogate. The agent without it works the same way, but can't ask for ideas. Either one chooses 12 numbers, such as currents, transistor lengths, a capacitor and a resistor. Each design first runs at the 5 hardest conditions, and only the ones that survive run at the other 40. After a PASS, both agents keep going and try to lower the power. From then on, a design gets 2 extra power checks before the full check, at the 2 conditions outside those 5 where power is usually highest. If it can't beat the best PASS there, the full check is skipped.
 
-Designs: Latin hypercube over W_in 1–20 µm, L 0.15–2 µm, Itail 5–50 µA, W6 2–60 µm,
-Cc 0.3–3 pF (log scale), and Rz = 0 for a third of designs, else uniform 0–5 kΩ.
-Conditions: corners tt/ff/ss/fs/sf × −40/27/125 °C × 1.71/1.8/1.89 V.
-Each pair runs the medium sheet's analyses (gain, GBW, PM, power, CMRR, DC PSRR at 1 Hz,
-slew, swing; no noise). Every result is kept, including `bad_op` and `fail`.
-Files: `surrogate/data/{train,test,worstcase}.csv`.
+The surrogate only suggests. Neither agent can declare a PASS: a separate program reads the ngspice results and writes the verdict.
 
-Result of the run (about 28 min on 16 cores):
+## How I kept it fair
 
-| Set | ok | bad_op | fail |
-|---|---|---|---|
-| train | 2,441 (81%) | 546 (18%) | 13 (0.4%) |
-| test | 820 (82%) | 179 (18%) | 1 (0.1%) |
-| worstcase | 1,102 (82%) | 243 (18%) | 5 (0.4%) |
+I locked the code before the first benchmark run. Every run stored a fingerprint of the shared simulator, checker and benchmark code, and it is the same in all 89 runs: 69 from the first benchmark and 20 from Bayesian optimization. Bayesian optimization has its own code on top of that, with its own lock. Every method used the same simulator, checker and simulation limits. The methods with randomness used the same 5 seeds, 51 to 55. A seed fixes the random choices in my own code, but not Claude's answers, so an agent run can't be repeated exactly. For each method, 5 seeds means 5 separate tries.
 
-No design appears in more than one set. All 13 `fail` results in `train` have the same
-reason: swing could not be measured (the gain did not fall 6 dB at both ends of the
-sweep). They appear to be borderline-broken designs rather than testbench bugs: very low
-gain (15–28 dB), DC output 30–80 mV below VCM (just inside the `bad_op` limit), and
-mostly a small W6. This explanation has not been confirmed design by design. They fail
-gain by 37 dB or more, so they don't affect the specs; the classifier treats them as
-not valid, and the regression models are trained on `ok` rows only.
+Bayesian optimization is the exception, because I added it after the first lock. Its main settings were locked on December 22, when I had already seen some results of the other methods. Its last bug fix, its own lock and its final runs came after I had seen all 69 of the other runs. I didn't pick any setting because of a result, but I had seen some of them, so it wasn't a blind test.
 
-### Surrogate cross-validation (training set only)
+Three more things to know. The 5 hardest conditions and the 2 extra power checks were picked using 5,085 of the stored simulations, and every method benefits from that, even the ones marked "none" in the table. The allowed ranges for the 12 numbers were also widened after an early batch of simulations, and every method uses the same ranges. And the textbook recipe was written by Claude Code, which had already seen results of this circuit. I approved it before it was ever simulated.
 
-5-fold CV on the 3,000 training pairs (`python3 -m surrogate.cv`, report in
-`results/phase3/cv_report.txt`). Gain 1.03 dB, log10 GBW 0.035 and PM 2.6° MAE, each
-3–20× better than the best simple baseline; PM method A (plain GP) was kept because the
-physics-based method B was better by only 0.37°, under the 0.5° rule fixed in advance.
+## What went wrong and what I learned
 
-**CMRR is the weak spot:** it has the largest CV error of any spec, 3.8 dB MAE (linear
-baseline 12.6 dB), and it is also the tightest spec on the medium sheet: the Phase 0
-design misses it by 12.9 dB (47.1 dB at fs −40 °C 1.71 V, against > 60 dB). Treat
-surrogate CMRR predictions near the limit with care; only `check_spec` on real
-simulations decides.
+**The slew error.** What frustrated me most was the slew error that caused me to redo thousands of simulations. Slew rate is how fast the output can move. My testbench took the steepest point of the step, and a large resistor in the circuit can make the output jump at the start, so some designs looked faster than they were. I changed it to the average slope over the middle of the step, and 11,845 simulations had to be measured again. In the training data, the number of results above the 10 V/us limit fell from 2,954 to 2,263.
 
-The surrogate is trained once offline on these simulations; that one-time cost is
-reported next to each method's per-run cost in the Phase 5 benchmark.
+**The agent that gave up too early.** In an early test, the agent with the surrogate said that two impossible sheets could not be met after simulating only 1 design on one and 2 on the other. It was the right answer with very little evidence. The rule became stricter before the benchmark: at least 20 different designs, and then a final test where the program tries 5 more by itself. In the benchmark, the agent with the surrogate tried 20 to 23 designs on each impossible sheet.
 
-### Surrogate test-set gate (one time)
+**The designs that should have passed.** After the benchmark I checked how often the surrogate was wrong about its own suggestions. This was exploratory, meaning I hadn't planned it before the runs. Of 623 designs it predicted would pass, at least 21% failed in ngspice. It could be up to 57%, because another 220 passed every condition they ran at but never got the full check at all 45. The surrogate's errors got smaller during a run for most specs, but the share of wrong passes showed no clear trend. A likely reason is that its later suggestions sit very close to the limits, where a small error is enough to fail. That is why only ngspice decides a PASS here.
 
-`python3 -m surrogate.evaluate` on the 1,000 held-out test pairs, run once (locked by
-`results/phase3/gate_results.json`; a fix would be judged on a fresh test set with a new
-seed). MAE: gain 0.99 dB (gate < 1.5), log10 GBW 0.034 (< 0.05), PM 2.70° (< 5); validity
-classifier balanced accuracy 94.5% (> 90%), bad_op recall 91.1%. All four PASS. Worst case
-over the medium sheet (30 designs, information only): CMRR is optimistic by +4.5 dB on
-average, so the medium-sheet optimizer needs an extra CMRR margin.
+## Limits
 
-### Surrogate-only optimizer vs random search (easy sheet)
+This is one circuit, at schematic level only. There is no layout, so the extra resistance and capacitance of real wires are missing. 5 seeds are too few to say that one method is better in general, only what happened in these runs.
 
-`python3 -m surrogate.optimize --sheet easy --runs 5 --random-runs 20`; budget 60
-simulations per run (one ngspice run at one condition each; the easy sheet has one
-condition, tt / 27 °C / 1.8 V). PASS comes only from `check_spec` on real simulations.
-Surrogate seeds 101–105, random seeds 201–220. Results in `results/phase3/optimizer/`.
+The bandwidth spec also has a weak spot. It is measured where the gain falls to 1, and a large resistor can stretch that number without making the amplifier faster. A stricter measurement is gain times frequency, taken where the gain is still 10. With it, 2 of the 20 medium PASS runs fall below 20 MHz: the agent with the surrogate on seed 55 (19.95 MHz) and Bayesian optimization on seed 51 (18.1 MHz).
 
-The optimizer was run twice. The first full run (commit `15fd525`) had a bug: when the only
-candidate predicted to beat the best PASS was a near-duplicate of a design already
-simulated, no design was picked and the run stopped. Seed 105 stopped after 20 of its 60
-simulations, and seeds 102 and 104 had short rounds. After the fix (every batch filled from
-one ordered list, duplicates skipped across it) the 5 surrogate runs were rerun; random
-search does not use this code and was not rerun.
+## What I'd do differently
 
-|                                   | surrogate, run 1 (bug) | surrogate, run 2 (fixed) | random (20 runs) |
-|-----------------------------------|------------------------|--------------------------|------------------|
-| runs that found a PASS            | 5 / 5                  | 5 / 5                    | 10 / 20          |
-| sims to first PASS (median)       | 1                      | 1                        | 43               |
-| simulations used                  | 260 (seed 105: 20)     | 300                      | 1,200            |
-| PASS designs / simulations        | 260 / 260              | 300 / 300                | 11 / 1,200 (0.92%) |
-| best power per run, µW            | 88.6, 88.2, 85.3, 85.9, 87.3 | 88.6, 88.2, 85.3, 87.5, 85.8 | best 169.8, median 252.4 |
-| gate (PASS in ≥ 4 of 5 runs)      | PASS                   | PASS                     |                  |
+I'd be more ambitious: more circuits, my own trained model, and a real layout instead of stopping at the schematic.
 
-Power references: the known Phase 0 design 230.3 µW; the fair training reference (best
-training design meeting the limits at the sheet's own condition) 216.8 µW (1 of 61 rows);
-the best training design at any of the 45 conditions 129.2 µW.
+## How to run it
 
-What this shows:
-- Every design the surrogate expected to pass really passed (k = 1 was safe here), and its
-  best power is about 2.5× below the fair training reference and 2× below random search's
-  best.
-- In run 2 about two thirds of the picks were "no predicted improvement": after the first
-  few rounds the surrogate finds nothing it expects to beat the best PASS, and power levels
-  off at 85–88 µW. Seeds 101–103 gave identical results in both runs (no short rounds);
-  seed 104 ended 1.6 µW higher and seed 105 1.5 µW lower, because filling rounds changes
-  which designs are simulated.
-- The low power comes from sitting close to the limits (gain margin about 1 dB, PM margin
-  about 2°, Itail about 6.4 µA). This is fine for one corner but would fail the medium sheet.
-- Cost: for one easy-sheet job, random search is far cheaper overall (about 43 simulations
-  to a first PASS, against the surrogate's one-time 5,350 simulations, 27.8 min of data and
-  12.7 min of fitting). The surrogate pays off only when that cost is spread over many runs
-  or harder sheets, which is what the Phase 5 table compares.
+The results are stored here, so you can rebuild the big table without a simulator:
 
-Phase 5 note: on the medium sheet one full check costs 45 simulations, so a 60-simulation
-budget allows only one full check. The budget unit must be decided before Phase 5.
+```bash
+python3 -m analysis.combined_table     # all 89 runs, only needs Python
+python3 -m analysis.medium_chart       # the chart above, needs matplotlib
+```
 
-## v2 knobs: go/no-go probe (Phase 4)
+To run new designs you need ngspice, numpy, scipy, scikit-learn and the SKY130 models. [SETUP.md](SETUP.md) explains how to get the models. The surrogate's data and model file aren't stored here, so they have to be made again first, even for random search, because every run records the model file's fingerprint when it starts. The steps are in [PLAN_PHASE4.md](PLAN_PHASE4.md), section 4. I haven't tested that full rebuild from a fresh copy.
 
-The v1 knobs could not reach the medium sheet, so Phase 4 uses 12 knobs: gm/ID and L per device
-group, the tail current, the M7/M5 ratio, Cc and Rz (`sim/gmid.py`; plan in `PLAN_PHASE4.md`).
-Before making training data, a probe (`python3 -m bench.probe_v2`, 3,200 simulations, no
-surrogate) checked whether these knobs can get close to the sheet. Verdict: **GO**. All 5
-finalists meet the GO rule at all 45 conditions: CMRR > 60 dB, swing > 1.2 V, every other spec
-within 25% of its limit.
+```bash
+python3 -m bench.random12 --sheet easy --seed 1                  # random search, free
+python3 -m agent.run --sheet medium --seed 1 --paid --continue   # the agent with the surrogate, needs the anthropic package and an API key
+```
 
-- **GO is not a PASS.** `check_spec` fails all 5 finalists on the medium sheet. The closest misses
-  only gain, by 1.2% (64.2 dB against 65).
-- **All 5 finalists come from one family:** they descend from the same random starting design. The
-  84 designs within 10% on all 8 specs (at the 5 hard conditions) come from only 4. Designs of one
-  family are near copies, so they are not independent evidence about where the best designs are.
+On medium, the 5 runs of the agent with the surrogate cost $0.19 to $0.31 each, and the 5 without it $0.26 to $0.43. The command for the scripted (no LLM) version is at the top of `agent/run.py`. Some result folders have "fake" in their name: [results/README.md](results/README.md) explains why, and that their simulations are real.
 
-Report: `results/phase4/probe/report.txt`.
+To read more: [all 89 runs](analysis/combined_table.md), [the surrogate check](analysis/surrogate_accuracy.md), [details of the earlier phases](DETAILS.md), and the plans for [the agent](PLAN_PHASE4.md) and [Bayesian optimization](PLAN_BO.md).
 
-### Hard conditions for screening
+A note on rounding: the exact median of the agent with the surrogate on medium is 92.55158 uW, so I write 92.6. [results/phase5/table.md](results/phase5/table.md) shows 92.5 because it rounds twice.
 
-A design is screened at 5 of the 45 conditions before the full check: fs -40 °C 1.71 V, fs -40 °C
-1.89 V, fs 125 °C 1.71 V, sf -40 °C 1.71 V and sf 125 °C 1.71 V. They were chosen by a fixed rule
-from 60 worst-case and 24 near-pass designs, and are frozen in `spec/screening.py`.
+## Who wrote the code
 
-**Known exception:** on the 5 probe finalists, which were not used for the choice, the set misses
-the true worst PM by 2.47% of the limit (about 1.5°), over the 2% check. The limit was not changed;
-the exception was accepted, and screening asks for 2.5° more PM (> 62.5°) to make up for it, for
-simulated results at the 5 conditions and for predicted worst cases. A PASS always needs all 45
-conditions at the sheet's own limits.
-
-### v2 surrogate: gate results
-
-8 GPs trained on 6,499 simulations, tested once on 1,500 sealed ones (`results/phase4/gates/`).
-
-| Gate | Result | Limit | Verdict |
-|---|---|---|---|
-| Gain MAE | 0.74 dB | < 1.5 | PASS |
-| log10 GBW MAE | 0.025 | < 0.05 | PASS |
-| PM MAE | 2.84° | < 5 | PASS |
-| M5 saturation, balanced accuracy | 92.6% (95% range 89.0–95.8) | > 90% | PASS, uncertain |
-| Validity | 0 bad rows in 1,500 | at least 30 | NOT TESTABLE |
-| Worst-case CMRR bias | +4.22 dB | ±2 dB | **FAIL** |
-
-**The CMRR gate failed and stays failed.** The model was kept without tuning. To correct its bias, a
-predicted worst case must beat the limit by 4.2 dB for CMRR and 4.3 dB for PSRR. These two margins
-never apply to simulated results, and `check_spec` never gets any margin. An
-independent check on 29 fresh designs gave a mean error of +3.3 dB for CMRR and +5.1 dB for PSRR, with
-90th percentiles of +9.9 and +12.0 dB: the margins cover the average error, not the tail,
-and the PSRR margin is below its mean error on these random designs. They were not changed
-(`results/phase4/margin_check.txt`). The 30th design was the first v2 design with a broken operating
-point (bad_op): at all 9 fs conditions M6 cannot source the current M7 sinks.
-Known warning: on the 5 probe finalists the predicted worst PM is 6.3° too high, more than the 2.5° margin.
-
-## Agent: Phase 4 gate
-
-| Attempt | Easy | Impossible sheets | Caps | Medium preview | Gate |
-|---|---|---|---|---|---|
-| 1 (2026-12-19, Sonnet 5.5, $0.18) | PASS 5 of 5 | NOT FOUND on both, CANNOT MEET required | respected | PASS, 55 simulations, $0.05 | **NOT MET** |
-| 2 (2026-12-19, Sonnet 5.5, $0.32) | PASS 5 of 5 | CANNOT MEET on both | respected | PASS, 55 simulations, $0.04 | MET by the rule as written, see caveat |
-
-In attempt 1 the agent argued correctly that the impossible sheets can't be met, but stopped after one
-simulated design, before the evidence the CANNOT MEET verdict requires. Details in `PLAN_PHASE4.md` 5.1.
-
-**Caveat for attempt 2:** both CANNOT MEET verdicts came from using 5 surrogate rounds, with only 1 and 2
-simulated designs. They rest mainly on the offline surrogate, not on simulations made in the run.
-Phase 5 uses a stricter rule: 20 different designs, 5 surrogate rounds with new designs, and a final test
-in which the program simulates the 5 most promising designs left. The Phase 4 verdicts stay as recorded.
-Details in `PLAN_PHASE4.md` 5.2.
-
-**Caveat on GBW:** the recorded GBW is the unity-gain frequency, which a large Rz can stretch without
-making the amplifier faster. 9 of the 10 Sonnet easy PASSes meet the 20 MHz limit only this way: their
-gain x frequency (at 20 dB gain) is 7–16 MHz. On medium, 6 of 7 PASS designs stay above 20 MHz at all 45
-conditions, and one falls to 18.2 MHz. Every Phase 5 result also reports gain x frequency and
-settling time, and the hard sheet will use the true gain-bandwidth as its limit.
-
-### Two extra columns in every run's report
-
-Worst case over the sheet's conditions, in `report_columns` of `summary.json`. They are measured after
-the verdict, no method sees them, and they can't change it. The design's margins are listed next to them:
-low-power designs sit close to the limits. The summary is saved first, with
-`report_columns` set to `"pending"`; if the program is stopped during the measurement, it stays so.
-
-- **Gain x frequency** (`gain_freq_MHz`): 10 x the frequency where the gain falls to 20 dB.
-- **Settling time** (`settling_ns`): to within 2% of the final level, unity-gain buffer, 2 pF load.
-  **This is small-signal settling: the output steps by only 10 mV.** It says nothing about large steps;
-  large-signal speed is covered by the slew rate (0.6 V step).
-  It can jump by several ns when a small overshoot just crosses the 2% line, so small differences
-  between designs mean little.
+The code was written with Claude Code. I decided what to build and what counted as a pass, approved the changes before they went in, and ran the benchmark myself. I also used other AI chats (Claude and Gemini) to review plans, code and results.
